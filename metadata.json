@@ -1,0 +1,6 @@
+{
+  "name": "Blackjack Lab",
+  "description": "Blackjack Lab v1.0 Core Engine — modular Python blackjack game engine and test suite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

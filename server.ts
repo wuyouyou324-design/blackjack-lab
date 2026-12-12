@@ -1,0 +1,205 @@
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import express, { type Request, type Response } from 'express';
+
+const execFileAsync = promisify(execFile);
+
+const PORT = 3000;
+const FASTAPI_HOST = '127.0.0.1';
+const FASTAPI_PORT = Number(process.env.FASTAPI_PORT ?? '8765');
+const FASTAPI_BASE = `http://${FASTAPI_HOST}:${FASTAPI_PORT}`;
+
+async function hasPythonUvicorn(pythonBin: string): Promise<boolean> {
+  try {
+    await execFileAsync(pythonBin, ['-c', 'import fastapi, uvicorn, pydantic']);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function ensurePythonBackendEnv(backendDir: string): Promise<string> {
+  const venvPython = path.join(backendDir, '.venv', 'bin', 'python');
+  if (fs.existsSync(venvPython) && (await hasPythonUvicorn(venvPython))) {
+    return venvPython;
+  }
+
+  if (await hasPythonUvicorn('python3')) {
+    return 'python3';
+  }
+
+  console.log('Bootstrapping Python FastAPI virtual environment...');
+  const venvDir = path.join(backendDir, '.venv');
+  await execFileAsync('python3', ['-m', 'venv', '--without-pip', venvDir]);
+
+  const getPipRes = await fetch('https://bootstrap.pypa.io/get-pip.py');
+  if (!getPipRes.ok) {
+    throw new Error('Failed to download get-pip.py for backend bootstrap.');
+  }
+  const getPipScript = await getPipRes.text();
+  const tmpPip = path.join(backendDir, '.get-pip.py');
+  fs.writeFileSync(tmpPip, getPipScript, 'utf8');
+  try {
+    await execFileAsync(venvPython, [tmpPip, '--quiet']);
+  } finally {
+    if (fs.existsSync(tmpPip)) {
+      fs.unlinkSync(tmpPip);
+    }
+  }
+
+  const reqFile = path.join(backendDir, 'requirements.txt');
+  await execFileAsync(venvPython, ['-m', 'pip', 'install', '--quiet', '-r', reqFile]);
+  return venvPython;
+}
+
+async function waitForBackend(timeoutMs = 30000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${FASTAPI_BASE}/api/health`);
+      if (res.ok) {
+        return;
+      }
+    } catch {
+      // FastAPI still booting
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error('FastAPI backend failed to respond on /api/health within timeout.');
+}
+
+async function startFastApiBackend(): Promise<ChildProcess> {
+  const backendDir = path.resolve(process.cwd(), 'backend');
+  const pythonBin = await ensurePythonBackendEnv(backendDir);
+
+  const child = spawn(
+    pythonBin,
+    [
+      '-m',
+      'uvicorn',
+      'app.main:app',
+      '--host',
+      FASTAPI_HOST,
+      '--port',
+      String(FASTAPI_PORT),
+      '--log-level',
+      'warning',
+    ],
+    {
+      cwd: backendDir,
+      stdio: 'inherit',
+      env: { ...process.env, PYTHONUNBUFFERED: '1' },
+    },
+  );
+
+  child.on('exit', (code, signal) => {
+    if (code !== null && code !== 0) {
+      console.error(`FastAPI backend exited with code ${code}`);
+    } else if (signal) {
+      console.log(`FastAPI backend stopped by signal ${signal}`);
+    }
+  });
+
+  await waitForBackend();
+  return child;
+}
+
+async function proxyToFastApi(
+  req: Request,
+  res: Response,
+  backendReady: Promise<ChildProcess>,
+): Promise<void> {
+  try {
+    await backendReady;
+  } catch (err) {
+    console.error('FastAPI backend startup failed:', err);
+    res.status(503).json({ detail: 'Blackjack backend service failed to initialize.' });
+    return;
+  }
+
+  const targetUrl = `${FASTAPI_BASE}${req.originalUrl}`;
+  const headers = new Headers();
+
+  const authHeader = req.header('authorization');
+  if (authHeader) {
+    headers.set('authorization', authHeader);
+  }
+  const contentType = req.header('content-type');
+  if (contentType) {
+    headers.set('content-type', contentType);
+  }
+  headers.set('accept', 'application/json');
+
+  const hasBody = !['GET', 'HEAD'].includes(req.method.toUpperCase());
+  const body = hasBody && req.body !== undefined ? JSON.stringify(req.body) : undefined;
+
+  try {
+    const upstream = await fetch(targetUrl, {
+      method: req.method,
+      headers,
+      body,
+    });
+
+    res.status(upstream.status);
+    const upstreamType = upstream.headers.get('content-type');
+    if (upstreamType) {
+      res.setHeader('Content-Type', upstreamType);
+    }
+    const text = await upstream.text();
+    res.send(text);
+  } catch (err) {
+    console.error('Error proxying request to FastAPI:', err);
+    res.status(502).json({ detail: 'Blackjack backend service is unavailable.' });
+  }
+}
+
+async function bootstrap(): Promise<void> {
+  let fastApiProc: ChildProcess | null = null;
+  const backendReady = startFastApiBackend().then((proc) => {
+    fastApiProc = proc;
+    return proc;
+  });
+
+  backendReady.catch((err) => {
+    console.error('Background FastAPI boot error:', err);
+  });
+
+  const shutdown = (): void => {
+    if (fastApiProc && !fastApiProc.killed) {
+      fastApiProc.kill('SIGTERM');
+    }
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+
+  const app = express();
+  app.use(express.json({ limit: '1mb' }));
+
+  app.use('/api', (req, res) => {
+    void proxyToFastApi(req, res, backendReady);
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.use((_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Blackjack Lab server listening on http://localhost:${PORT}`);
+  });
+}
+
+void bootstrap();

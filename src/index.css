@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", "Noto Sans TC", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .dark body {
+    background-color: #090d16;
+    color: #f1f5f9;
+  }
+}
+
+.felt-surface {
+  background-color: #0f5132;
+  background-image: radial-gradient(circle at 50% 25%, rgba(25, 135, 84, 0.35), rgba(8, 46, 28, 0.92));
+}
+
+.dark .felt-surface {
+  background-color: #083821;
+  background-image: radial-gradient(circle at 50% 25%, rgba(16, 95, 58, 0.36), rgba(4, 24, 15, 0.96));
+}
