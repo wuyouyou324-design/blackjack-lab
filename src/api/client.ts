@@ -1,12 +1,20 @@
 import type {
+  AIComparisonRequest,
+  AIComparisonResponse,
+  AISimulateRequest,
+  AISimulateResponse,
   CreateGameRequest,
   CreateGameResponse,
+  DecisionAnalyzeRequest,
+  DecisionAnalyzeResponse,
   GameStateResponse,
   MonteCarloRequest,
   MonteCarloResponse,
   PlayerAction,
   SpotAnalysisRequest,
   SpotAnalysisResponse,
+  StrategyAdvice,
+  StrategyAdviceRequest,
   StrategyMatrixResponse,
 } from '../types/blackjack';
 
@@ -80,6 +88,32 @@ export function submitPlayerAction(
   });
 }
 
+export function stepAITurn(gameId: string, token: string): Promise<GameStateResponse> {
+  return requestJson<GameStateResponse>(`/api/games/${encodeURIComponent(gameId)}/ai-step`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function simulateAIvsAI(
+  gameId: string,
+  token: string,
+  payload: AISimulateRequest,
+): Promise<AISimulateResponse> {
+  return requestJson<AISimulateResponse>(`/api/games/${encodeURIComponent(gameId)}/ai-simulate`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function compareAIStrategies(payload: AIComparisonRequest): Promise<AIComparisonResponse> {
+  return requestJson<AIComparisonResponse>('/api/research/compare-ai', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function runMonteCarloSimulation(
   payload: MonteCarloRequest,
 ): Promise<MonteCarloResponse> {
@@ -107,4 +141,22 @@ export function fetchStrategyMatrix(
     allow_double_after_split: String(allowDoubleAfterSplit),
   });
   return requestJson<StrategyMatrixResponse>(`/api/research/strategy-matrix?${params.toString()}`);
+}
+
+export function analyzeDecisionV11(
+  payload: DecisionAnalyzeRequest,
+): Promise<DecisionAnalyzeResponse> {
+  return requestJson<DecisionAnalyzeResponse>('/api/v1/decision/analyze', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchStrategyAdvice(
+  payload: StrategyAdviceRequest,
+): Promise<StrategyAdvice> {
+  return requestJson<StrategyAdvice>('/api/research/strategy-advice', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

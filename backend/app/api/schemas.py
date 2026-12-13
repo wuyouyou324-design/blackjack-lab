@@ -2,12 +2,14 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.engine.enums import DealMode, GamePhase, HandOutcome, PlayerAction, Rank, Suit
 from app.engine.game import GameConfig
 
 _DEFAULT_GAME_CONFIG = GameConfig()
+
+SeatAgentType = Literal["human", "basic_strategy", "ev_maximizer", "random"]
 
 
 class CardViewSchema(BaseModel):
@@ -87,6 +89,50 @@ class DecisionFeedbackSchema(BaseModel):
     rationale: str
 
 
+class SeatConfigSchema(BaseModel):
+    """Configuration for a human or built-in AI seat at table creation."""
+
+    player_id: str = Field(min_length=1, max_length=40)
+    seat_type: SeatAgentType = "human"
+    name: str | None = Field(default=None, max_length=60)
+
+    @field_validator("player_id")
+    @classmethod
+    def clean_player_id(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Seat player_id must be non-empty.")
+        return cleaned
+
+
+class SeatMetaSchema(BaseModel):
+    """Public seat role and display name metadata."""
+
+    player_id: str
+    seat_type: SeatAgentType
+    name: str
+
+
+class AIDecisionRecordSchema(BaseModel):
+    """Auditable decision & outcome log entry for AI turns."""
+
+    round_number: int
+    player_id: str
+    ai_name: str
+    ai_type: str
+    hand_index: int
+    hand_cards: list[str]
+    hand_total: int
+    hand_is_soft: bool
+    dealer_upcard: str
+    legal_actions: list[str]
+    chosen_action: str
+    rationale: str
+    action_evs: dict[str, float] | None = None
+    outcome: str | None = None
+    net_profit: float | None = None
+
+
 class PublicGameStateSchema(BaseModel):
     """Complete public game state matching PublicGameState.to_dict()."""
 
@@ -105,18 +151,22 @@ class PublicGameStateSchema(BaseModel):
 
 
 class GameStateResponse(BaseModel):
-    """API response wrapping PublicGameState with optional viewer-authorized strategy hint."""
+    """API response wrapping PublicGameState with optional viewer-authorized hint and AI logs."""
 
     game_id: str
     state: PublicGameStateSchema
     strategy_hint: StrategyAdviceSchema | None = None
     decision_feedback: DecisionFeedbackSchema | None = None
+    seat_meta: list[SeatMetaSchema] = Field(default_factory=list)
+    ai_decision_log: list[AIDecisionRecordSchema] = Field(default_factory=list)
+    round_number: int = 1
 
 
 class CreateGameRequest(BaseModel):
     """Request payload for creating a new Blackjack table session."""
 
     player_ids: list[str] = Field(default_factory=lambda: ["player_1"], min_length=1, max_length=4)
+    seat_configs: list[SeatConfigSchema] | None = Field(default=None, min_length=1, max_length=4)
     deal_mode: DealMode = _DEFAULT_GAME_CONFIG.deal_mode
     num_decks: int = Field(default=_DEFAULT_GAME_CONFIG.num_decks, ge=1, le=8)
     penetration: float = Field(default=_DEFAULT_GAME_CONFIG.penetration, ge=0.25, le=0.95)
@@ -149,6 +199,9 @@ class CreateGameResponse(BaseModel):
     seat_tokens: dict[str, str]
     state: PublicGameStateSchema
     strategy_hint: StrategyAdviceSchema | None = None
+    seat_meta: list[SeatMetaSchema] = Field(default_factory=list)
+    ai_decision_log: list[AIDecisionRecordSchema] = Field(default_factory=list)
+    round_number: int = 1
 
 
 class StartRoundRequest(BaseModel):
@@ -162,6 +215,86 @@ class PlayerActionRequest(BaseModel):
 
     action: PlayerAction
     player_id: str | None = None
+
+
+class AISimulateRequest(BaseModel):
+    """Request payload for multi-round AI vs AI batch simulation inside a live session."""
+
+    num_rounds: int = Field(default=50, ge=1, le=500)
+    bet_amount: float = Field(default=50.0, gt=0.0, le=10000.0)
+
+
+class AISimulateSeatStatSchema(BaseModel):
+    player_id: str
+    ai_name: str
+    ai_type: str
+    total_rounds: int
+    total_hands: int
+    wins: int
+    losses: int
+    pushes: int
+    busts: int
+    blackjacks: int
+    win_rate: float
+    net_profit: float
+    total_wagered: float
+    avg_ev_percent: float
+    std_dev_percent: float
+
+
+class AISimulateResponse(BaseModel):
+    game_id: str
+    rounds_completed: int
+    stopped_reason: str | None = None
+    state: PublicGameStateSchema
+    seat_meta: list[SeatMetaSchema]
+    ai_decision_log: list[AIDecisionRecordSchema]
+    round_number: int
+    seat_stats: list[AISimulateSeatStatSchema]
+
+
+class AIComparisonRequest(BaseModel):
+    """Request parameters for fair paired AI strategy benchmark in Research Mode."""
+
+    num_rounds: int = Field(default=500, ge=50, le=5000)
+    num_decks: int = Field(default=1, ge=1, le=8)
+    penetration: float = Field(default=0.75, ge=0.2, le=0.95)
+    stand_on_soft_17: bool = True
+    blackjack_payout_ratio: float = Field(default=1.5, ge=1.0, le=2.0)
+    allow_double_after_split: bool = True
+    bet_unit: float = Field(default=100.0, gt=0.0, le=10000.0)
+    seed: int | None = 2026
+
+
+class AIStrategyBenchmarkRowSchema(BaseModel):
+    ai_type: str
+    ai_name: str
+    total_rounds: int
+    total_hands: int
+    win_rate: float
+    loss_rate: float
+    push_rate: float
+    bust_rate: float
+    blackjack_rate: float
+    average_ev_percent: float
+    ev_per_unit: float
+    std_dev_percent: float
+    std_error_percent: float
+    total_net_profit: float
+    total_wagered: float
+
+
+class AIComparisonResponse(BaseModel):
+    num_rounds: int
+    num_decks: int
+    penetration: float
+    stand_on_soft_17: bool
+    blackjack_payout_ratio: float
+    allow_double_after_split: bool
+    seed: int | None
+    paired_shoes: bool
+    strategies: list[AIStrategyBenchmarkRowSchema]
+    approximation_note: str
 
 
 class StrategyAdviceRequest(BaseModel):
@@ -294,3 +427,124 @@ class SpotAnalysisResponse(BaseModel):
     rationale: str
     action_evaluations: list[ActionEvaluationSchema]
     dealer_outcomes: dict[str, float]
+
+
+_VALID_RANK_STRINGS = {r.value for r in Rank}
+
+
+def _normalize_rank_token(token: str) -> str:
+    cleaned = token.strip().upper()
+    if cleaned not in _VALID_RANK_STRINGS:
+        raise ValueError(f"Invalid card rank '{token}'. Allowed values: A, 2-10, J, Q, K.")
+    return cleaned
+
+
+class DecisionRulesSchema(BaseModel):
+    """Blackjack rules for Blackjack 1.1 Decision Model."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    stand_on_soft_17: bool = True
+    blackjack_payout_ratio: float = Field(default=1.5, ge=1.0, le=2.0)
+    allow_double_after_split: bool = True
+    allow_resplit: Literal[False] = False
+    split_by_value: bool = True
+    dealer_peek_for_blackjack: bool = True
+
+
+class DecisionAnalyzeRequest(BaseModel):
+    """Request payload for Blackjack 1.1 Decision Model (forbids hole card input)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    player_cards: list[str] = Field(min_length=2, max_length=21)
+    dealer_upcard: str
+    num_decks: Literal[1, 2, 6, 8] = 1
+    known_removed_cards: list[str] = Field(default_factory=list, max_length=416)
+    rules: DecisionRulesSchema = Field(default_factory=DecisionRulesSchema)
+    calculation_mode: Literal["auto", "monte_carlo"] = "auto"
+    num_simulations: int = Field(default=10000, ge=500, le=50000)
+    seed: int = 2026
+
+    @field_validator("player_cards")
+    @classmethod
+    def validate_player_cards(cls, value: list[str]) -> list[str]:
+        return [_normalize_rank_token(tok) for tok in value]
+
+    @field_validator("dealer_upcard")
+    @classmethod
+    def validate_dealer_upcard(cls, value: str) -> str:
+        return _normalize_rank_token(value)
+
+    @field_validator("known_removed_cards")
+    @classmethod
+    def validate_known_removed_cards(cls, value: list[str]) -> list[str]:
+        return [_normalize_rank_token(tok) for tok in value]
+
+
+class ActionEvaluationV11Schema(BaseModel):
+    action: str
+    ev_per_unit: float
+    ev_percent: float
+    expected_wager_units: float
+    win_prob: float
+    push_prob: float
+    loss_prob: float
+    bust_prob: float
+    method: Literal["exact", "monte_carlo"]
+    simulation_count: int | None = None
+    std_error_per_unit: float = 0.0
+    std_error_percent: float = 0.0
+    ci_95_low_percent: float | None = None
+    ci_95_high_percent: float | None = None
+
+
+class DecisionExplanationSchema(BaseModel):
+    why_recommended: str
+    why_alternatives_worse: list[str]
+    dealer_upcard_impact: str
+    player_hand_characteristics: str
+
+
+class UncertaintySummarySchema(BaseModel):
+    seed: int
+    simulation_count: int
+    max_std_error_per_unit: float
+    max_std_error_percent: float
+    recommended_action_std_error_percent: float
+    recommended_action_ci_95_low_percent: float | None = None
+    recommended_action_ci_95_high_percent: float | None = None
+
+
+class DecisionAnalyzeResponse(BaseModel):
+    """Response payload for Blackjack 1.1 Decision Model."""
+
+    model_name: str
+    player_cards: list[str]
+    dealer_upcard: str
+    num_decks: int
+    known_removed_cards: list[str]
+    rules: DecisionRulesSchema
+    hand_type: Literal["hard", "soft", "pair", "natural_blackjack", "bust"]
+    player_total: int
+    is_soft: bool
+    is_pair: bool
+    is_natural_blackjack: bool
+    is_bust: bool
+    legal_actions: list[str]
+    recommended_action: str | None
+    action_ev: dict[str, float]
+    probabilities: dict[str, dict[str, float]]
+    action_evaluations: list[ActionEvaluationV11Schema]
+    dealer_distribution: dict[str, float]
+    explanation: DecisionExplanationSchema
+    calculation_method: Literal["exact_combinatorial", "hybrid_exact_and_monte_carlo", "monte_carlo"]
+    simulation_count: int | None = None
+    seed: int | None = None
+    uncertainty: UncertaintySummarySchema | None = None
+    ev_formula: str
+    ev_basis_note: str
+    remaining_cards_count: int
+    remaining_rank_counts: dict[str, int]
+    assumptions_and_limits: list[str]
+

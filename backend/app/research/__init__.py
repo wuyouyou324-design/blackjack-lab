@@ -1,5 +1,31 @@
 """Research and simulation modules for Blackjack Lab."""
 
+from app.research.ai_agents import (
+    AIComparisonResult,
+    AIDecision,
+    AIDecisionRecord,
+    AIObservation,
+    AIStrategyBenchmarkRow,
+    AIType,
+    BaseBlackjackAI,
+    BasicStrategyAI,
+    EVMaximizerAI,
+    RandomAI,
+    build_ai_observation_from_public_state,
+    compare_ai_strategies,
+    compute_action_evs,
+    compute_legal_actions,
+    create_ai_agent,
+    run_ai_round_in_game,
+)
+from app.research.decision_model import (
+    ActionEvaluationV11,
+    DecisionAnalysisResult,
+    DecisionExplanation,
+    DecisionRules,
+    UncertaintySummary,
+    analyze_decision_v1_1,
+)
 from app.research.simulator import (
     ActionEvaluation,
     DealerOutcomeProbabilities,
@@ -16,14 +42,36 @@ from app.research.strategy import (
 )
 
 __all__ = [
+    "AIComparisonResult",
+    "AIDecision",
+    "AIDecisionRecord",
+    "AIObservation",
+    "AIStrategyBenchmarkRow",
+    "AIType",
     "ActionEvaluation",
+    "ActionEvaluationV11",
+    "BaseBlackjackAI",
+    "BasicStrategyAI",
     "DealerOutcomeProbabilities",
+    "DecisionAnalysisResult",
+    "DecisionExplanation",
+    "DecisionRules",
+    "EVMaximizerAI",
     "MonteCarloResult",
+    "RandomAI",
     "SpotAnalysisResult",
     "StrategyDecision",
     "StrategyMatrix",
+    "UncertaintySummary",
+    "analyze_decision_v1_1",
     "analyze_spot",
+    "build_ai_observation_from_public_state",
+    "compare_ai_strategies",
+    "compute_action_evs",
+    "compute_legal_actions",
+    "create_ai_agent",
     "export_strategy_matrix",
     "recommend_action",
+    "run_ai_round_in_game",
     "run_monte_carlo",
 ]

@@ -105,9 +105,9 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
   const tooltipLabelStyle = { color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 };
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-      <aside className="lg:col-span-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+      <aside className="min-w-0 lg:col-span-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
             {t.monteCarlo.title}
           </h2>
@@ -168,7 +168,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                     key={d}
                     type="button"
                     onClick={() => setNumDecks(d)}
-                    className={`rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
+                    className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                       numDecks === d
                         ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -187,7 +187,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
               <select
                 value={strategyMode}
                 onChange={(e) => setStrategyMode(e.target.value as StrategyMode)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
+                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
               >
                 <option value="hilo_spread">{t.monteCarlo.policies.hilo_spread}</option>
                 <option value="basic_strategy">{t.monteCarlo.policies.basic_strategy}</option>
@@ -207,7 +207,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                       key={spread}
                       type="button"
                       onClick={() => setHiloMaxSpread(spread)}
-                      className={`rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
+                      className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                         hiloMaxSpread === spread
                           ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                           : 'text-slate-600 dark:text-slate-400'
@@ -230,7 +230,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                     key={amt}
                     type="button"
                     onClick={() => setInitialBankroll(amt)}
-                    className={`rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
+                    className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                       initialBankroll === amt
                         ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
@@ -258,7 +258,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                     key={frac}
                     type="button"
                     onClick={() => setKellyFraction(frac)}
-                    className={`rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                       kellyFraction === frac
                         ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
@@ -279,7 +279,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                   <button
                     type="button"
                     onClick={() => setStandOnSoft17(true)}
-                    className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors ${
                       standOnSoft17
                         ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
@@ -290,7 +290,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                   <button
                     type="button"
                     onClick={() => setStandOnSoft17(false)}
-                    className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors ${
                       !standOnSoft17
                         ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
@@ -309,7 +309,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                   <button
                     type="button"
                     onClick={() => setPayoutRatio(1.5)}
-                    className={`rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
+                    className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                       payoutRatio === 1.5
                         ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
@@ -320,7 +320,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                   <button
                     type="button"
                     onClick={() => setPayoutRatio(1.2)}
-                    className={`rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
+                    className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                       payoutRatio === 1.2
                         ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
@@ -358,7 +358,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
         </div>
       </aside>
 
-      <section className="lg:col-span-8 flex flex-col gap-6">
+      <section className="min-w-0 lg:col-span-8 flex flex-col gap-6">
         {error && (
           <div
             role="alert"
@@ -370,7 +370,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
 
         {result && (
           <>
-            <div className="grid grid-cols-2 gap-6 border-b border-slate-200 pb-6 dark:border-slate-800 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 border-b border-slate-200 pb-6 sm:grid-cols-4 sm:gap-6 dark:border-slate-800">
               <div>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   {t.monteCarlo.kpi.ev}
@@ -432,11 +432,11 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
             </div>
 
             {/* Bankroll, Risk of Ruin & Kelly Sizing Panel */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
               <h3 className="mb-4 font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                 {t.monteCarlo.riskPanel.title}
               </h3>
-              <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
                 <div>
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     {t.monteCarlo.riskPanel.finalBankroll}
@@ -502,7 +502,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
             </div>
 
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                     {t.monteCarlo.chart1Title}
@@ -545,7 +545,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                     {t.monteCarlo.chartBankrollTitle}
@@ -592,7 +592,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.monteCarlo.chart2Title}

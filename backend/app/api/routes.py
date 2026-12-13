@@ -1,18 +1,28 @@
-"""FastAPI routes bridging BlackjackGame public views and research simulations."""
+"""FastAPI routes bridging BlackjackGame public views, AI opponents, and research simulations."""
 
+import math
 import random
 
 from fastapi import APIRouter, Header, HTTPException, Query, status
 
 from app.api.schemas import (
+    AIComparisonRequest,
+    AIComparisonResponse,
+    AIDecisionRecordSchema,
+    AISimulateRequest,
+    AISimulateResponse,
+    AISimulateSeatStatSchema,
     CreateGameRequest,
     CreateGameResponse,
+    DecisionAnalyzeRequest,
+    DecisionAnalyzeResponse,
     DecisionFeedbackSchema,
     GameStateResponse,
     MonteCarloRequest,
     MonteCarloResponse,
     PlayerActionRequest,
     PublicGameStateSchema,
+    SeatMetaSchema,
     SpotAnalysisRequest,
     SpotAnalysisResponse,
     StartRoundRequest,
@@ -23,7 +33,7 @@ from app.api.schemas import (
 from app.api.store import GameSession, session_store
 from app.engine.cards import Card
 from app.engine.deck import Deck, EmptyDeckError, Shoe
-from app.engine.enums import GamePhase, Rank, Suit
+from app.engine.enums import GamePhase, HandOutcome, Rank, Suit
 from app.engine.game import (
     BlackjackGame,
     GameConfig,
@@ -33,10 +43,27 @@ from app.engine.game import (
     InvalidPlayerError,
 )
 from app.engine.hand import Hand
+from app.research.ai_agents import (
+    AIDecisionRecord,
+    BaseBlackjackAI,
+    build_ai_observation_from_public_state,
+    compare_ai_strategies,
+    create_ai_agent,
+    run_ai_round_in_game,
+)
+from app.research.decision_model import DecisionRules, analyze_decision_v1_1
 from app.research.simulator import analyze_spot, estimate_action_ev_loss, run_monte_carlo
 from app.research.strategy import export_strategy_matrix, recommend_action
 
 router = APIRouter(prefix="/api", tags=["blackjack-lab"])
+
+_MAX_AI_LOG_ENTRIES = 160
+
+_DEFAULT_AI_LABELS: dict[str, str] = {
+    "basic_strategy": "Basic Strategy AI",
+    "ev_maximizer": "EV Maximizer AI",
+    "random": "Random AI",
+}
 
 
 def _extract_bearer_token(authorization: str | None) -> str | None:
@@ -76,6 +103,68 @@ def _authorize_seat(session: GameSession, authorization: str | None) -> str:
             detail="Invalid or expired seat token.",
         )
     return player_id
+
+
+def _build_seat_meta(session: GameSession) -> list[SeatMetaSchema]:
+    return [
+        SeatMetaSchema(
+            player_id=pid,
+            seat_type=session.seat_types.get(pid, "human"),  # type: ignore[arg-type]
+            name=session.seat_names.get(pid, pid),
+        )
+        for pid in session.game.player_ids
+    ]
+
+
+def _serialize_ai_logs(session: GameSession) -> list[AIDecisionRecordSchema]:
+    return [AIDecisionRecordSchema(**rec.to_dict()) for rec in session.ai_decision_log[-60:]]
+
+
+def _append_ai_logs(session: GameSession, records: list[AIDecisionRecord]) -> None:
+    session.ai_decision_log.extend(records)
+    if len(session.ai_decision_log) > _MAX_AI_LOG_ENTRIES:
+        session.ai_decision_log = session.ai_decision_log[-_MAX_AI_LOG_ENTRIES:]
+
+
+def _sync_visible_history_if_reshuffled(session: GameSession, current_remaining: int) -> None:
+    if current_remaining > session.last_deck_remaining:
+        for hist in session.visible_history_by_viewer.values():
+            hist.clear()
+    session.last_deck_remaining = current_remaining
+
+
+def _record_settled_visible_cards(session: GameSession) -> None:
+    if session.game.phase is not GamePhase.SETTLED:
+        return
+    for pid, hist in session.visible_history_by_viewer.items():
+        view = session.game.get_public_state(viewer_id=pid)
+        for dcv in view.dealer.cards:
+            if not dcv.hidden and dcv.rank and dcv.suit:
+                hist.append(Card(dcv.rank, dcv.suit))
+        for pv in view.players:
+            for hv in pv.hands:
+                for cv in hv.cards:
+                    if not cv.hidden and cv.rank and cv.suit:
+                        hist.append(Card(cv.rank, cv.suit))
+
+
+def _attach_round_outcomes_to_logs(session: GameSession) -> None:
+    if session.game.phase is not GamePhase.SETTLED:
+        return
+    settled_state = session.game.get_public_state()
+    seat_map = {p.player_id: p for p in settled_state.players}
+    for rec in session.ai_decision_log:
+        if rec.round_number != session.round_number:
+            continue
+        pv = seat_map.get(rec.player_id)
+        if pv and pv.hands:
+            target_hand = pv.hands[rec.hand_index] if rec.hand_index < len(pv.hands) else pv.hands[0]
+            if target_hand.settlement is not None:
+                rec.outcome = target_hand.settlement.outcome.value
+                rec.net_profit = round(
+                    sum(h.settlement.net_profit for h in pv.hands if h.settlement is not None),
+                    2,
+                )
 
 
 def _extract_active_hand_and_upcard(
@@ -167,9 +256,9 @@ def health_check() -> dict[str, str]:
 
 @router.post("/games", response_model=CreateGameResponse, status_code=status.HTTP_201_CREATED)
 def create_game(payload: CreateGameRequest) -> CreateGameResponse:
-    """Create a new BlackjackGame session with configured Shoe/Deck and visibility rules."""
+    """Create a new BlackjackGame session supporting human and built-in AI seats."""
     rng = random.Random(payload.seed) if payload.seed is not None else random.Random()
-    if payload.num_decks > 1:
+    if payload.num_decks > 1 or payload.auto_reshuffle_shoe:
         deck: Deck = Shoe(
             num_decks=payload.num_decks,
             penetration=payload.penetration,
@@ -178,6 +267,36 @@ def create_game(payload: CreateGameRequest) -> CreateGameResponse:
         )
     else:
         deck = Deck(rng=rng, auto_shuffle=True)
+
+    seat_types: dict[str, str] = {}
+    seat_names: dict[str, str] = {}
+    ai_agents: dict[str, BaseBlackjackAI] = {}
+
+    if payload.seat_configs:
+        player_ids = [sc.player_id for sc in payload.seat_configs]
+        if len(set(player_ids)) != len(player_ids):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Seat player_ids must be unique.",
+            )
+        for idx, sc in enumerate(payload.seat_configs):
+            seat_types[sc.player_id] = sc.seat_type
+            display_name = (
+                sc.name.strip()
+                if sc.name and sc.name.strip()
+                else (_DEFAULT_AI_LABELS.get(sc.seat_type, sc.player_id))
+            )
+            seat_names[sc.player_id] = display_name
+            if sc.seat_type != "human":
+                ai_rng = random.Random(payload.seed + 100 + idx) if payload.seed is not None else random.Random()
+                ai_agents[sc.player_id] = create_ai_agent(
+                    sc.seat_type, name=display_name, rng=ai_rng
+                )
+    else:
+        player_ids = payload.player_ids
+        for pid in player_ids:
+            seat_types[pid] = "human"
+            seat_names[pid] = pid
 
     config = GameConfig(
         deal_mode=payload.deal_mode,
@@ -193,7 +312,7 @@ def create_game(payload: CreateGameRequest) -> CreateGameResponse:
     )
 
     try:
-        game = BlackjackGame(player_ids=payload.player_ids, deck=deck, config=config)
+        game = BlackjackGame(player_ids=player_ids, deck=deck, config=config)
         if payload.initial_bet is not None:
             game.start_round(payload.initial_bet)
     except (InvalidPlayerError, InvalidBetError) as exc:
@@ -201,8 +320,16 @@ def create_game(payload: CreateGameRequest) -> CreateGameResponse:
     except EmptyDeckError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
-    session = session_store.create(game)
-    initial_viewer = payload.player_ids[0] if len(payload.player_ids) == 1 else None
+    session = session_store.create(
+        game,
+        seat_types=seat_types,
+        seat_names=seat_names,
+        ai_agents=ai_agents,
+    )
+    if game.phase is GamePhase.SETTLED:
+        _record_settled_visible_cards(session)
+
+    initial_viewer = player_ids[0] if len(player_ids) == 1 else None
     state_dict = game.get_public_state(viewer_id=initial_viewer).to_dict()
     hint = _build_strategy_hint_for_viewer(game, state_dict, initial_viewer)
 
@@ -211,6 +338,9 @@ def create_game(payload: CreateGameRequest) -> CreateGameResponse:
         seat_tokens=session.seat_tokens,
         state=PublicGameStateSchema(**state_dict),
         strategy_hint=hint,
+        seat_meta=_build_seat_meta(session),
+        ai_decision_log=_serialize_ai_logs(session),
+        round_number=session.round_number,
     )
 
 
@@ -251,6 +381,9 @@ def get_game_state(
         game_id=session.game_id,
         state=PublicGameStateSchema(**state_dict),
         strategy_hint=hint,
+        seat_meta=_build_seat_meta(session),
+        ai_decision_log=_serialize_ai_logs(session),
+        round_number=session.round_number,
     )
 
 
@@ -271,12 +404,21 @@ def start_round(
     except (GameStateError, EmptyDeckError) as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
+    session.round_number += 1
+    post_rem = session.game.get_public_state().deck_remaining
+    _sync_visible_history_if_reshuffled(session, post_rem)
+    if session.game.phase is GamePhase.SETTLED:
+        _record_settled_visible_cards(session)
+
     state_dict = session.game.get_public_state(viewer_id=viewer_id).to_dict()
     hint = _build_strategy_hint_for_viewer(session.game, state_dict, viewer_id)
     return GameStateResponse(
         game_id=session.game_id,
         state=PublicGameStateSchema(**state_dict),
         strategy_hint=hint,
+        seat_meta=_build_seat_meta(session),
+        ai_decision_log=_serialize_ai_logs(session),
+        round_number=session.round_number,
     )
 
 
@@ -286,7 +428,7 @@ def perform_player_action(
     payload: PlayerActionRequest,
     authorization: str | None = Header(default=None),
 ) -> GameStateResponse:
-    """Execute a player action only when authenticated as the acting seat owner."""
+    """Execute a human player action only when authenticated as the acting seat owner."""
     session = _get_session_or_404(game_id)
     token_player_id = _authorize_seat(session, authorization)
 
@@ -305,6 +447,10 @@ def perform_player_action(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except (GameStateError, EmptyDeckError) as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+    if session.game.phase is GamePhase.SETTLED:
+        _attach_round_outcomes_to_logs(session)
+        _record_settled_visible_cards(session)
 
     feedback: DecisionFeedbackSchema | None = None
     if pre_context is not None:
@@ -351,6 +497,259 @@ def perform_player_action(
         state=PublicGameStateSchema(**state_dict),
         strategy_hint=hint,
         decision_feedback=feedback,
+        seat_meta=_build_seat_meta(session),
+        ai_decision_log=_serialize_ai_logs(session),
+        round_number=session.round_number,
+    )
+
+
+@router.post("/games/{game_id}/ai-step", response_model=GameStateResponse)
+def step_ai_turn(
+    game_id: str,
+    authorization: str | None = Header(default=None),
+) -> GameStateResponse:
+    """Execute exactly one decision for the active AI-controlled seat using public state only."""
+    session = _get_session_or_404(game_id)
+    viewer_id = _authorize_seat(session, authorization)
+
+    if session.game.phase is not GamePhase.PLAYER_TURN:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"No AI turn pending while game phase is '{session.game.phase.value}'.",
+        )
+
+    active_pid = session.game.active_player_id
+    active_hand_idx = session.game.active_hand_index
+    if active_pid is None or active_hand_idx is None or active_pid not in session.ai_agents:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Active seat '{active_pid}' is not an AI-controlled seat.",
+        )
+
+    agent = session.ai_agents[active_pid]
+    ai_public = session.game.get_public_state(viewer_id=active_pid)
+    history = session.visible_history_by_viewer.get(active_pid, ())
+    obs = build_ai_observation_from_public_state(
+        ai_public,
+        ai_player_id=active_pid,
+        ai_name=agent.name,
+        config=session.game.config,
+        visible_history_cards=history,
+    )
+    decision = agent.decide(obs)
+
+    hand_cards_str = [c.rank.value for c in obs.hand.cards]
+    hand_total, hand_soft = obs.hand.evaluate()
+
+    try:
+        session.game.perform_action(decision.chosen_action, player_id=active_pid)
+    except (InvalidActionError, GameStateError, EmptyDeckError) as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+    rec = AIDecisionRecord(
+        round_number=session.round_number,
+        player_id=active_pid,
+        ai_name=agent.name,
+        ai_type=agent.ai_type.value,
+        hand_index=active_hand_idx,
+        hand_cards=hand_cards_str,
+        hand_total=hand_total,
+        hand_is_soft=hand_soft,
+        dealer_upcard=obs.dealer_upcard.rank.value,
+        legal_actions=[a.value for a in decision.legal_actions],
+        chosen_action=decision.chosen_action.value,
+        rationale=decision.rationale,
+        action_evs=decision.action_evs,
+    )
+    _append_ai_logs(session, [rec])
+
+    if session.game.phase is GamePhase.SETTLED:
+        _attach_round_outcomes_to_logs(session)
+        _record_settled_visible_cards(session)
+
+    state_dict = session.game.get_public_state(viewer_id=viewer_id).to_dict()
+    hint = _build_strategy_hint_for_viewer(session.game, state_dict, viewer_id)
+    return GameStateResponse(
+        game_id=session.game_id,
+        state=PublicGameStateSchema(**state_dict),
+        strategy_hint=hint,
+        seat_meta=_build_seat_meta(session),
+        ai_decision_log=_serialize_ai_logs(session),
+        round_number=session.round_number,
+    )
+
+
+@router.post("/games/{game_id}/ai-simulate", response_model=AISimulateResponse)
+def simulate_ai_vs_ai_rounds(
+    game_id: str,
+    payload: AISimulateRequest,
+    authorization: str | None = Header(default=None),
+) -> AISimulateResponse:
+    """Fast-simulate multiple rounds on an AI-only table strictly through BlackjackGame rules."""
+    session = _get_session_or_404(game_id)
+    viewer_id = _authorize_seat(session, authorization)
+
+    if any(session.seat_types.get(pid, "human") == "human" for pid in session.game.player_ids):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Batch AI simulation requires all seats to be AI-controlled.",
+        )
+
+    # Finish current in-progress round if needed before starting batch loop
+    if session.game.phase is GamePhase.PLAYER_TURN:
+        while session.game.phase is GamePhase.PLAYER_TURN:
+            active_pid = session.game.active_player_id
+            active_hand_idx = session.game.active_hand_index
+            if active_pid is None or active_hand_idx is None:
+                break
+            agent = session.ai_agents[active_pid]
+            pub = session.game.get_public_state(viewer_id=active_pid)
+            obs = build_ai_observation_from_public_state(
+                pub,
+                ai_player_id=active_pid,
+                ai_name=agent.name,
+                config=session.game.config,
+                visible_history_cards=session.visible_history_by_viewer.get(active_pid, ()),
+            )
+            dec = agent.decide(obs)
+            h_cards = [c.rank.value for c in obs.hand.cards]
+            h_tot, h_soft = obs.hand.evaluate()
+            try:
+                session.game.perform_action(dec.chosen_action, player_id=active_pid)
+            except EmptyDeckError:
+                break
+            _append_ai_logs(
+                session,
+                [
+                    AIDecisionRecord(
+                        round_number=session.round_number,
+                        player_id=active_pid,
+                        ai_name=agent.name,
+                        ai_type=agent.ai_type.value,
+                        hand_index=active_hand_idx,
+                        hand_cards=h_cards,
+                        hand_total=h_tot,
+                        hand_is_soft=h_soft,
+                        dealer_upcard=obs.dealer_upcard.rank.value,
+                        legal_actions=[a.value for a in dec.legal_actions],
+                        chosen_action=dec.chosen_action.value,
+                        rationale=dec.rationale,
+                        action_evs=dec.action_evs,
+                    )
+                ],
+            )
+        _attach_round_outcomes_to_logs(session)
+        _record_settled_visible_cards(session)
+
+    accum: dict[str, dict[str, float]] = {
+        pid: {
+            "rounds": 0,
+            "hands": 0,
+            "wins": 0,
+            "losses": 0,
+            "pushes": 0,
+            "busts": 0,
+            "blackjacks": 0,
+            "net": 0.0,
+            "wagered": 0.0,
+            "mean_unit": 0.0,
+            "m2_unit": 0.0,
+        }
+        for pid in session.game.player_ids
+    }
+
+    rounds_completed = 0
+    stopped_reason: str | None = None
+
+    for _ in range(payload.num_rounds):
+        session.round_number += 1
+        try:
+            recs = run_ai_round_in_game(
+                session.game,
+                ai_agents=session.ai_agents,
+                bets=payload.bet_amount,
+                round_number=session.round_number,
+                visible_history_by_viewer=session.visible_history_by_viewer,
+            )
+        except EmptyDeckError:
+            session.round_number -= 1
+            stopped_reason = "deck_exhausted"
+            break
+
+        post_rem = session.game.get_public_state().deck_remaining
+        _sync_visible_history_if_reshuffled(session, post_rem)
+        _append_ai_logs(session, recs)
+        rounds_completed += 1
+
+        settled = session.game.get_public_state()
+        for pv in settled.players:
+            st = accum[pv.player_id]
+            st["rounds"] += 1
+            round_net = 0.0
+            for hv in pv.hands:
+                if hv.settlement is None:
+                    continue
+                st["hands"] += 1
+                st["wagered"] += hv.settlement.bet
+                st["net"] += hv.settlement.net_profit
+                round_net += hv.settlement.net_profit
+                out = hv.settlement.outcome
+                if out is HandOutcome.NATURAL_BLACKJACK:
+                    st["blackjacks"] += 1
+                    st["wins"] += 1
+                elif out is HandOutcome.WIN:
+                    st["wins"] += 1
+                elif out is HandOutcome.PUSH:
+                    st["pushes"] += 1
+                elif out is HandOutcome.BUST:
+                    st["busts"] += 1
+                    st["losses"] += 1
+                else:
+                    st["losses"] += 1
+
+            unit_net = round_net / payload.bet_amount
+            delta = unit_net - st["mean_unit"]
+            st["mean_unit"] += delta / st["rounds"]
+            delta2 = unit_net - st["mean_unit"]
+            st["m2_unit"] += delta * delta2
+
+    seat_stats: list[AISimulateSeatStatSchema] = []
+    for pid in session.game.player_ids:
+        st = accum[pid]
+        r_count = int(st["rounds"])
+        h_count = int(st["hands"])
+        var = st["m2_unit"] / max(1, r_count - 1)
+        avg_ev = (st["net"] / (r_count * payload.bet_amount) * 100.0) if r_count > 0 else 0.0
+        seat_stats.append(
+            AISimulateSeatStatSchema(
+                player_id=pid,
+                ai_name=session.seat_names.get(pid, pid),
+                ai_type=session.seat_types.get(pid, "unknown"),
+                total_rounds=r_count,
+                total_hands=h_count,
+                wins=int(st["wins"]),
+                losses=int(st["losses"]),
+                pushes=int(st["pushes"]),
+                busts=int(st["busts"]),
+                blackjacks=int(st["blackjacks"]),
+                win_rate=round(st["wins"] / max(1, h_count), 4),
+                net_profit=round(st["net"], 2),
+                total_wagered=round(st["wagered"], 2),
+                avg_ev_percent=round(avg_ev, 4),
+                std_dev_percent=round(math.sqrt(var) * 100.0, 4),
+            )
+        )
+
+    state_dict = session.game.get_public_state(viewer_id=viewer_id).to_dict()
+    return AISimulateResponse(
+        game_id=session.game_id,
+        rounds_completed=rounds_completed,
+        stopped_reason=stopped_reason,
+        state=PublicGameStateSchema(**state_dict),
+        seat_meta=_build_seat_meta(session),
+        ai_decision_log=_serialize_ai_logs(session),
+        round_number=session.round_number,
+        seat_stats=seat_stats,
     )
 
 
@@ -422,3 +821,51 @@ def analyze_conditional_spot(payload: SpotAnalysisRequest) -> SpotAnalysisRespon
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     return SpotAnalysisResponse(**result.to_dict())
+
+
+@router.post("/research/compare-ai", response_model=AIComparisonResponse)
+def compare_ai_strategies_endpoint(payload: AIComparisonRequest) -> AIComparisonResponse:
+    """Run a fair paired comparison across Basic Strategy AI, EV Maximizer AI, and Random AI."""
+    try:
+        result = compare_ai_strategies(
+            num_rounds=payload.num_rounds,
+            num_decks=payload.num_decks,
+            penetration=payload.penetration,
+            stand_on_soft_17=payload.stand_on_soft_17,
+            blackjack_payout_ratio=payload.blackjack_payout_ratio,
+            allow_double_after_split=payload.allow_double_after_split,
+            bet_unit=payload.bet_unit,
+            seed=payload.seed,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return AIComparisonResponse(**result.to_dict())
+
+
+@router.post("/v1/decision/analyze", response_model=DecisionAnalyzeResponse)
+@router.post("/research/decision-analyze", response_model=DecisionAnalyzeResponse)
+def analyze_decision_v1_1_endpoint(payload: DecisionAnalyzeRequest) -> DecisionAnalyzeResponse:
+    """Analyze a Blackjack spot using Blackjack 1.1 exact combinatorial & MC EV models."""
+    rules = DecisionRules(
+        stand_on_soft_17=payload.rules.stand_on_soft_17,
+        blackjack_payout_ratio=payload.rules.blackjack_payout_ratio,
+        allow_double_after_split=payload.rules.allow_double_after_split,
+        allow_resplit=payload.rules.allow_resplit,
+        split_by_value=payload.rules.split_by_value,
+        dealer_peek_for_blackjack=payload.rules.dealer_peek_for_blackjack,
+    )
+    try:
+        result = analyze_decision_v1_1(
+            player_cards=payload.player_cards,
+            dealer_upcard=payload.dealer_upcard,
+            num_decks=payload.num_decks,
+            known_removed_cards=payload.known_removed_cards,
+            rules=rules,
+            calculation_mode=payload.calculation_mode,
+            num_simulations=payload.num_simulations,
+            seed=payload.seed,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return DecisionAnalyzeResponse(**result.to_dict())
+
