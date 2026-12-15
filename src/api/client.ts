@@ -18,8 +18,16 @@ import type {
   StrategyMatrixResponse,
 } from '../types/blackjack';
 
-async function requestJson<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(url, {
+const rawApiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim();
+const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
+
+export function buildApiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
+async function requestJson<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const res = await fetch(buildApiUrl(path), {
     ...options,
     headers: {
       'Content-Type': 'application/json',

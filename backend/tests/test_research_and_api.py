@@ -206,3 +206,43 @@ def test_fastapi_full_game_lifecycle_and_research_endpoints() -> None:
     )
     assert spot_res.status_code == 200
     assert spot_res.json()["dealer_upcard"] == "9"
+
+
+def test_health_endpoints_and_cors_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.main import create_app
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://blackjack-lab.onrender.com, http://localhost:3000/")
+    configured_app = create_app()
+    client = TestClient(configured_app)
+
+    root_res = client.get("/")
+    assert root_res.status_code == 200
+    assert root_res.json()["status"] == "ok"
+
+    health_res = client.get(
+        "/api/health",
+        headers={"Origin": "https://blackjack-lab.onrender.com"},
+    )
+    assert health_res.status_code == 200
+    assert health_res.json() == {"status": "ok"}
+    assert health_res.headers.get("access-control-allow-origin") == "https://blackjack-lab.onrender.com"
+
+    preflight = client.options(
+        "/api/games",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Authorization,Content-Type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert "POST" in (preflight.headers.get("access-control-allow-methods") or "")
+
+    disallowed = client.get(
+        "/api/health",
+        headers={"Origin": "https://untrusted.example.com"},
+    )
+    assert disallowed.status_code == 200
+    assert "access-control-allow-origin" not in disallowed.headers
+
