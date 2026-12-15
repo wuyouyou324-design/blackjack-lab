@@ -1,4 +1,5 @@
 import type { HandOutcome } from '../types/blackjack';
+import { rulesTranslations } from './rulesTranslations';
 
 export type Locale = 'zh-TW' | 'en';
 export type Theme = 'light' | 'dark';
@@ -88,8 +89,17 @@ export const translations = {
       brandName: 'Blackjack Lab',
       brandSubtitle: '遊戲引擎與機率研究平台',
       navAria: '主要功能導覽',
+      menuBtn: '功能選單',
+      menuOpenAria: '開啟功能導覽選單',
+      menuCloseAria: '關閉功能導覽選單',
+      menuTitle: 'Blackjack Lab 功能導覽',
+      menuGroups: {
+        core: '實戰與規則教學',
+        research: '策略與機率研究工具',
+      },
       nav: {
         play: '牌桌實戰',
+        rules: '21 點規則',
         nextMove: '下一步判斷',
         decisionModel: 'Blackjack 1.1',
         montecarlo: '蒙地卡羅 EV',
@@ -99,6 +109,7 @@ export const translations = {
       },
       mobileNav: {
         play: '牌桌',
+        rules: '規則',
         nextMove: '下一步',
         strategy: '策略表',
         montecarlo: '模擬',
@@ -108,6 +119,7 @@ export const translations = {
       },
       cta: {
         play: '重設並開新局',
+        rules: '前往牌桌實戰',
         nextMove: '隨機發一手牌',
         decisionModel: '分析此手牌',
         montecarlo: '執行模擬',
@@ -118,6 +130,7 @@ export const translations = {
       toolbar: {
         sectionDescriptions: {
           play: '2.5D 立體牌桌：支援即時算牌、基本策略測驗、人機對戰與 AI 對戰實驗室',
+          rules: '21 點完整規則教學與互動試算：點數計算、軟硬牌、莊家 S17/H17、四大操作與賠率說明',
           nextMove: '即時下一步決策助手：輸入你的手牌與莊家明牌，立即判斷最佳行動並可模擬抽下一張牌',
           decisionModel: 'Blackjack 1.1 決策分析模型：精確有限牌組組合 EV、已移除牌計算與 Peek / No-Peek 最佳建議',
           montecarlo: 'Python 引擎大規模蒙地卡羅模擬：支援算牌動態下注、破產風險與凱利公式分析',
@@ -634,14 +647,24 @@ export const translations = {
         failed: '無法取得下一步判斷結果，請稍後再試。',
       },
     },
+    rules: rulesTranslations['zh-TW'],
   },
   en: {
     app: {
       brandName: 'Blackjack Lab',
       brandSubtitle: 'Game Engine & Probability Research',
       navAria: 'Primary navigation',
+      menuBtn: 'Menu',
+      menuOpenAria: 'Open navigation menu',
+      menuCloseAria: 'Close navigation menu',
+      menuTitle: 'Blackjack Lab Navigation',
+      menuGroups: {
+        core: 'Play & Rules Guide',
+        research: 'Strategy & Research Tools',
+      },
       nav: {
         play: 'Play Table',
+        rules: 'Rules Guide',
         nextMove: 'Next Move',
         decisionModel: 'Blackjack 1.1',
         montecarlo: 'Monte Carlo EV',
@@ -651,6 +674,7 @@ export const translations = {
       },
       mobileNav: {
         play: 'Table',
+        rules: 'Rules',
         nextMove: 'Next Move',
         strategy: 'Matrix',
         montecarlo: 'Simulate',
@@ -660,6 +684,7 @@ export const translations = {
       },
       cta: {
         play: 'New Table',
+        rules: 'Play on Table',
         nextMove: 'Random Hand',
         decisionModel: 'Analyze Hand',
         montecarlo: 'Run Simulation',
@@ -670,6 +695,7 @@ export const translations = {
       toolbar: {
         sectionDescriptions: {
           play: '2.5D tabletop with Hi-Lo counting, strategy quiz, Player vs AI, and AI vs AI arena',
+          rules: 'Interactive Blackjack rules guide: card values, Soft/Hard totals, S17 vs H17, actions, and payouts',
           nextMove: 'Live Next-Move Advisor: enter your cards and dealer upcard for instant optimal action and draw simulation',
           decisionModel: 'Blackjack 1.1 Decision Model: exact finite-deck EV, removed-card conditioning, and Peek vs No-Peek analysis',
           montecarlo: 'Large-scale Monte Carlo trials with Hi-Lo bet spread, Risk of Ruin, and Kelly sizing',
@@ -1187,5 +1213,6 @@ export const translations = {
         failed: 'Failed to evaluate the next move. Please try again.',
       },
     },
+    rules: rulesTranslations.en,
   },
 } as const;
