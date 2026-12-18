@@ -1,5 +1,7 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import express, { type Request, type Response } from 'express';
@@ -13,7 +15,7 @@ const FASTAPI_BASE = `http://${FASTAPI_HOST}:${FASTAPI_PORT}`;
 
 async function hasPythonUvicorn(pythonBin: string): Promise<boolean> {
   try {
-    await execFileAsync(pythonBin, ['-c', 'import fastapi, uvicorn, pydantic']);
+    await execFileAsync(pythonBin, ['-c', 'import fastapi, uvicorn, pydantic, websockets']);
     return true;
   } catch {
     return false;
@@ -22,8 +24,20 @@ async function hasPythonUvicorn(pythonBin: string): Promise<boolean> {
 
 async function ensurePythonBackendEnv(backendDir: string): Promise<string> {
   const venvPython = path.join(backendDir, '.venv', 'bin', 'python');
-  if (fs.existsSync(venvPython) && (await hasPythonUvicorn(venvPython))) {
-    return venvPython;
+  const reqFile = path.join(backendDir, 'requirements.txt');
+
+  if (fs.existsSync(venvPython)) {
+    if (await hasPythonUvicorn(venvPython)) {
+      return venvPython;
+    }
+    try {
+      await execFileAsync(venvPython, ['-m', 'pip', 'install', '--quiet', '-r', reqFile]);
+      if (await hasPythonUvicorn(venvPython)) {
+        return venvPython;
+      }
+    } catch {
+      // Fall through to system python or fresh bootstrap
+    }
   }
 
   if (await hasPythonUvicorn('python3')) {
@@ -49,7 +63,6 @@ async function ensurePythonBackendEnv(backendDir: string): Promise<string> {
     }
   }
 
-  const reqFile = path.join(backendDir, 'requirements.txt');
   await execFileAsync(venvPython, ['-m', 'pip', 'install', '--quiet', '-r', reqFile]);
   return venvPython;
 }
@@ -155,6 +168,52 @@ async function proxyToFastApi(
   }
 }
 
+async function proxyWebSocketUpgrade(
+  req: http.IncomingMessage,
+  socket: net.Socket,
+  head: Buffer,
+  backendReady: Promise<ChildProcess>,
+): Promise<void> {
+  try {
+    await backendReady;
+  } catch {
+    socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+    socket.destroy();
+    return;
+  }
+
+  const upstream = net.connect(FASTAPI_PORT, FASTAPI_HOST, () => {
+    const reqUrl = req.url ?? '/';
+    let rawRequest = `${req.method ?? 'GET'} ${reqUrl} HTTP/${req.httpVersion}\r\n`;
+    for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      const name = req.rawHeaders[i];
+      const value = req.rawHeaders[i + 1];
+      if (name.toLowerCase() === 'host') {
+        rawRequest += `Host: ${FASTAPI_HOST}:${FASTAPI_PORT}\r\n`;
+      } else {
+        rawRequest += `${name}: ${value}\r\n`;
+      }
+    }
+    rawRequest += '\r\n';
+    upstream.write(rawRequest);
+    if (head && head.length > 0) {
+      upstream.write(head);
+    }
+    socket.pipe(upstream);
+    upstream.pipe(socket);
+  });
+
+  const cleanup = (): void => {
+    if (!socket.destroyed) socket.destroy();
+    if (!upstream.destroyed) upstream.destroy();
+  };
+
+  upstream.on('error', cleanup);
+  socket.on('error', cleanup);
+  upstream.on('close', cleanup);
+  socket.on('close', cleanup);
+}
+
 async function bootstrap(): Promise<void> {
   let fastApiProc: ChildProcess | null = null;
   const backendReady = startFastApiBackend().then((proc) => {
@@ -197,7 +256,14 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = http.createServer(app);
+  httpServer.on('upgrade', (req, socket, head) => {
+    if (req.url && req.url.startsWith('/api/')) {
+      void proxyWebSocketUpgrade(req, socket as net.Socket, head, backendReady);
+    }
+  });
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Blackjack Lab server listening on http://localhost:${PORT}`);
   });
 }

@@ -11,12 +11,14 @@ import {
   SlidersHorizontal,
   Spade,
   Sun,
+  Users,
   X,
 } from 'lucide-react';
 import { AIComparisonView } from './components/AIComparisonView';
 import { DecisionModelView } from './components/DecisionModelView';
 import { GameTableView } from './components/GameTableView';
 import { MonteCarloView } from './components/MonteCarloView';
+import { MultiplayerRoomView } from './components/MultiplayerRoomView';
 import { NextMoveAdvisorView } from './components/NextMoveAdvisorView';
 import { RulesGuideView } from './components/RulesGuideView';
 import { SpotAnalyzerView, type SpotPreset } from './components/SpotAnalyzerView';
@@ -26,6 +28,7 @@ import type { Rank } from './types/blackjack';
 
 type LabTab =
   | 'play'
+  | 'multiplayer'
   | 'rules'
   | 'nextMove'
   | 'decisionModel'
@@ -70,6 +73,12 @@ function AppShell() {
       label: t.app.nav.play,
       desc: t.app.toolbar.sectionDescriptions.play,
       icon: Spade,
+    },
+    {
+      id: 'multiplayer',
+      label: t.app.nav.multiplayer,
+      desc: t.app.toolbar.sectionDescriptions.multiplayer,
+      icon: Users,
     },
     {
       id: 'rules',
@@ -120,9 +129,9 @@ function AppShell() {
 
   const mobilePrimaryTabs: Array<{ id: LabTab; label: string; icon: typeof Spade }> = [
     { id: 'play', label: t.app.mobileNav.play, icon: Spade },
+    { id: 'multiplayer', label: t.app.mobileNav.multiplayer, icon: Users },
     { id: 'rules', label: t.app.mobileNav.rules, icon: BookOpen },
     { id: 'nextMove', label: t.app.mobileNav.nextMove, icon: Compass },
-    { id: 'strategy', label: t.app.mobileNav.strategy, icon: Grid3X3 },
   ];
 
   const activeNavLabel =
@@ -148,6 +157,8 @@ function AppShell() {
       setRunSpotSignal((n) => n + 1);
     } else if (activeTab === 'aiBenchmark') {
       setRunAiBenchSignal((n) => n + 1);
+    } else if (activeTab === 'multiplayer') {
+      setActiveTab('play');
     } else {
       setActiveTab('play');
       setNewTableSignal((n) => n + 1);
@@ -164,19 +175,21 @@ function AppShell() {
   const ctaLabel =
     activeTab === 'play'
       ? t.app.cta.play
-      : activeTab === 'rules'
-        ? t.app.cta.rules
-        : activeTab === 'nextMove'
-          ? t.app.cta.nextMove
-          : activeTab === 'decisionModel'
-            ? t.app.cta.decisionModel
-            : activeTab === 'montecarlo'
-              ? t.app.cta.montecarlo
-              : activeTab === 'spot'
-                ? t.app.cta.spot
-                : activeTab === 'aiBenchmark'
-                  ? t.app.cta.aiBenchmark
-                  : t.app.cta.strategy;
+      : activeTab === 'multiplayer'
+        ? t.app.cta.multiplayer
+        : activeTab === 'rules'
+          ? t.app.cta.rules
+          : activeTab === 'nextMove'
+            ? t.app.cta.nextMove
+            : activeTab === 'decisionModel'
+              ? t.app.cta.decisionModel
+              : activeTab === 'montecarlo'
+                ? t.app.cta.montecarlo
+                : activeTab === 'spot'
+                  ? t.app.cta.spot
+                  : activeTab === 'aiBenchmark'
+                    ? t.app.cta.aiBenchmark
+                    : t.app.cta.strategy;
 
   const isDrawerSecondaryActive = DRAWER_SECONDARY_TABS.includes(activeTab);
 
@@ -276,6 +289,7 @@ function AppShell() {
         {activeTab === 'play' && (
           <GameTableView newTableSignal={newTableSignal} onInspectSpot={handleInspectSpot} />
         )}
+        {activeTab === 'multiplayer' && <MultiplayerRoomView />}
         {activeTab === 'rules' && <RulesGuideView onNavigate={handleSelectTab} />}
         {activeTab === 'nextMove' && <NextMoveAdvisorView randomSignal={randomNextMoveSignal} />}
         {activeTab === 'decisionModel' && <DecisionModelView runSignal={runDecisionSignal} />}

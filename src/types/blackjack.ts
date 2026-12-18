@@ -442,3 +442,80 @@ export interface DecisionAnalyzeResponse {
   assumptions_and_limits: string[];
 }
 
+export interface RoomConfig {
+  deal_mode: DealMode;
+  num_decks: number;
+  penetration: number;
+  auto_reshuffle_shoe: boolean;
+  stand_on_soft_17: boolean;
+  blackjack_payout_ratio: number;
+  allow_double_after_split: boolean;
+  split_by_value: boolean;
+  dealer_peek_for_blackjack: boolean;
+}
+
+export interface RoomPlayerPublic {
+  player_id: string;
+  player_name: string;
+  is_host: boolean;
+  connected: boolean;
+  bet: number;
+  net_profit: number;
+}
+
+export type RoomStatus = 'waiting' | 'in_round' | 'settled';
+
+export interface RoomSnapshot {
+  room_code: string;
+  host_player_id: string;
+  my_player_id: string | null;
+  max_players: number;
+  round_number: number;
+  room_status: RoomStatus;
+  config: RoomConfig;
+  players: RoomPlayerPublic[];
+  game_state: PublicGameState | null;
+  deck_remaining: number;
+  needs_reshuffle: boolean;
+}
+
+export interface RoomJoinResponse {
+  room_code: string;
+  player_id: string;
+  player_token: string;
+  room: RoomSnapshot;
+}
+
+export interface CreateRoomRequest {
+  player_name: string;
+  initial_bet: number;
+  deal_mode: DealMode;
+  num_decks: number;
+  penetration?: number;
+  auto_reshuffle_shoe?: boolean;
+  stand_on_soft_17: boolean;
+  blackjack_payout_ratio?: number;
+  allow_double_after_split?: boolean;
+  split_by_value?: boolean;
+  dealer_peek_for_blackjack?: boolean;
+}
+
+export interface JoinRoomRequest {
+  player_name: string;
+  initial_bet: number;
+}
+
+export type RoomWsServerMessage =
+  | {
+      type: 'room_state';
+      event: string;
+      room: RoomSnapshot;
+      actor_player_id?: string;
+      detail?: string;
+    }
+  | {
+      type: 'error';
+      code: string;
+      message: string;
+    };
+

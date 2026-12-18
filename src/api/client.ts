@@ -5,12 +5,16 @@ import type {
   AISimulateResponse,
   CreateGameRequest,
   CreateGameResponse,
+  CreateRoomRequest,
   DecisionAnalyzeRequest,
   DecisionAnalyzeResponse,
   GameStateResponse,
+  JoinRoomRequest,
   MonteCarloRequest,
   MonteCarloResponse,
   PlayerAction,
+  RoomJoinResponse,
+  RoomSnapshot,
   SpotAnalysisRequest,
   SpotAnalysisResponse,
   StrategyAdvice,
@@ -24,6 +28,16 @@ const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
 export function buildApiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
+export function buildWsUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  if (API_BASE_URL) {
+    const wsBase = API_BASE_URL.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+    return `${wsBase}${normalizedPath}`;
+  }
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}${normalizedPath}`;
 }
 
 async function requestJson<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -112,6 +126,34 @@ export function simulateAIvsAI(
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
+  });
+}
+
+export function createMultiplayerRoom(payload: CreateRoomRequest): Promise<RoomJoinResponse> {
+  return requestJson<RoomJoinResponse>('/api/rooms', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function joinMultiplayerRoom(
+  roomCode: string,
+  payload: JoinRoomRequest,
+): Promise<RoomJoinResponse> {
+  return requestJson<RoomJoinResponse>(`/api/rooms/${encodeURIComponent(roomCode.trim().toUpperCase())}/join`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchMultiplayerRoom(
+  roomCode: string,
+  token?: string | null,
+): Promise<RoomSnapshot> {
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  return requestJson<RoomSnapshot>(`/api/rooms/${encodeURIComponent(roomCode.trim().toUpperCase())}`, {
+    method: 'GET',
+    headers,
   });
 }
 

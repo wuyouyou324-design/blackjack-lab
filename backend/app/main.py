@@ -5,6 +5,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.rooms import router as rooms_router
 from app.api.routes import router as api_router
 
 
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
         }
 
     application.include_router(api_router)
+    application.include_router(rooms_router)
     return application
 
 
