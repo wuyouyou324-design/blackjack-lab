@@ -113,9 +113,9 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
   const heroAvatarDef = resolveAvatar(heroAvatarId, heroName, heroRole);
 
   return (
-    <div className="mb-5 overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-black/28 shadow-inner">
+    <div className="mb-3 overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-black/28 shadow-inner sm:mb-5">
       {/* Main Spotlight Banner (Pokémon UNITE-inspired diagonal accent sweep) */}
-      <div className="relative overflow-hidden px-4 py-3.5 sm:px-5 sm:py-4">
+      <div className="relative overflow-hidden px-3 py-2 sm:px-5 sm:py-4">
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 bg-gradient-to-r transition-colors duration-300 ${heroAvatarDef.heroSlashClass}`}
@@ -147,17 +147,19 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
             }
             className="relative flex flex-wrap items-center justify-between gap-4"
           >
-            <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
-              <PlayerAvatar
-                avatarId={heroAvatarId}
-                name={heroName}
-                role={heroRole}
-                size="lg"
-                isActive={hasActiveFocus}
-                isDealerBadge={heroRole === 'dealer'}
-                connected={activePlayerSeat ? activePlayerSeat.connected : true}
-                locale={locale}
-              />
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+              <div className="scale-[0.82] sm:scale-100 -mx-1 -my-1 sm:mx-0 sm:my-0 shrink-0">
+                <PlayerAvatar
+                  avatarId={heroAvatarId}
+                  name={heroName}
+                  role={heroRole}
+                  size="lg"
+                  isActive={hasActiveFocus}
+                  isDealerBadge={heroRole === 'dealer'}
+                  connected={activePlayerSeat ? activePlayerSeat.connected : true}
+                  locale={locale}
+                />
+              </div>
 
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.16em] text-[#EAD07A] uppercase">
@@ -243,7 +245,7 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
       <div
         role="list"
         aria-label={t.multiplayer.avatar.rosterAria}
-        className="flex items-center gap-2.5 overflow-x-auto border-t border-[#D4AF37]/20 bg-black/25 px-3 py-2.5 sm:justify-center sm:gap-4 sm:px-4"
+        className="flex items-center gap-2 overflow-x-auto border-t border-[#D4AF37]/20 bg-black/25 px-2.5 py-1.5 no-scrollbar sm:justify-center sm:gap-4 sm:px-4 sm:py-2.5"
       >
         {/* Dealer Roster Slot */}
         <div

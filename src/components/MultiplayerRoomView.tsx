@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Coins,
   Copy,
   Crown,
@@ -71,7 +73,11 @@ const BET_PRESETS = [10, 25, 50, 100, 250];
 const MAX_RECONNECT_ATTEMPTS = 6;
 const DEFAULT_BANKROLL = 1000;
 const MP_BANKROLL_STORAGE_KEY = 'blackjack_lab_mp_bankroll_v1';
-const MP_SESSION_STORAGE_KEY = 'blackjack_lab_mp_session_v1';
+export const MP_SESSION_STORAGE_KEY = 'blackjack_lab_mp_session_v1';
+
+export function hasSavedMultiplayerSession(): boolean {
+  return loadSavedRoomSession() !== null;
+}
 
 interface StoredRoomSession {
   roomCode: string;
@@ -273,7 +279,13 @@ function AvatarPickerGrid({
   );
 }
 
-export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean }) {
+export function MultiplayerRoomView({
+  isActive = true,
+  onSessionChange,
+}: {
+  isActive?: boolean;
+  onSessionChange?: (inRoom: boolean) => void;
+}) {
   const { locale, t } = usePreferences();
   const prefersReducedMotion = useReducedMotion();
 
@@ -294,6 +306,7 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
   const [joinAvatarChoice, setJoinAvatarChoice] = useState<AvatarId | null>(null);
   const [joinBet, setJoinBet] = useState<number>(() => pickDefaultBet(loadSavedBankroll()));
   const [showAvatarPicker, setShowAvatarPicker] = useState<boolean>(false);
+  const [mobileRoomMenuOpen, setMobileRoomMenuOpen] = useState<boolean>(false);
 
   const [submitting, setSubmitting] = useState<'create' | 'join' | null>(null);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
@@ -302,6 +315,10 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
   const [sessionCreds, setSessionCreds] = useState<StoredRoomSession | null>(() =>
     loadSavedRoomSession(),
   );
+
+  useEffect(() => {
+    onSessionChange?.(Boolean(sessionCreds));
+  }, [onSessionChange, sessionCreds]);
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [wsStatus, setWsStatus] = useState<WsConnectionStatus>('idle');
   const [reconnectAttempt, setReconnectAttempt] = useState<number>(0);
@@ -1437,11 +1454,249 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
     mySeatMeta !== null &&
     (mySeatMeta.bankroll < 10 || mySeatMeta.bankroll < mySeatMeta.bet);
 
+  const mySeat = bettingSeats.find((seat) => seat.player_id === myPlayerId) ?? null;
+  const otherSeats = bettingSeats.filter((seat) => seat.player_id !== myPlayerId);
+
+  const renderSeatCard = (seat: (typeof bettingSeats)[number], isOpponentOnMobile = false) => {
+    const playerView = gameState?.players.find((p) => p.player_id === seat.player_id) ?? null;
+    const isActiveSeat =
+      !isDealerTurnFocus &&
+      gameState?.phase === 'player_turn' &&
+      activePlayerId === seat.player_id;
+    const isDimmedSeat = hasAnyActiveTurnFocus && !isActiveSeat;
+    const isMe = seat.player_id === myPlayerId;
+
+    return (
+      <motion.div
+        key={seat.player_id}
+        initial={false}
+        animate={{
+          scale: prefersReducedMotion
+            ? 1
+            : isActiveSeat
+              ? 1.015
+              : isDimmedSeat
+                ? 0.98
+                : 1,
+          opacity: isDimmedSeat ? 0.62 : 1,
+        }}
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : { type: 'spring', stiffness: 320, damping: 26, mass: 0.75 }
+        }
+        className={`rounded-2xl border p-3 transition-colors duration-200 sm:p-4 ${
+          isOpponentOnMobile
+            ? 'w-[244px] shrink-0 snap-start sm:w-auto sm:shrink'
+            : ''
+        } ${
+          isActiveSeat
+            ? 'border-[#D4AF37] bg-black/40 shadow-[0_0_24px_rgba(212,175,55,0.22),0_0_0_2px_rgba(212,175,55,0.45)]'
+            : isMe
+              ? 'border-[#D4AF37]/50 bg-black/28'
+              : 'border-emerald-400/20 bg-black/15'
+        }`}
+      >
+        <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#D4AF37]/15 pb-2 sm:mb-3 sm:gap-2.5 sm:pb-2.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <PlayerAvatar
+              avatarId={seat.avatar_id}
+              name={seat.player_name}
+              role="player"
+              size="sm"
+              isActive={isActiveSeat}
+              isDimmed={isDimmedSeat}
+              connected={seat.connected}
+              showOnlineDot
+              locale={locale}
+            />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1 text-sm font-bold text-white">
+                <span className="truncate">{seat.player_name}</span>
+                {isMe && (
+                  <span className="text-xs font-semibold text-[#EAD07A]">
+                    ({t.multiplayer.youTag})
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 truncate text-[11px] font-medium text-emerald-200/85 tabular-nums">
+                {seat.is_host && (
+                  <>
+                    <span className="text-[#EAD07A]">{t.multiplayer.hostTag}</span>
+                    <span aria-hidden="true"> · </span>
+                  </>
+                )}
+                <span className={seat.connected ? 'text-emerald-300' : 'text-rose-300'}>
+                  {seat.connected ? t.multiplayer.onlineTag : t.multiplayer.offlineTag}
+                </span>
+                <span aria-hidden="true"> · </span>
+                <span className="text-[#EAD07A]">${seat.bankroll.toFixed(0)}</span>
+                <span aria-hidden="true"> · </span>
+                <span>
+                  {t.multiplayer.betPrefix}${seat.bet.toFixed(0)}
+                </span>
+                <span className="hidden sm:inline">
+                  <span aria-hidden="true"> · </span>
+                  <span>
+                    {seat.net_profit >= 0
+                      ? `+$${seat.net_profit.toFixed(0)}`
+                      : `-$${Math.abs(seat.net_profit).toFixed(0)}`}
+                  </span>
+                </span>
+              </p>
+            </div>
+          </div>
+
+          {isActiveSeat && (
+            <span className="shrink-0 font-mono text-[10px] font-bold tracking-wide text-[#EAD07A] uppercase">
+              {t.game.activeTurn}
+            </span>
+          )}
+        </div>
+
+        {playerView && playerView.hands.length > 0 ? (
+          <div className="space-y-2 sm:space-y-3">
+            {playerView.hands.map((hand, handIdx) => {
+              const isThisActiveHand = isActiveSeat && activeHandIdx === handIdx;
+              return (
+                <div
+                  key={`${seat.player_id}-hand-${handIdx}`}
+                  className={`rounded-xl border p-2 sm:p-2.5 ${
+                    isThisActiveHand
+                      ? 'border-[#D4AF37]/75 bg-[#06241B]/65'
+                      : 'border-white/10 bg-black/15'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-center py-0.5 sm:py-1">
+                    {hand.cards.map((card, cIdx) => {
+                      const cardSlotKey = `${seat.player_id}-${room.round_number}-${handIdx}-${cIdx}`;
+                      const isInFlight =
+                        isMe && flyingCards.some((fly) => fly.slotKey === cardSlotKey);
+                      return (
+                        <PlayingCard
+                          key={cardSlotKey}
+                          slotKey={isMe ? cardSlotKey : undefined}
+                          card={card}
+                          index={cIdx}
+                          totalCards={hand.cards.length}
+                          dealOrder={cIdx}
+                          animateDeal={!isMe}
+                          hiddenForFlight={isInFlight}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums sm:mt-2">
+                    <span className="font-mono font-semibold text-emerald-100">
+                      {hand.total !== null
+                        ? t.game.handTotal(hand.total, Boolean(hand.is_soft))
+                        : t.game.cardsHidden}
+                    </span>
+                    <span className="font-mono text-emerald-200/80">
+                      ${hand.bet.toFixed(0)}
+                      {hand.is_doubled ? ` · ${t.game.doubled}` : ''}
+                    </span>
+                  </div>
+
+                  {hand.settlement && (
+                    <p
+                      className={`mt-1 font-mono text-[11px] font-bold tracking-wide tabular-nums sm:mt-1.5 ${outcomeToneClass(
+                        hand.settlement.outcome,
+                      )}`}
+                    >
+                      {formatOutcomeLabel(hand.settlement.outcome, locale)}
+                      {' · '}
+                      {hand.settlement.net_profit >= 0
+                        ? `+$${hand.settlement.net_profit.toFixed(0)}`
+                        : `-$${Math.abs(hand.settlement.net_profit).toFixed(0)}`}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex h-16 items-center justify-center rounded-xl border border-dashed border-[#D4AF37]/20 text-xs text-emerald-200/65 sm:h-24">
+            {t.multiplayer.statusWaiting}
+          </div>
+        )}
+      </motion.div>
+    );
+  };
+
   return (
-    <div className="space-y-5">
-      {/* Room Header & Connection Strip */}
-      <section className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 shadow-sm dark:border-[#1E352B] dark:bg-[#101F19] sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-2.5 pb-20 sm:space-y-5 sm:pb-0">
+      {/* Room Header & Connection Strip — compact single row on mobile with collapsible menu */}
+      <section className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-2.5 shadow-sm dark:border-[#1E352B] dark:bg-[#101F19] sm:p-5">
+        {/* Mobile Compact Single-Row Bar */}
+        <div className="flex items-center justify-between gap-2 sm:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold tracking-widest text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+            >
+              <span>{room.room_code}</span>
+              {copiedCode ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3 w-3 opacity-70" aria-hidden="true" />
+              )}
+            </button>
+
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+                wsStatus === 'connected'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'border-[#D4AF37] bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300'
+              }`}
+              aria-label={wsLabel}
+            >
+              {wsStatus === 'connected' ? (
+                <Wifi className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <WifiOff className="h-3 w-3" aria-hidden="true" />
+              )}
+              <span className="font-mono tabular-nums">
+                {t.multiplayer.roundTag(room.round_number)}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {wsStatus !== 'connected' && (
+              <button
+                type="button"
+                onClick={handleManualReconnect}
+                aria-label={t.multiplayer.reconnectBtn}
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg bg-[#D4AF37] text-[#1A1714]"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileRoomMenuOpen((open) => !open)}
+              aria-expanded={mobileRoomMenuOpen}
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-2.5 py-1 text-xs font-semibold text-[#1A1714] dark:border-[#264236] dark:bg-[#142720] dark:text-[#F3EFE6]"
+            >
+              <span>{t.multiplayer.mobileRoomControlsBtn}</span>
+              {mobileRoomMenuOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Full Header Content (always shown on sm+, collapsible on mobile) */}
+        <div
+          className={`${
+            mobileRoomMenuOpen ? 'mt-3 flex border-t border-[#DDD5C4] pt-3 dark:border-[#1E352B]' : 'hidden'
+          } flex-wrap items-center justify-between gap-4 sm:mt-0 sm:flex sm:border-t-0 sm:pt-0`}
+        >
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -1612,10 +1867,10 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
       </section>
 
       {/* Shared Blackjack Felt Table — Classic Monte Carlo Walnut Rim & Pine Velvet */}
-      <div className="table-25d-rim rounded-[26px] p-2 sm:rounded-[34px] sm:p-3.5">
+      <div className="table-25d-rim rounded-[22px] p-1.5 sm:rounded-[34px] sm:p-3.5">
         <section
           ref={tableRef}
-          className="table-25d-felt-well felt-surface relative overflow-hidden rounded-[20px] p-5 text-[#FBF9F4] sm:rounded-[26px] sm:p-7"
+          className="table-25d-felt-well felt-surface relative overflow-hidden rounded-[17px] p-3 text-[#FBF9F4] sm:rounded-[26px] sm:p-7"
         >
         {/* Flying 3D 180° Flip Card Animation Overlay (Shoe → Player Hand) */}
         <div
@@ -1714,30 +1969,32 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
         {/* Pokémon UNITE-inspired Active Player & Dealer Focus Spotlight */}
         <ActiveTurnSpotlight room={room} myPlayerId={myPlayerId} />
 
-        {/* Shared Dealer Zone + Dynamic Drawable Deck Stack */}
-        <div className="border-b border-emerald-400/20 pb-6">
-          <div className="flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-start sm:justify-between">
+        {/* Shared Dealer Zone + Dynamic Drawable Deck Stack (side-by-side even on mobile) */}
+        <div className="border-b border-[#D4AF37]/20 pb-3 sm:pb-6">
+          <div className="flex flex-row items-center justify-between gap-2 sm:items-start sm:gap-6">
             {/* Spacer to keep Dealer hand centered on wider viewports */}
             <div className="hidden w-40 shrink-0 sm:block" aria-hidden="true" />
 
             {/* Dealer Cards & AI Thinking State */}
-            <div className="flex flex-1 flex-col items-center">
-              <div className="mb-3 flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wider text-emerald-100/90">
-                <PlayerAvatar
-                  avatarId={dealerHostSeat?.avatar_id ?? DEFAULT_DEALER_AVATAR_ID}
-                  name={dealerHostSeat?.player_name ?? t.multiplayer.avatar.aiDealerName}
-                  role="dealer"
-                  size="sm"
-                  isActive={isDealerTurnFocus}
-                  isDimmed={hasAnyActiveTurnFocus && !isDealerTurnFocus}
-                  isDealerBadge
-                  locale={locale}
-                />
+            <div className="flex min-w-0 flex-1 flex-col items-center">
+              <div className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold tracking-wider text-emerald-100/90 sm:mb-3 sm:gap-2.5 sm:text-xs">
+                <div className="hidden sm:block">
+                  <PlayerAvatar
+                    avatarId={dealerHostSeat?.avatar_id ?? DEFAULT_DEALER_AVATAR_ID}
+                    name={dealerHostSeat?.player_name ?? t.multiplayer.avatar.aiDealerName}
+                    role="dealer"
+                    size="sm"
+                    isActive={isDealerTurnFocus}
+                    isDimmed={hasAnyActiveTurnFocus && !isDealerTurnFocus}
+                    isDealerBadge
+                    locale={locale}
+                  />
+                </div>
                 <span className="font-mono uppercase">{t.game.dealerLabel}</span>
                 {dealerHostSeat && (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#EAD07A]">
+                    <span aria-hidden="true" className="hidden sm:inline">·</span>
+                    <span className="hidden items-center gap-1 font-semibold text-[#EAD07A] sm:inline-flex">
                       <Crown className="h-3.5 w-3.5" aria-hidden="true" />
                       {dealerHostSeat.player_name}
                       {dealerHostSeat.player_id === myPlayerId ? ` (${t.multiplayer.youTag})` : ''}
@@ -1768,7 +2025,7 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
                 <div
                   role="status"
                   aria-live="polite"
-                  className="mb-3 inline-flex items-center gap-2 rounded-xl border border-[#D4AF37]/60 bg-[#D4AF37]/15 px-3.5 py-1.5 text-xs font-bold text-[#EAD07A] shadow-sm"
+                  className="mb-2 inline-flex items-center gap-1.5 rounded-xl border border-[#D4AF37]/60 bg-[#D4AF37]/15 px-3 py-1 text-[11px] font-bold text-[#EAD07A] shadow-sm sm:mb-3 sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs"
                 >
                   <span className="flex items-center gap-1" aria-hidden="true">
                     {[0, 1, 2].map((dot) => (
@@ -1805,34 +2062,36 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
                   ))}
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-emerald-300/30 bg-black/15 px-5 py-4 text-center text-xs text-emerald-100/85">
+                <div className="rounded-xl border border-dashed border-[#D4AF37]/30 bg-black/15 px-3 py-3 text-center text-[11px] text-emerald-100/85 sm:px-5 sm:py-4 sm:text-xs">
                   {t.multiplayer.emptySeatNotice}
                 </div>
               )}
 
-              <p className="mt-4 text-center font-mono text-[11px] tracking-wide text-[#EAD07A]/85">
+              <p className="mt-2.5 hidden text-center font-mono text-[11px] tracking-wide text-[#EAD07A]/85 sm:mt-4 sm:block">
                 {t.game.tableBanner(room.config.stand_on_soft_17)}
               </p>
             </div>
 
-            {/* Dynamic Drawable Deck Stack */}
-            <div className="flex w-40 shrink-0 justify-center">
-              <DeckStack
-                deckRemaining={room.deck_remaining}
-                totalDeckCards={room.total_deck_cards}
-                needsReshuffle={room.needs_reshuffle}
-                canDraw={isMyTurn && !actionPending}
-                drawPulseNonce={drawPulseNonce}
-                shoeAnchorRef={shoeAnchorRef}
-                suppressLocalPulse={suppressShoePulse || flyingCards.length > 0}
-                onDrawCard={() => handleAction('hit')}
-              />
+            {/* Dynamic Drawable Deck Stack (compact scale on mobile to sit beside dealer) */}
+            <div className="flex w-[112px] shrink-0 justify-center sm:w-40">
+              <div className="origin-center scale-[0.72] -my-6 sm:my-0 sm:scale-100">
+                <DeckStack
+                  deckRemaining={room.deck_remaining}
+                  totalDeckCards={room.total_deck_cards}
+                  needsReshuffle={room.needs_reshuffle}
+                  canDraw={isMyTurn && !actionPending}
+                  drawPulseNonce={drawPulseNonce}
+                  shoeAnchorRef={shoeAnchorRef}
+                  suppressLocalPulse={suppressShoePulse || flyingCards.length > 0}
+                  onDrawCard={() => handleAction('hit')}
+                />
+              </div>
             </div>
           </div>
         </div>
 
         {/* Turn / Dealer AI Status & Player Bankroll Strip */}
-        <div className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/25 bg-black/25 px-4 py-2.5 text-xs sm:text-sm">
+        <div className="my-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/25 bg-black/25 px-3 py-2 text-[11px] sm:my-4 sm:gap-3 sm:px-4 sm:py-2.5 sm:text-sm">
           <div className="flex items-center gap-2">
             {isDealerThinking ? (
               <span className="font-semibold text-[#EAD07A]">
@@ -1884,179 +2143,30 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
           )}
         </div>
 
-        {/* All Betting Players Sharing the Dealer */}
+        {/* All Betting Players Sharing the Dealer — Self-first + horizontal swipeable opponents on mobile */}
         {bettingSeats.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {bettingSeats.map((seat) => {
-              const playerView = gameState?.players.find((p) => p.player_id === seat.player_id) ?? null;
-              const isActiveSeat =
-                !isDealerTurnFocus &&
-                gameState?.phase === 'player_turn' &&
-                activePlayerId === seat.player_id;
-              const isDimmedSeat = hasAnyActiveTurnFocus && !isActiveSeat;
-              const isMe = seat.player_id === myPlayerId;
+          <div className="space-y-3 sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0 lg:grid-cols-3">
+            {mySeat && renderSeatCard(mySeat, false)}
 
-              return (
-                <motion.div
-                  key={seat.player_id}
-                  initial={false}
-                  animate={{
-                    scale: prefersReducedMotion
-                      ? 1
-                      : isActiveSeat
-                        ? 1.02
-                        : isDimmedSeat
-                          ? 0.975
-                          : 1,
-                    opacity: isDimmedSeat ? 0.62 : 1,
-                  }}
-                  transition={
-                    prefersReducedMotion
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 320, damping: 26, mass: 0.75 }
-                  }
-                  className={`rounded-2xl border p-4 transition-colors duration-200 ${
-                    isActiveSeat
-                      ? 'border-[#D4AF37] bg-black/40 shadow-[0_0_24px_rgba(212,175,55,0.22),0_0_0_2px_rgba(212,175,55,0.45)]'
-                      : isMe
-                        ? 'border-emerald-300/45 bg-black/25'
-                        : 'border-emerald-400/20 bg-black/15'
-                  }`}
-                >
-                  <div className="mb-3 flex items-center justify-between gap-2.5 border-b border-emerald-300/15 pb-2.5">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <PlayerAvatar
-                        avatarId={seat.avatar_id}
-                        name={seat.player_name}
-                        role="player"
-                        size="md"
-                        isActive={isActiveSeat}
-                        isDimmed={isDimmedSeat}
-                        connected={seat.connected}
-                        showOnlineDot
-                        locale={locale}
-                      />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-white">
-                          <span className="truncate">{seat.player_name}</span>
-                          {isMe && (
-                            <span className="text-xs font-semibold text-[#EAD07A]">
-                              ({t.multiplayer.youTag})
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 text-[11px] font-medium text-emerald-200/85 tabular-nums">
-                          {seat.is_host && (
-                            <>
-                              <span className="text-[#EAD07A]">{t.multiplayer.hostTag}</span>
-                              <span aria-hidden="true"> · </span>
-                            </>
-                          )}
-                          <span className={seat.connected ? 'text-emerald-300' : 'text-rose-300'}>
-                            {seat.connected ? t.multiplayer.onlineTag : t.multiplayer.offlineTag}
-                          </span>
-                          <span aria-hidden="true"> · </span>
-                          <span className="text-[#EAD07A]">${seat.bankroll.toFixed(0)}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span>
-                            {t.multiplayer.betPrefix}${seat.bet.toFixed(0)}
-                          </span>
-                          <span aria-hidden="true"> · </span>
-                          <span>
-                            {seat.net_profit >= 0
-                              ? `+$${seat.net_profit.toFixed(0)}`
-                              : `-$${Math.abs(seat.net_profit).toFixed(0)}`}
-                          </span>
-                        </p>
-                      </div>
-                    </div>
-
-                    {isActiveSeat && (
-                      <span className="shrink-0 font-mono text-[10px] font-bold tracking-wide text-[#EAD07A] uppercase">
-                        {t.game.activeTurn}
-                      </span>
-                    )}
-                  </div>
-
-                  {playerView && playerView.hands.length > 0 ? (
-                    <div className="space-y-3">
-                      {playerView.hands.map((hand, handIdx) => {
-                        const isThisActiveHand = isActiveSeat && activeHandIdx === handIdx;
-                        return (
-                          <div
-                            key={`${seat.player_id}-hand-${handIdx}`}
-                            className={`rounded-xl border p-2.5 ${
-                              isThisActiveHand
-                                ? 'border-[#D4AF37]/75 bg-[#06241B]/65'
-                                : 'border-white/10 bg-black/15'
-                            }`}
-                          >
-                            <div className="flex flex-wrap items-center justify-center py-1">
-                              {hand.cards.map((card, cIdx) => {
-                                const cardSlotKey = `${seat.player_id}-${room.round_number}-${handIdx}-${cIdx}`;
-                                const isInFlight =
-                                  isMe && flyingCards.some((fly) => fly.slotKey === cardSlotKey);
-                                return (
-                                  <PlayingCard
-                                    key={cardSlotKey}
-                                    slotKey={isMe ? cardSlotKey : undefined}
-                                    card={card}
-                                    index={cIdx}
-                                    totalCards={hand.cards.length}
-                                    dealOrder={cIdx}
-                                    animateDeal={!isMe}
-                                    hiddenForFlight={isInFlight}
-                                  />
-                                );
-                              })}
-                            </div>
-
-                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-                              <span className="font-mono font-semibold text-emerald-100">
-                                {hand.total !== null
-                                  ? t.game.handTotal(hand.total, Boolean(hand.is_soft))
-                                  : t.game.cardsHidden}
-                              </span>
-                              <span className="font-mono text-emerald-200/80">
-                                ${hand.bet.toFixed(0)}
-                                {hand.is_doubled ? ` · ${t.game.doubled}` : ''}
-                              </span>
-                            </div>
-
-                            {hand.settlement && (
-                              <p
-                                className={`mt-1.5 font-mono text-[11px] font-bold tracking-wide tabular-nums ${outcomeToneClass(
-                                  hand.settlement.outcome,
-                                )}`}
-                              >
-                                {formatOutcomeLabel(hand.settlement.outcome, locale)}
-                                {' · '}
-                                {hand.settlement.net_profit >= 0
-                                  ? `+$${hand.settlement.net_profit.toFixed(0)}`
-                                  : `-$${Math.abs(hand.settlement.net_profit).toFixed(0)}`}
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-emerald-300/20 text-xs text-emerald-200/65">
-                      {t.multiplayer.statusWaiting}
-                    </div>
-                  )}
-                </motion.div>
-              );
-            })}
+            {otherSeats.length > 0 && (
+              <>
+                <p className="px-1 text-[11px] font-medium text-[#EAD07A]/80 sm:hidden">
+                  {t.multiplayer.otherPlayersSwipeHint(otherSeats.length)}
+                </p>
+                <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory no-scrollbar sm:contents">
+                  {otherSeats.map((seat) => renderSeatCard(seat, Boolean(mySeat) || otherSeats.length > 1))}
+                </div>
+              </>
+            )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-emerald-300/30 bg-black/20 px-5 py-8 text-center text-sm text-emerald-100/85">
+          <div className="rounded-2xl border border-dashed border-[#D4AF37]/30 bg-black/20 px-5 py-6 text-center text-xs text-emerald-100/85 sm:py-8 sm:text-sm">
             {t.multiplayer.noPlayersSeatedYet}
           </div>
         )}
 
-        {/* Action & Round Controls */}
-        <div className="mt-6 border-t border-emerald-400/20 pt-5">
+        {/* Action & Round Controls (desktop / tablet inline inside felt table) */}
+        <div className="mt-6 hidden border-t border-[#D4AF37]/20 pt-5 sm:block">
           {room.room_status === 'dealer_thinking' ? (
             <div className="flex items-center justify-center py-2 text-xs font-semibold text-[#EAD07A] sm:text-sm">
               {gameState?.dealer.hole_card_revealed
@@ -2198,6 +2308,130 @@ export function MultiplayerRoomView({ isActive = true }: { isActive?: boolean })
         </div>
         </section>
       </div>
+
+      {/* Mobile Sticky Bottom Thumb-Zone Action Bar (docked directly above bottom nav) */}
+      {isActive && (
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[#D4AF37]/40 bg-[#082B20]/96 px-2.5 py-2 backdrop-blur-md shadow-[0_-8px_24px_rgba(4,16,12,0.45)] sm:hidden">
+          {room.room_status === 'dealer_thinking' ? (
+            <div className="flex min-h-[44px] items-center justify-center text-xs font-semibold text-[#EAD07A]">
+              {gameState?.dealer.hole_card_revealed
+                ? t.multiplayer.dealerDrawingBanner
+                : t.multiplayer.dealerThinkingBanner}
+            </div>
+          ) : room.room_status === 'in_round' ? (
+            isDealerHost ? (
+              <div className="flex min-h-[44px] items-center justify-center px-2 text-center text-xs font-medium text-[#FBF9F4]/90">
+                {activeSeatMeta
+                  ? t.multiplayer.waitingForTurn(activeSeatMeta.player_name, activeSeatMeta.connected)
+                  : t.multiplayer.statusInRound}
+              </div>
+            ) : (
+              <div className="grid grid-cols-4 gap-1.5">
+                <button
+                  type="button"
+                  disabled={!isMyTurn || actionPending}
+                  onClick={() => handleAction('hit')}
+                  className="min-h-[46px] rounded-xl border border-[#EAD07A]/60 bg-[#D4AF37] px-1.5 text-xs font-bold text-[#1A1714] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                >
+                  {t.game.actions.hit}
+                </button>
+                <button
+                  type="button"
+                  disabled={!isMyTurn || actionPending}
+                  onClick={() => handleAction('stand')}
+                  className="min-h-[46px] rounded-xl border border-[#FBF9F4]/30 bg-[#FBF9F4]/12 px-1.5 text-xs font-bold text-[#FBF9F4] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                >
+                  {t.game.actions.stand}
+                </button>
+                <button
+                  type="button"
+                  disabled={!canDouble || actionPending}
+                  onClick={() => handleAction('double_down')}
+                  className="min-h-[46px] rounded-xl border border-[#D4AF37]/45 bg-[#06241B]/80 px-1.5 text-xs font-bold text-[#EAD07A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                >
+                  {t.game.actions.doubleDown}
+                </button>
+                <button
+                  type="button"
+                  disabled={!canSplit || actionPending}
+                  onClick={() => handleAction('split')}
+                  className="min-h-[46px] rounded-xl border border-[#D4AF37]/45 bg-[#06241B]/80 px-1.5 text-xs font-bold text-[#EAD07A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                >
+                  {t.game.actions.split}
+                </button>
+              </div>
+            )
+          ) : (
+            <div className="flex items-center gap-2">
+              {!isDealerHost && mySeatMeta ? (
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  {playerBankrollLow ? (
+                    <button
+                      type="button"
+                      disabled={wsStatus !== 'connected'}
+                      onClick={handleReplenishBankroll}
+                      className="min-h-[44px] shrink-0 rounded-xl bg-[#D4AF37] px-3 text-xs font-bold text-[#1A1714] disabled:opacity-45 whitespace-nowrap"
+                    >
+                      {t.multiplayer.replenishBankrollBtn}
+                    </button>
+                  ) : (
+                    BET_PRESETS.map((amt) => {
+                      const selected = mySeatMeta.bet === amt;
+                      const exceedsBankroll = amt > mySeatMeta.bankroll;
+                      return (
+                        <button
+                          key={amt}
+                          type="button"
+                          disabled={wsStatus !== 'connected' || exceedsBankroll}
+                          onClick={() => handleChangeBet(amt)}
+                          className={`min-h-[44px] shrink-0 rounded-xl border px-2.5 font-mono text-xs font-bold tabular-nums disabled:opacity-40 ${
+                            selected
+                              ? 'border-[#EAD07A] bg-[#D4AF37] text-[#1A1714]'
+                              : 'border-[#D4AF37]/30 bg-black/25 text-[#FBF9F4]'
+                          }`}
+                        >
+                          ${amt}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              ) : (
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  {isHost && room.round_number > 0 && (
+                    <button
+                      type="button"
+                      disabled={actionPending || wsStatus !== 'connected'}
+                      onClick={handleResetShoe}
+                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#FBF9F4]/25 bg-black/25 px-3 text-xs font-semibold text-[#FBF9F4] disabled:opacity-45 whitespace-nowrap"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t.multiplayer.resetShoeBtn}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {isHost ? (
+                <button
+                  type="button"
+                  disabled={actionPending || wsStatus !== 'connected' || bettingSeats.length === 0}
+                  onClick={handleStartRound}
+                  className="min-h-[44px] shrink-0 rounded-xl border border-[#EAD07A]/60 bg-[#D4AF37] px-4 text-xs font-bold text-[#1A1714] shadow-sm active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
+                >
+                  {room.round_number === 0
+                    ? t.multiplayer.startGameBtn
+                    : t.multiplayer.dealNextRoundBtn}
+                </button>
+              ) : (
+                <span className="shrink-0 text-[11px] font-medium text-[#EAD07A] whitespace-nowrap">
+                  {t.multiplayer.statusWaiting}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

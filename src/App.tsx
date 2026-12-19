@@ -6,6 +6,7 @@ import {
   Calculator,
   Compass,
   Grid3X3,
+  Lock,
   Menu,
   Moon,
   SlidersHorizontal,
@@ -18,7 +19,11 @@ import { AIComparisonView } from './components/AIComparisonView';
 import { DecisionModelView } from './components/DecisionModelView';
 import { GameTableView } from './components/GameTableView';
 import { MonteCarloView } from './components/MonteCarloView';
-import { MultiplayerRoomView } from './components/MultiplayerRoomView';
+import {
+  hasSavedMultiplayerSession,
+  MP_SESSION_STORAGE_KEY,
+  MultiplayerRoomView,
+} from './components/MultiplayerRoomView';
 import { NextMoveAdvisorView } from './components/NextMoveAdvisorView';
 import { RulesGuideView } from './components/RulesGuideView';
 import { SpotAnalyzerView, type SpotPreset } from './components/SpotAnalyzerView';
@@ -61,6 +66,9 @@ function loadInitialActiveTab(): LabTab {
   try {
     const saved = window.sessionStorage.getItem(ACTIVE_TAB_STORAGE_KEY);
     if (saved && (VALID_LAB_TABS as readonly string[]).includes(saved)) {
+      if (saved === 'nextMove' && hasSavedMultiplayerSession()) {
+        return 'multiplayer';
+      }
       return saved as LabTab;
     }
   } catch {
@@ -71,9 +79,12 @@ function loadInitialActiveTab(): LabTab {
 
 function AppShell() {
   const { locale, setLocale, isDark, toggleTheme, t } = usePreferences();
+  const [inMultiplayerRoom, setInMultiplayerRoom] = useState<boolean>(() =>
+    hasSavedMultiplayerSession(),
+  );
   const [activeTab, setActiveTab] = useState<LabTab>(() => loadInitialActiveTab());
   const [keepMultiplayerMounted, setKeepMultiplayerMounted] = useState<boolean>(
-    () => loadInitialActiveTab() === 'multiplayer',
+    () => loadInitialActiveTab() === 'multiplayer' || hasSavedMultiplayerSession(),
   );
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const [newTableSignal, setNewTableSignal] = useState<number>(0);
@@ -105,6 +116,23 @@ function AppShell() {
       // Ignore storage access errors
     }
   }, [activeTab]);
+
+  // Sync multiplayer lock state across browser tabs and eject from Next-Move Advisor if active
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === MP_SESSION_STORAGE_KEY || e.key === null) {
+        setInMultiplayerRoom(hasSavedMultiplayerSession());
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  useEffect(() => {
+    if (inMultiplayerRoom && activeTab === 'nextMove') {
+      setActiveTab('multiplayer');
+    }
+  }, [activeTab, inMultiplayerRoom]);
 
   const coreNavItems: Array<{ id: LabTab; label: string; desc: string; icon: typeof Spade }> = [
     {
@@ -178,6 +206,9 @@ function AppShell() {
     t.app.nav.play;
 
   const handleSelectTab = (tab: LabTab) => {
+    if (tab === 'nextMove' && inMultiplayerRoom) {
+      return;
+    }
     setActiveTab(tab);
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -186,7 +217,7 @@ function AppShell() {
   const handlePrimaryCta = () => {
     if (activeTab === 'play') {
       setNewTableSignal((n) => n + 1);
-    } else if (activeTab === 'nextMove') {
+    } else if (activeTab === 'nextMove' && !inMultiplayerRoom) {
       setRandomNextMoveSignal((n) => n + 1);
     } else if (activeTab === 'decisionModel') {
       setRunDecisionSignal((n) => n + 1);
@@ -273,8 +304,12 @@ function AppShell() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD5C4] pb-3.5 dark:border-[#1E352B] sm:mb-6 sm:pb-4">
+      <main className={`mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 ${activeTab === 'multiplayer' && inMultiplayerRoom ? 'py-2.5 sm:py-6' : 'py-4 sm:py-6'}`}>
+        <div
+          className={`mb-5 flex-wrap items-center justify-between gap-3 border-b border-[#DDD5C4] pb-3.5 dark:border-[#1E352B] sm:mb-6 sm:pb-4 ${
+            activeTab === 'multiplayer' && inMultiplayerRoom ? 'hidden sm:flex' : 'flex'
+          }`}
+        >
           <p className="text-xs font-medium leading-relaxed text-[#5F564B] dark:text-[#9CB0A6]">
             {t.app.toolbar.sectionDescriptions[activeTab]}
           </p>
@@ -330,11 +365,34 @@ function AppShell() {
         )}
         {keepMultiplayerMounted && (
           <div className={activeTab === 'multiplayer' ? 'block' : 'hidden'}>
-            <MultiplayerRoomView isActive={activeTab === 'multiplayer'} />
+            <MultiplayerRoomView
+              isActive={activeTab === 'multiplayer'}
+              onSessionChange={setInMultiplayerRoom}
+            />
           </div>
         )}
         {activeTab === 'rules' && <RulesGuideView onNavigate={handleSelectTab} />}
-        {activeTab === 'nextMove' && <NextMoveAdvisorView randomSignal={randomNextMoveSignal} />}
+        {activeTab === 'nextMove' &&
+          (inMultiplayerRoom ? (
+            <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-8 text-center shadow-sm dark:border-[#1E352B] dark:bg-[#101F19]">
+              <Lock
+                className="mx-auto mb-3 h-6 w-6 text-[#967518] dark:text-[#EAD07A]"
+                aria-hidden="true"
+              />
+              <p className="text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                {t.multiplayer.nextMoveLockedHint}
+              </p>
+              <button
+                type="button"
+                onClick={() => handleSelectTab('multiplayer')}
+                className="mt-4 min-h-[40px] rounded-lg bg-[#0B3D2E] px-4 py-2 text-xs font-semibold text-[#FBF9F4] transition-colors hover:bg-[#082E22] dark:bg-[#135A44] dark:hover:bg-[#186E53]"
+              >
+                {t.multiplayer.returnToTableBtn}
+              </button>
+            </div>
+          ) : (
+            <NextMoveAdvisorView randomSignal={randomNextMoveSignal} />
+          ))}
         {activeTab === 'decisionModel' && <DecisionModelView runSignal={runDecisionSignal} />}
         {activeTab === 'montecarlo' && <MonteCarloView runSignal={runMcSignal} />}
         {activeTab === 'spot' && <SpotAnalyzerView runSignal={runSpotSignal} preset={spotPreset} />}
@@ -430,24 +488,31 @@ function AppShell() {
                 </p>
                 <div className="flex flex-col gap-2">
                   {researchNavItems.map((item) => {
-                    const Icon = item.icon;
+                    const isLocked = item.id === 'nextMove' && inMultiplayerRoom;
+                    const Icon = isLocked ? Lock : item.icon;
                     const active = activeTab === item.id;
                     return (
                       <button
                         key={item.id}
                         type="button"
+                        disabled={isLocked}
+                        aria-disabled={isLocked || undefined}
                         onClick={() => handleSelectTab(item.id)}
                         className={`flex min-h-[54px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                          active
-                            ? 'border-[#D4AF37]/75 bg-[#0B3D2E]/8 text-[#0B3D2E] dark:border-[#D4AF37]/60 dark:bg-[#135A44]/28 dark:text-[#FBF9F4]'
-                            : 'border-[#DDD5C4] bg-[#F3EFE6]/75 text-[#2E2924] hover:bg-[#E8E1D3] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#E5DDD0] dark:hover:bg-[#162B22]'
+                          isLocked
+                            ? 'cursor-not-allowed border-[#DDD5C4]/60 bg-[#F3EFE6]/45 text-[#8A8073] opacity-65 dark:border-[#1E352B]/60 dark:bg-[#0B1612]/55 dark:text-[#667B71]'
+                            : active
+                              ? 'border-[#D4AF37]/75 bg-[#0B3D2E]/8 text-[#0B3D2E] dark:border-[#D4AF37]/60 dark:bg-[#135A44]/28 dark:text-[#FBF9F4]'
+                              : 'border-[#DDD5C4] bg-[#F3EFE6]/75 text-[#2E2924] hover:bg-[#E8E1D3] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#E5DDD0] dark:hover:bg-[#162B22]'
                         }`}
                       >
                         <div
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                            active
-                              ? 'bg-[#0B3D2E] text-[#D4AF37] dark:bg-[#135A44] dark:text-[#EAD07A]'
-                              : 'bg-[#FBF9F4] text-[#5F564B] dark:bg-[#09130F] dark:text-[#9CB0A6]'
+                            isLocked
+                              ? 'bg-[#E8E1D3] text-[#8A8073] dark:bg-[#142720] dark:text-[#667B71]'
+                              : active
+                                ? 'bg-[#0B3D2E] text-[#D4AF37] dark:bg-[#135A44] dark:text-[#EAD07A]'
+                                : 'bg-[#FBF9F4] text-[#5F564B] dark:bg-[#09130F] dark:text-[#9CB0A6]'
                           }`}
                         >
                           <Icon className="h-4 w-4" aria-hidden="true" />
@@ -455,7 +520,7 @@ function AppShell() {
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-semibold">{item.label}</div>
                           <div className="truncate text-xs text-[#695F53] dark:text-[#8FA59A]">
-                            {item.desc}
+                            {isLocked ? t.multiplayer.nextMoveLockedHint : item.desc}
                           </div>
                         </div>
                       </button>
@@ -475,17 +540,23 @@ function AppShell() {
       >
         <div className="grid h-16 grid-cols-5 items-center">
           {mobilePrimaryTabs.map((item) => {
-            const Icon = item.icon;
+            const isLocked = item.id === 'nextMove' && inMultiplayerRoom;
+            const Icon = isLocked ? Lock : item.icon;
             const active = activeTab === item.id && !menuOpen;
             return (
               <button
                 key={item.id}
                 type="button"
+                disabled={isLocked}
+                aria-disabled={isLocked || undefined}
+                title={isLocked ? t.multiplayer.nextMoveLockedHint : undefined}
                 onClick={() => handleSelectTab(item.id)}
                 className={`flex h-full flex-col items-center justify-center gap-1 px-1 transition-colors ${
-                  active
-                    ? 'text-[#0B3D2E] dark:text-[#EAD07A]'
-                    : 'text-[#695F53] hover:text-[#1A1714] dark:text-[#8FA59A] dark:hover:text-[#FBF9F4]'
+                  isLocked
+                    ? 'cursor-not-allowed text-[#9B9184] opacity-55 dark:text-[#556B61]'
+                    : active
+                      ? 'text-[#0B3D2E] dark:text-[#EAD07A]'
+                      : 'text-[#695F53] hover:text-[#1A1714] dark:text-[#8FA59A] dark:hover:text-[#FBF9F4]'
                 }`}
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
