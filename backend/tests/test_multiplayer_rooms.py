@@ -512,3 +512,139 @@ def test_ws_rejects_invalid_token_and_unknown_room() -> None:
         msg = ws_missing.receive_json()
         assert msg["type"] == "error"
         assert msg["code"] == "room_not_found"
+
+
+def test_avatar_deterministic_default_and_invalid_fallback() -> None:
+    client = TestClient(app)
+
+    # Same player name without explicit avatar gets the exact same avatar across rooms
+    r1 = client.post("/api/rooms", json={"player_name": "Alice"}).json()
+    r2 = client.post("/api/rooms", json={"player_name": "  alice  "}).json()
+    a1 = r1["room"]["players"][0]["avatar_id"]
+    a2 = r2["room"]["players"][0]["avatar_id"]
+    assert a1 == a2
+    assert a1 in {"ace_fox", "jade_cat", "amber_owl", "cobalt_shiba", "ruby_rabbit"}
+
+    # Dealer host defaults to dealer_raven
+    dealer_room = client.post(
+        "/api/rooms",
+        json={"player_name": "DealerKim", "host_role": "dealer"},
+    ).json()
+    assert dealer_room["room"]["players"][0]["avatar_id"] == "dealer_raven"
+
+    # Invalid / non-string / oversized avatar values gracefully fall back without crashing
+    code = r1["room_code"]
+    bad_join = client.post(
+        f"/api/rooms/{code}/join",
+        json={"player_name": "Bob", "avatar_id": "invalid_not_real_avatar"},
+    )
+    assert bad_join.status_code == 200
+    assert bad_join.json()["room"]["players"][1]["avatar_id"] in {
+        "ace_fox",
+        "jade_cat",
+        "amber_owl",
+        "cobalt_shiba",
+        "ruby_rabbit",
+    }
+
+    non_str_join = client.post(
+        f"/api/rooms/{code}/join",
+        json={"player_name": "Charlie", "avatar_id": 12345},
+    )
+    assert non_str_join.status_code == 200
+    assert non_str_join.json()["room"]["players"][2]["avatar_id"] in {
+        "ace_fox",
+        "jade_cat",
+        "amber_owl",
+        "cobalt_shiba",
+        "ruby_rabbit",
+    }
+
+
+def test_avatar_websocket_sync_and_reconnect_persistence() -> None:
+    client = TestClient(app)
+
+    alice = client.post(
+        "/api/rooms",
+        json={"player_name": "Alice", "avatar_id": "jade_cat", "num_decks": 1},
+    ).json()
+    code = alice["room_code"]
+    bob = client.post(
+        f"/api/rooms/{code}/join",
+        json={"player_name": "Bob", "avatar_id": "cobalt_shiba"},
+    ).json()
+
+    room = room_store.get(code)
+    assert room is not None
+    room.dealer_thinking_delay_ms = 40
+    room.dealer_draw_step_ms = 20
+    # Deal: P1(10+6=16), P2(9+8=17), Dealer(7+K=17)
+    room.deck = Deck(
+        cards=[
+            _card(Rank.TEN),
+            _card(Rank.NINE),
+            _card(Rank.SEVEN),
+            _card(Rank.SIX),
+            _card(Rank.EIGHT),
+            _card(Rank.KING),
+            _card(Rank.TWO),
+        ],
+        allow_duplicates=True,
+    )
+
+    with client.websocket_connect(f"/api/rooms/{code}/ws?token={alice['player_token']}") as ws_a:
+        _drain_until_event(ws_a, "player_connected")
+
+        with client.websocket_connect(f"/api/rooms/{code}/ws?token={bob['player_token']}") as ws_b:
+            joined_b = _drain_until_event(ws_b, "player_connected")
+            _drain_until_event(ws_a, "player_connected")
+
+            roster_b = {p["player_id"]: p["avatar_id"] for p in joined_b["room"]["players"]}
+            assert roster_b == {"player_1": "jade_cat", "player_2": "cobalt_shiba"}
+
+            # Live avatar update via WS broadcasts to both clients
+            ws_b.send_json({"type": "set_avatar", "avatar_id": "ruby_rabbit"})
+            upd_b = _drain_until_event(ws_b, "avatar_updated")
+            upd_a = _drain_until_event(ws_a, "avatar_updated")
+            assert {p["player_id"]: p["avatar_id"] for p in upd_b["room"]["players"]}["player_2"] == "ruby_rabbit"
+            assert {p["player_id"]: p["avatar_id"] for p in upd_a["room"]["players"]}["player_2"] == "ruby_rabbit"
+
+            # Invalid WS avatar update safely falls back to Bob's deterministic default
+            ws_b.send_json({"type": "set_avatar", "avatar_id": {"malicious": True}})
+            fb_b = _drain_until_event(ws_b, "avatar_updated")
+            bob_fallback = {p["player_id"]: p["avatar_id"] for p in fb_b["room"]["players"]}["player_2"]
+            assert bob_fallback in {"ace_fox", "jade_cat", "amber_owl", "cobalt_shiba", "ruby_rabbit"}
+
+            # Set back to ruby_rabbit before starting round and checking reconnect persistence
+            ws_b.send_json({"type": "set_avatar", "avatar_id": "ruby_rabbit"})
+            _drain_until_event(ws_b, "avatar_updated")
+            _drain_until_event(ws_a, "avatar_updated")
+
+            # Start round -> active_player_id starts at player_1
+            ws_a.send_json({"type": "start_game"})
+            s_a = _drain_until_event(ws_a, "round_started")
+            _drain_until_event(ws_b, "round_started")
+            assert s_a["room"]["game_state"]["active_player_id"] == "player_1"
+
+            # Alice stands -> active_player_id moves to player_2
+            ws_a.send_json({"type": "player_action", "action": "stand"})
+            t_a = _drain_until_event(ws_a, "action_performed")
+            _drain_until_event(ws_b, "action_performed")
+            assert t_a["room"]["game_state"]["active_player_id"] == "player_2"
+
+        # Bob disconnects and reconnects mid-turn -> avatar remains ruby_rabbit
+        _drain_until_event(ws_a, "player_disconnected")
+        with client.websocket_connect(f"/api/rooms/{code}/ws?token={bob['player_token']}") as ws_b2:
+            rec_b = _drain_until_event(ws_b2, "player_reconnected")
+            _drain_until_event(ws_a, "player_reconnected")
+            assert rec_b["room"]["game_state"]["active_player_id"] == "player_2"
+            assert {p["player_id"]: p["avatar_id"] for p in rec_b["room"]["players"]}["player_2"] == "ruby_rabbit"
+
+            # Bob stands -> enters dealer_thinking with active_player_id == None (Dealer spotlight!)
+            ws_b2.send_json({"type": "player_action", "action": "stand"})
+            dt_b = _drain_until_event(ws_b2, "dealer_thinking")
+            assert dt_b["room"]["room_status"] == "dealer_thinking"
+            assert dt_b["room"]["game_state"]["phase"] == "dealer_turn"
+            assert dt_b["room"]["game_state"]["active_player_id"] is None
+            _drain_until_event(ws_b2, "round_settled")
+

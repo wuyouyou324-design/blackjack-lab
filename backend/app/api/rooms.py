@@ -52,6 +52,41 @@ ROOM_CODE_LENGTH = 6
 RoomRole = Literal["player", "dealer"]
 RoomStatusType = Literal["waiting", "in_round", "dealer_thinking", "settled"]
 
+PLAYER_AVATAR_IDS: tuple[str, ...] = (
+    "ace_fox",
+    "jade_cat",
+    "amber_owl",
+    "cobalt_shiba",
+    "ruby_rabbit",
+)
+DEALER_AVATAR_ID = "dealer_raven"
+DEFAULT_AVATAR_ID = "ace_fox"
+ALLOWED_AVATAR_IDS: frozenset[str] = frozenset((*PLAYER_AVATAR_IDS, DEALER_AVATAR_ID))
+
+
+def default_avatar_for_name(name: str, role: RoomRole = "player") -> str:
+    """Deterministically assign a default avatar ID bound to player name and role."""
+    if role == "dealer":
+        return DEALER_AVATAR_ID
+    normalized = name.strip().lower()
+    if not normalized:
+        return DEFAULT_AVATAR_ID
+    # FNV-1a 32-bit over UTF-8 bytes (matches frontend getDefaultAvatarForName bit-for-bit)
+    h = 2166136261
+    for byte in normalized.encode("utf-8"):
+        h = ((h ^ byte) * 16777619) & 0xFFFFFFFF
+    return PLAYER_AVATAR_IDS[h % len(PLAYER_AVATAR_IDS)]
+
+
+def sanitize_avatar_id(raw: Any, *, name: str, role: RoomRole = "player") -> str:
+    """Return a validated avatar ID or gracefully fall back to the deterministic default."""
+    if isinstance(raw, str):
+        cleaned = raw.strip().lower()
+        if cleaned in ALLOWED_AVATAR_IDS:
+            return cleaned
+    return default_avatar_for_name(name, role)
+
+
 router = APIRouter(prefix="/api", tags=["multiplayer-rooms"])
 
 
@@ -74,6 +109,7 @@ class CreateRoomRequest(BaseModel):
 
     player_name: str = Field(min_length=1, max_length=32)
     host_role: RoomRole = "player"
+    avatar_id: str | None = None
     initial_bankroll: float = Field(default=DEFAULT_PLAYER_BANKROLL, gt=0.0, le=1000000.0)
     initial_bet: float = Field(default=50.0, gt=0.0, le=100000.0)
     deal_mode: DealMode = DealMode.FACE_UP
@@ -94,11 +130,20 @@ class CreateRoomRequest(BaseModel):
             raise ValueError("Player name must be non-empty.")
         return cleaned
 
+    @field_validator("avatar_id", mode="before")
+    @classmethod
+    def normalize_optional_avatar(cls, value: Any) -> str | None:
+        if not isinstance(value, str):
+            return None
+        cleaned = value.strip().lower()
+        return cleaned if cleaned in ALLOWED_AVATAR_IDS else None
+
 
 class JoinRoomRequest(BaseModel):
     """Request payload for joining an existing multiplayer room."""
 
     player_name: str = Field(min_length=1, max_length=32)
+    avatar_id: str | None = None
     initial_bankroll: float = Field(default=DEFAULT_PLAYER_BANKROLL, gt=0.0, le=1000000.0)
     initial_bet: float = Field(default=50.0, gt=0.0, le=100000.0)
 
@@ -110,6 +155,14 @@ class JoinRoomRequest(BaseModel):
             raise ValueError("Player name must be non-empty.")
         return cleaned
 
+    @field_validator("avatar_id", mode="before")
+    @classmethod
+    def normalize_optional_avatar(cls, value: Any) -> str | None:
+        if not isinstance(value, str):
+            return None
+        cleaned = value.strip().lower()
+        return cleaned if cleaned in ALLOWED_AVATAR_IDS else None
+
 
 class RoomPlayerPublicSchema(BaseModel):
     """Public-safe seat metadata for a player or dealer-host in a multiplayer room."""
@@ -117,6 +170,7 @@ class RoomPlayerPublicSchema(BaseModel):
     player_id: str
     player_name: str
     role: RoomRole = "player"
+    avatar_id: str = DEFAULT_AVATAR_ID
     is_host: bool
     connected: bool
     bet: float
@@ -162,6 +216,7 @@ class RoomPlayer:
     token: str
     is_host: bool
     role: RoomRole = "player"
+    avatar_id: str = DEFAULT_AVATAR_ID
     connected: bool = False
     bet: float = 50.0
     bankroll: float = DEFAULT_PLAYER_BANKROLL
@@ -173,6 +228,7 @@ class RoomPlayer:
             player_id=self.player_id,
             player_name=self.player_name,
             role=self.role,
+            avatar_id=sanitize_avatar_id(self.avatar_id, name=self.player_name, role=self.role),
             is_host=self.is_host,
             connected=self.connected,
             bet=self.bet,
@@ -437,6 +493,7 @@ class RoomStore:
         *,
         host_name: str,
         host_role: RoomRole,
+        avatar_id: str | None = None,
         initial_bankroll: float,
         initial_bet: float,
         config: GameConfig,
@@ -451,10 +508,12 @@ class RoomStore:
             room_code = self._generate_code()
             deck = _build_deck_for_config(config)
             is_dealer_host = host_role == "dealer"
+            resolved_avatar = sanitize_avatar_id(avatar_id, name=host_name, role=host_role)
             host_player = RoomPlayer(
                 player_id="dealer_host" if is_dealer_host else "player_1",
                 player_name=host_name,
                 role=host_role,
+                avatar_id=resolved_avatar,
                 token=secrets.token_urlsafe(24),
                 is_host=True,
                 connected=False,
@@ -633,6 +692,7 @@ async def create_multiplayer_room(payload: CreateRoomRequest) -> RoomJoinRespons
     room, host_player = room_store.create_room(
         host_name=payload.player_name,
         host_role=payload.host_role,
+        avatar_id=payload.avatar_id,
         initial_bankroll=payload.initial_bankroll,
         initial_bet=payload.initial_bet,
         config=config,
@@ -675,10 +735,16 @@ async def join_multiplayer_room(
                 detail=f"Player name '{payload.player_name}' is already taken in this room.",
             )
 
+        resolved_avatar = sanitize_avatar_id(
+            payload.avatar_id,
+            name=payload.player_name,
+            role="player",
+        )
         player = RoomPlayer(
             player_id=room.allocate_player_id(),
             player_name=payload.player_name,
             role="player",
+            avatar_id=resolved_avatar,
             token=secrets.token_urlsafe(24),
             is_host=False,
             connected=False,
@@ -897,6 +963,19 @@ async def multiplayer_room_websocket(
                             "event": "sync",
                             "room": snapshot.model_dump(mode="json"),
                         }
+                    )
+                    continue
+
+                if msg_type == "set_avatar":
+                    seat.avatar_id = sanitize_avatar_id(
+                        raw_msg.get("avatar_id"),
+                        name=seat.player_name,
+                        role=seat.role,
+                    )
+                    await _broadcast_room_state(
+                        room,
+                        event="avatar_updated",
+                        actor_player_id=player_id,
                     )
                     continue
 

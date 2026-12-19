@@ -461,6 +461,7 @@ export interface RoomPlayerPublic {
   player_id: string;
   player_name: string;
   role: RoomRole;
+  avatar_id: string;
   is_host: boolean;
   connected: boolean;
   bet: number;
@@ -496,6 +497,7 @@ export interface RoomJoinResponse {
 export interface CreateRoomRequest {
   player_name: string;
   host_role: RoomRole;
+  avatar_id?: string | null;
   initial_bankroll: number;
   initial_bet: number;
   deal_mode: DealMode;
@@ -511,6 +513,7 @@ export interface CreateRoomRequest {
 
 export interface JoinRoomRequest {
   player_name: string;
+  avatar_id?: string | null;
   initial_bankroll: number;
   initial_bet: number;
 }

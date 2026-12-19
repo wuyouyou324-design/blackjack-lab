@@ -14,6 +14,7 @@ import {
   VolumeX,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-react';
 import {
   buildWsUrl,
@@ -21,6 +22,16 @@ import {
   fetchMultiplayerRoom,
   joinMultiplayerRoom,
 } from '../api/client';
+import {
+  type AvatarId,
+  AVATAR_OPTIONS,
+  DEFAULT_DEALER_AVATAR_ID,
+  getAvatarLabel,
+  getDefaultAvatarForName,
+  loadAvatarForName,
+  resolveAvatar,
+  saveAvatarForName,
+} from '../constants/avatars';
 import { usePreferences } from '../contexts/PreferencesContext';
 import { formatOutcomeLabel } from '../i18n/translations';
 import type {
@@ -33,7 +44,9 @@ import type {
   RoomWsServerMessage,
 } from '../types/blackjack';
 import { playTone } from '../utils/sound';
+import { ActiveTurnSpotlight } from './ActiveTurnSpotlight';
 import { DeckStack } from './DeckStack';
+import { PlayerAvatar } from './PlayerAvatar';
 import { PlayingCard } from './PlayingCard';
 
 type WsConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
@@ -128,6 +141,74 @@ function canSplitHand(hand: PublicHandView, splitByValue: boolean): boolean {
   return c1.rank === c2.rank;
 }
 
+function AvatarPickerGrid({
+  selectedId,
+  autoName,
+  role,
+  onSelect,
+  locale,
+  hintText,
+  compact = false,
+}: {
+  selectedId: AvatarId;
+  autoName: string;
+  role: RoomRole;
+  onSelect: (id: AvatarId) => void;
+  locale: 'zh-TW' | 'en';
+  hintText?: string;
+  compact?: boolean;
+}) {
+  return (
+    <div>
+      <div className={compact ? 'grid grid-cols-3 gap-2 sm:grid-cols-6' : 'grid grid-cols-3 gap-2 sm:grid-cols-6'}>
+        {AVATAR_OPTIONS.map((option) => {
+          const isSelected = option.id === selectedId;
+          const label = getAvatarLabel(option, locale);
+          return (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => onSelect(option.id)}
+              aria-pressed={isSelected}
+              title={label}
+              className={`group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl border p-1.5 transition-all ${
+                isSelected
+                  ? compact
+                    ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500/30 dark:border-amber-400 dark:bg-amber-950/30 dark:ring-amber-400/30'
+                    : 'border-emerald-700 bg-emerald-50 ring-2 ring-emerald-600/30 dark:border-amber-400 dark:bg-amber-950/30 dark:ring-amber-400/30'
+                  : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-slate-600 dark:hover:bg-slate-800'
+              }`}
+            >
+              <PlayerAvatar
+                avatarId={option.id}
+                name={autoName || label}
+                role={role}
+                size="sm"
+                isActive={false}
+                locale={locale}
+              />
+              <span
+                className={`max-w-full truncate text-[10px] font-semibold leading-tight ${
+                  isSelected
+                    ? 'text-emerald-900 dark:text-amber-300'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {hintText && (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+          {hintText}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function MultiplayerRoomView() {
   const { locale, t } = usePreferences();
   const prefersReducedMotion = useReducedMotion();
@@ -138,6 +219,7 @@ export function MultiplayerRoomView() {
   // Lobby form state
   const [createName, setCreateName] = useState<string>('');
   const [createRole, setCreateRole] = useState<RoomRole>('player');
+  const [createAvatarChoice, setCreateAvatarChoice] = useState<AvatarId | null>(null);
   const [createBet, setCreateBet] = useState<number>(() => pickDefaultBet(loadSavedBankroll()));
   const [createDecks, setCreateDecks] = useState<number>(6);
   const [createSoft17, setCreateSoft17] = useState<boolean>(true);
@@ -145,7 +227,9 @@ export function MultiplayerRoomView() {
 
   const [joinCode, setJoinCode] = useState<string>('');
   const [joinName, setJoinName] = useState<string>('');
+  const [joinAvatarChoice, setJoinAvatarChoice] = useState<AvatarId | null>(null);
   const [joinBet, setJoinBet] = useState<number>(() => pickDefaultBet(loadSavedBankroll()));
+  const [showAvatarPicker, setShowAvatarPicker] = useState<boolean>(false);
 
   const [submitting, setSubmitting] = useState<'create' | 'join' | null>(null);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
@@ -356,6 +440,51 @@ export function MultiplayerRoomView() {
     setJoinBet(50);
   };
 
+  const effectiveCreateAvatarId: AvatarId =
+    createAvatarChoice ??
+    loadAvatarForName(createName) ??
+    getDefaultAvatarForName(createName, createRole);
+
+  const effectiveJoinAvatarId: AvatarId =
+    joinAvatarChoice ??
+    loadAvatarForName(joinName) ??
+    getDefaultAvatarForName(joinName, 'player');
+
+  const handleCreateNameChange = (value: string) => {
+    setCreateName(value);
+    const saved = loadAvatarForName(value);
+    if (saved) {
+      setCreateAvatarChoice(saved);
+    } else if (createAvatarChoice === null) {
+      // Keep deterministic auto-assignment tied to name
+      setCreateAvatarChoice(null);
+    }
+  };
+
+  const handleJoinNameChange = (value: string) => {
+    setJoinName(value);
+    const saved = loadAvatarForName(value);
+    if (saved) {
+      setJoinAvatarChoice(saved);
+    } else if (joinAvatarChoice === null) {
+      setJoinAvatarChoice(null);
+    }
+  };
+
+  const handleCreateAvatarSelect = (avatarId: AvatarId) => {
+    setCreateAvatarChoice(avatarId);
+    if (createName.trim()) {
+      saveAvatarForName(createName, avatarId);
+    }
+  };
+
+  const handleJoinAvatarSelect = (avatarId: AvatarId) => {
+    setJoinAvatarChoice(avatarId);
+    if (joinName.trim()) {
+      saveAvatarForName(joinName, avatarId);
+    }
+  };
+
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = createName.trim();
@@ -369,6 +498,8 @@ export function MultiplayerRoomView() {
       saveBankrollToStorage(DEFAULT_BANKROLL);
     }
     const safeInitialBet = Math.min(createBet, startingBankroll);
+    const chosenAvatar = effectiveCreateAvatarId;
+    saveAvatarForName(cleaned, chosenAvatar);
 
     setSubmitting('create');
     setLobbyError(null);
@@ -376,6 +507,7 @@ export function MultiplayerRoomView() {
       const res = await createMultiplayerRoom({
         player_name: cleaned,
         host_role: createRole,
+        avatar_id: chosenAvatar,
         initial_bankroll: startingBankroll,
         initial_bet: safeInitialBet,
         deal_mode: createDealMode,
@@ -385,6 +517,7 @@ export function MultiplayerRoomView() {
       prevPhaseRef.current = res.room.game_state?.phase ?? null;
       prevDeckRemainingRef.current = res.room.deck_remaining;
       setRoom(res.room);
+      setShowAvatarPicker(false);
       setSessionCreds({
         roomCode: res.room_code,
         playerId: res.player_id,
@@ -415,18 +548,22 @@ export function MultiplayerRoomView() {
       saveBankrollToStorage(DEFAULT_BANKROLL);
     }
     const safeInitialBet = Math.min(joinBet, startingBankroll);
+    const chosenAvatar = effectiveJoinAvatarId;
+    saveAvatarForName(cleanedName, chosenAvatar);
 
     setSubmitting('join');
     setLobbyError(null);
     try {
       const res = await joinMultiplayerRoom(cleanedCode, {
         player_name: cleanedName,
+        avatar_id: chosenAvatar,
         initial_bankroll: startingBankroll,
         initial_bet: safeInitialBet,
       });
       prevPhaseRef.current = res.room.game_state?.phase ?? null;
       prevDeckRemainingRef.current = res.room.deck_remaining;
       setRoom(res.room);
+      setShowAvatarPicker(false);
       setSessionCreds({
         roomCode: res.room_code,
         playerId: res.player_id,
@@ -487,6 +624,7 @@ export function MultiplayerRoomView() {
     setSessionCreds(null);
     setRoom(null);
     setTableError(null);
+    setShowAvatarPicker(false);
     setCreateBet((prev) => (prev > savedBankroll ? pickDefaultBet(savedBankroll) : prev));
     setJoinBet((prev) => (prev > savedBankroll ? pickDefaultBet(savedBankroll) : prev));
     prevPhaseRef.current = null;
@@ -527,6 +665,17 @@ export function MultiplayerRoomView() {
     if (!sendWsMessage({ type: 'reset_bankroll', amount: DEFAULT_BANKROLL })) {
       setTableError(t.multiplayer.errors.wsDropped);
     }
+  };
+
+  const handleUpdateLiveAvatar = (avatarId: AvatarId) => {
+    if (!mySeatMeta) return;
+    saveAvatarForName(mySeatMeta.player_name, avatarId);
+    setTableError(null);
+    if (!sendWsMessage({ type: 'set_avatar', avatar_id: avatarId })) {
+      setTableError(t.multiplayer.errors.wsDropped);
+      return;
+    }
+    setShowAvatarPicker(false);
   };
 
   const handleAction = useCallback(
@@ -711,9 +860,32 @@ export function MultiplayerRoomView() {
                   type="text"
                   maxLength={32}
                   value={createName}
-                  onChange={(e) => setCreateName(e.target.value)}
+                  onChange={(e) => handleCreateNameChange(e.target.value)}
                   placeholder={t.multiplayer.playerNamePlaceholder}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t.multiplayer.avatar.selectLabel}
+                </span>
+                <AvatarPickerGrid
+                  selectedId={effectiveCreateAvatarId}
+                  autoName={createName}
+                  role={createRole}
+                  onSelect={handleCreateAvatarSelect}
+                  locale={locale}
+                  hintText={
+                    createAvatarChoice
+                      ? t.multiplayer.avatar.boundToNameHint
+                      : t.multiplayer.avatar.autoAssignedHint(
+                          getAvatarLabel(
+                            resolveAvatar(effectiveCreateAvatarId, createName, createRole),
+                            locale,
+                          ),
+                        )
+                  }
                 />
               </div>
 
@@ -876,9 +1048,32 @@ export function MultiplayerRoomView() {
                   type="text"
                   maxLength={32}
                   value={joinName}
-                  onChange={(e) => setJoinName(e.target.value)}
+                  onChange={(e) => handleJoinNameChange(e.target.value)}
                   placeholder={t.multiplayer.playerNamePlaceholder}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t.multiplayer.avatar.selectLabel}
+                </span>
+                <AvatarPickerGrid
+                  selectedId={effectiveJoinAvatarId}
+                  autoName={joinName}
+                  role="player"
+                  onSelect={handleJoinAvatarSelect}
+                  locale={locale}
+                  hintText={
+                    joinAvatarChoice
+                      ? t.multiplayer.avatar.boundToNameHint
+                      : t.multiplayer.avatar.autoAssignedHint(
+                          getAvatarLabel(
+                            resolveAvatar(effectiveJoinAvatarId, joinName, 'player'),
+                            locale,
+                          ),
+                        )
+                  }
                 />
               </div>
 
@@ -942,6 +1137,10 @@ export function MultiplayerRoomView() {
           : t.multiplayer.wsDisconnected;
 
   const isDealerThinking = room.room_status === 'dealer_thinking' || room.dealer_thinking;
+  const isDealerTurnFocus =
+    isDealerThinking || gameState?.phase === 'dealer_turn';
+  const hasAnyActiveTurnFocus =
+    isDealerTurnFocus || (gameState?.phase === 'player_turn' && Boolean(activePlayerId));
   const playerBankrollLow =
     !isDealerHost &&
     mySeatMeta !== null &&
@@ -1055,6 +1254,23 @@ export function MultiplayerRoomView() {
               </span>
             </button>
 
+            {mySeatMeta && (
+              <button
+                type="button"
+                onClick={() => setShowAvatarPicker((open) => !open)}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <PlayerAvatar
+                  avatarId={mySeatMeta.avatar_id}
+                  name={mySeatMeta.player_name}
+                  role={mySeatMeta.role}
+                  size="xs"
+                  locale={locale}
+                />
+                <span>{t.multiplayer.avatar.changeBtn}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleLeaveRoom}
@@ -1066,6 +1282,33 @@ export function MultiplayerRoomView() {
             </button>
           </div>
         </div>
+
+        {showAvatarPicker && mySeatMeta && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-700 dark:bg-slate-900/80">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                {t.multiplayer.avatar.pickerTitle}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAvatarPicker(false)}
+                aria-label={t.multiplayer.avatar.closePicker}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <AvatarPickerGrid
+              selectedId={resolveAvatar(mySeatMeta.avatar_id, mySeatMeta.player_name, mySeatMeta.role).id}
+              autoName={mySeatMeta.player_name}
+              role={mySeatMeta.role}
+              onSelect={handleUpdateLiveAvatar}
+              locale={locale}
+              hintText={t.multiplayer.avatar.boundToNameHint}
+              compact
+            />
+          </div>
+        )}
 
         {tableError && (
           <div
@@ -1079,6 +1322,9 @@ export function MultiplayerRoomView() {
 
       {/* Shared Blackjack Felt Table */}
       <section className="relative overflow-hidden rounded-3xl border border-emerald-800/70 bg-[radial-gradient(ellipse_at_top,#0f5c3a_0%,#093d26_58%,#062618_100%)] p-5 text-white shadow-xl sm:p-7">
+        {/* Pokémon UNITE-inspired Active Player & Dealer Focus Spotlight */}
+        <ActiveTurnSpotlight room={room} myPlayerId={myPlayerId} />
+
         {/* Shared Dealer Zone + Dynamic Drawable Deck Stack */}
         <div className="border-b border-emerald-400/20 pb-6">
           <div className="flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-start sm:justify-between">
@@ -1087,7 +1333,17 @@ export function MultiplayerRoomView() {
 
             {/* Dealer Cards & AI Thinking State */}
             <div className="flex flex-1 flex-col items-center">
-              <div className="mb-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold tracking-wider text-emerald-100/90">
+              <div className="mb-3 flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wider text-emerald-100/90">
+                <PlayerAvatar
+                  avatarId={dealerHostSeat?.avatar_id ?? DEFAULT_DEALER_AVATAR_ID}
+                  name={dealerHostSeat?.player_name ?? t.multiplayer.avatar.aiDealerName}
+                  role="dealer"
+                  size="sm"
+                  isActive={isDealerTurnFocus}
+                  isDimmed={hasAnyActiveTurnFocus && !isDealerTurnFocus}
+                  isDealerBadge
+                  locale={locale}
+                />
                 <span className="font-mono uppercase">{t.game.dealerLabel}</span>
                 {dealerHostSeat && (
                   <>
@@ -1243,57 +1499,89 @@ export function MultiplayerRoomView() {
             {bettingSeats.map((seat) => {
               const playerView = gameState?.players.find((p) => p.player_id === seat.player_id) ?? null;
               const isActiveSeat =
-                gameState?.phase === 'player_turn' && activePlayerId === seat.player_id;
+                !isDealerTurnFocus &&
+                gameState?.phase === 'player_turn' &&
+                activePlayerId === seat.player_id;
+              const isDimmedSeat = hasAnyActiveTurnFocus && !isActiveSeat;
               const isMe = seat.player_id === myPlayerId;
 
               return (
-                <div
+                <motion.div
                   key={seat.player_id}
-                  className={`rounded-2xl border p-4 transition-all ${
+                  initial={false}
+                  animate={{
+                    scale: prefersReducedMotion
+                      ? 1
+                      : isActiveSeat
+                        ? 1.02
+                        : isDimmedSeat
+                          ? 0.975
+                          : 1,
+                    opacity: isDimmedSeat ? 0.62 : 1,
+                  }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 320, damping: 26, mass: 0.75 }
+                  }
+                  className={`rounded-2xl border p-4 transition-colors duration-200 ${
                     isActiveSeat
-                      ? 'border-amber-300 bg-black/35 shadow-[0_0_0_2px_rgba(252,211,77,0.35)]'
+                      ? 'border-amber-300 bg-black/40 shadow-[0_0_24px_rgba(252,211,77,0.22),0_0_0_2px_rgba(252,211,77,0.45)]'
                       : isMe
                         ? 'border-emerald-300/45 bg-black/25'
                         : 'border-emerald-400/20 bg-black/15'
                   }`}
                 >
-                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-emerald-300/15 pb-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-white">
-                        <span>{seat.player_name}</span>
-                        {isMe && (
-                          <span className="text-xs font-semibold text-amber-300">
-                            ({t.multiplayer.youTag})
+                  <div className="mb-3 flex items-center justify-between gap-2.5 border-b border-emerald-300/15 pb-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <PlayerAvatar
+                        avatarId={seat.avatar_id}
+                        name={seat.player_name}
+                        role="player"
+                        size="md"
+                        isActive={isActiveSeat}
+                        isDimmed={isDimmedSeat}
+                        connected={seat.connected}
+                        showOnlineDot
+                        locale={locale}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-white">
+                          <span className="truncate">{seat.player_name}</span>
+                          {isMe && (
+                            <span className="text-xs font-semibold text-amber-300">
+                              ({t.multiplayer.youTag})
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-[11px] font-medium text-emerald-200/85 tabular-nums">
+                          {seat.is_host && (
+                            <>
+                              <span className="text-amber-200">{t.multiplayer.hostTag}</span>
+                              <span aria-hidden="true"> · </span>
+                            </>
+                          )}
+                          <span className={seat.connected ? 'text-emerald-300' : 'text-rose-300'}>
+                            {seat.connected ? t.multiplayer.onlineTag : t.multiplayer.offlineTag}
                           </span>
-                        )}
+                          <span aria-hidden="true"> · </span>
+                          <span className="text-amber-200">${seat.bankroll.toFixed(0)}</span>
+                          <span aria-hidden="true"> · </span>
+                          <span>
+                            {t.multiplayer.betPrefix}${seat.bet.toFixed(0)}
+                          </span>
+                          <span aria-hidden="true"> · </span>
+                          <span>
+                            {seat.net_profit >= 0
+                              ? `+$${seat.net_profit.toFixed(0)}`
+                              : `-$${Math.abs(seat.net_profit).toFixed(0)}`}
+                          </span>
+                        </p>
                       </div>
-                      <p className="mt-0.5 text-[11px] font-medium text-emerald-200/85 tabular-nums">
-                        {seat.is_host && (
-                          <>
-                            <span className="text-amber-200">{t.multiplayer.hostTag}</span>
-                            <span aria-hidden="true"> · </span>
-                          </>
-                        )}
-                        <span className={seat.connected ? 'text-emerald-300' : 'text-rose-300'}>
-                          {seat.connected ? t.multiplayer.onlineTag : t.multiplayer.offlineTag}
-                        </span>
-                        <span aria-hidden="true"> · </span>
-                        <span className="text-amber-200">${seat.bankroll.toFixed(0)}</span>
-                        <span aria-hidden="true"> · </span>
-                        <span>
-                          {t.multiplayer.betPrefix}${seat.bet.toFixed(0)}
-                        </span>
-                        <span aria-hidden="true"> · </span>
-                        <span>
-                          {seat.net_profit >= 0
-                            ? `+$${seat.net_profit.toFixed(0)}`
-                            : `-$${Math.abs(seat.net_profit).toFixed(0)}`}
-                        </span>
-                      </p>
                     </div>
 
                     {isActiveSeat && (
-                      <span className="font-mono text-[11px] font-bold tracking-wide text-amber-300 uppercase">
+                      <span className="shrink-0 font-mono text-[10px] font-bold tracking-wide text-amber-300 uppercase">
                         {t.game.activeTurn}
                       </span>
                     )}
@@ -1358,7 +1646,7 @@ export function MultiplayerRoomView() {
                       {t.multiplayer.statusWaiting}
                     </div>
                   )}
-                </div>
+                </motion.div>
               );
             })}
           </div>
