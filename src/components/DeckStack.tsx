@@ -136,49 +136,49 @@ export function DeckStack({
 
               {/* Mahogany outer chassis */}
               <linearGradient id="shoe-mahogany-top" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#6c3d26" />
-                <stop offset="48%" stopColor="#472517" />
-                <stop offset="100%" stopColor="#26120b" />
+                <stop offset="0%" stopColor="#5A3322" />
+                <stop offset="48%" stopColor="#331B12" />
+                <stop offset="100%" stopColor="#1D0E09" />
               </linearGradient>
               <linearGradient id="shoe-mahogany-side" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#3c1e12" />
-                <stop offset="55%" stopColor="#231009" />
-                <stop offset="100%" stopColor="#140804" />
+                <stop offset="0%" stopColor="#331B12" />
+                <stop offset="55%" stopColor="#1F0F0A" />
+                <stop offset="100%" stopColor="#120805" />
               </linearGradient>
 
-              {/* Antique brass rail & roller */}
+              {/* Antique champagne gold rail & roller */}
               <linearGradient id="shoe-brass" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#8c6323" />
-                <stop offset="32%" stopColor="#efd083" />
-                <stop offset="58%" stopColor="#c9973b" />
-                <stop offset="85%" stopColor="#f6df9e" />
-                <stop offset="100%" stopColor="#7a5319" />
+                <stop offset="0%" stopColor="#8A6B1C" />
+                <stop offset="32%" stopColor="#EAD07A" />
+                <stop offset="58%" stopColor="#D4AF37" />
+                <stop offset="85%" stopColor="#F5E199" />
+                <stop offset="100%" stopColor="#7A5B14" />
               </linearGradient>
 
               {/* Smoked acrylic wall */}
               <linearGradient id="shoe-acrylic" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#e2e8f0" stopOpacity="0.28" />
-                <stop offset="45%" stopColor="#94a3b8" stopOpacity="0.14" />
-                <stop offset="100%" stopColor="#0f172a" stopOpacity="0.48" />
+                <stop offset="0%" stopColor="#FBF9F4" stopOpacity="0.24" />
+                <stop offset="45%" stopColor="#D8D2C5" stopOpacity="0.11" />
+                <stop offset="100%" stopColor="#09130F" stopOpacity="0.52" />
               </linearGradient>
 
               {/* Card block ivory side strata */}
               <linearGradient id="shoe-cards-side" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#f8f4e8" />
-                <stop offset="50%" stopColor="#ddd4be" />
-                <stop offset="100%" stopColor="#a79e89" />
+                <stop offset="0%" stopColor="#FBF9F4" />
+                <stop offset="50%" stopColor="#E2DAC8" />
+                <stop offset="100%" stopColor="#AEA48F" />
               </linearGradient>
               <linearGradient id="shoe-cards-top" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#fffdf7" />
-                <stop offset="55%" stopColor="#efe9d8" />
-                <stop offset="100%" stopColor="#c9c0aa" />
+                <stop offset="0%" stopColor="#FFFEFA" />
+                <stop offset="55%" stopColor="#F2ECE0" />
+                <stop offset="100%" stopColor="#CDC3AE" />
               </linearGradient>
 
-              {/* Emerald casino card back */}
+              {/* Monte Carlo pine casino card back */}
               <linearGradient id="shoe-card-back" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#14603c" />
-                <stop offset="52%" stopColor="#0b3a23" />
-                <stop offset="100%" stopColor="#051c11" />
+                <stop offset="0%" stopColor="#0F4D3A" />
+                <stop offset="52%" stopColor="#0B3D2E" />
+                <stop offset="100%" stopColor="#06241B" />
               </linearGradient>
 
               {/* Subtle lattice pattern for the visible front card back */}
@@ -358,7 +358,7 @@ export function DeckStack({
                   </g>
                 ))}
 
-                {/* Crimson cut card visibly tucked inside the shoe */}
+                {/* Heart crimson cut card visibly tucked inside the shoe */}
                 {showCutCard && (
                   <g>
                     <line
@@ -366,7 +366,7 @@ export function DeckStack({
                       y1={mTL.y + cOy - 2.5}
                       x2={mTR.x + cOx - 1.5}
                       y2={mTR.y + cOy - 2.5}
-                      stroke={needsReshuffle ? '#fb7185' : '#e11d48'}
+                      stroke={needsReshuffle ? '#E63946' : '#C81E2B'}
                       strokeWidth={needsReshuffle ? '2.4' : '1.9'}
                       strokeLinecap="round"
                     />
@@ -375,7 +375,7 @@ export function DeckStack({
                       y1={mTR.y + cOy - 2.5}
                       x2={mBR.x + cOx - 1.5}
                       y2={mBR.y + cOy + 0.5}
-                      stroke={needsReshuffle ? '#f43f5e' : '#be123c'}
+                      stroke={needsReshuffle ? '#C81E2B' : '#9B1620'}
                       strokeWidth={needsReshuffle ? '2.4' : '1.9'}
                       strokeLinecap="round"
                     />
@@ -504,25 +504,25 @@ export function DeckStack({
 
       {/* Unboxed Clean Caption & Slender Penetration Gauge */}
       <div className="flex w-full max-w-[146px] flex-col items-center gap-1 text-center">
-        <div className="h-[3px] w-full overflow-hidden rounded-full bg-black/40">
+        <div className="h-[3px] w-full overflow-hidden rounded-full bg-black/45">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              needsReshuffle ? 'bg-rose-400' : canDraw ? 'bg-amber-300' : 'bg-emerald-300/80'
+              needsReshuffle ? 'bg-[#C81E2B]' : canDraw ? 'bg-[#D4AF37]' : 'bg-[#D4AF37]/60'
             }`}
             style={{ width: `${pct}%` }}
           />
         </div>
-        <p className="font-mono text-[11px] font-semibold tabular-nums text-emerald-100/90">
-          <span className="text-amber-200/90">{t.multiplayer.deckShoeTitle}</span>
-          <span aria-hidden="true" className="mx-1 text-emerald-400/50">·</span>
+        <p className="font-mono text-[11px] font-semibold tabular-nums text-[#FBF9F4]/90">
+          <span className="text-[#EAD07A]">{t.multiplayer.deckShoeTitle}</span>
+          <span aria-hidden="true" className="mx-1 text-[#D4AF37]/45">·</span>
           <span>{t.multiplayer.deckRemainingOf(deckRemaining, safeTotal)}</span>
         </p>
         {canDraw && hasCards ? (
-          <p className="text-[11px] font-bold text-amber-300">
+          <p className="text-[11px] font-bold text-[#EAD07A]">
             {t.multiplayer.deckClickToHit}
           </p>
         ) : needsReshuffle ? (
-          <p className="text-[10px] font-medium text-rose-300">
+          <p className="text-[10px] font-medium text-[#F49AA1]">
             {t.game.tableStatus.reshufflePending}
           </p>
         ) : null}

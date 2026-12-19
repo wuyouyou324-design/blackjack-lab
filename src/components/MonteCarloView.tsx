@@ -107,7 +107,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
       <aside className="min-w-0 lg:col-span-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
           <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
             {t.monteCarlo.title}
           </h2>
@@ -162,7 +162,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
               <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 {t.monteCarlo.decksInShoe}
               </label>
-              <div className="grid grid-cols-5 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+              <div className="grid grid-cols-5 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                 {[1, 2, 4, 6, 8].map((d) => (
                   <button
                     key={d}
@@ -170,7 +170,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                     onClick={() => setNumDecks(d)}
                     className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                       numDecks === d
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
@@ -187,7 +187,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
               <select
                 value={strategyMode}
                 onChange={(e) => setStrategyMode(e.target.value as StrategyMode)}
-                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
+                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:focus:border-emerald-500"
               >
                 <option value="hilo_spread">{t.monteCarlo.policies.hilo_spread}</option>
                 <option value="basic_strategy">{t.monteCarlo.policies.basic_strategy}</option>
@@ -201,7 +201,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   {t.monteCarlo.hiloSpreadLabel}
                 </label>
-                <div className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                   {[4, 8, 12, 16].map((spread) => (
                     <button
                       key={spread}
@@ -209,7 +209,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                       onClick={() => setHiloMaxSpread(spread)}
                       className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                         hiloMaxSpread === spread
-                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                          ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
@@ -224,7 +224,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
               <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 {t.monteCarlo.initialBankrollLabel}
               </label>
-              <div className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+              <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                 {[2500, 5000, 10000, 25000].map((amt) => (
                   <button
                     key={amt}
@@ -232,7 +232,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                     onClick={() => setInitialBankroll(amt)}
                     className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                       initialBankroll === amt
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -246,7 +246,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
               <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 {t.monteCarlo.kellyFractionLabel}
               </label>
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                 {(
                   [
                     [0.25, t.monteCarlo.kellyOptions.quarter],
@@ -260,7 +260,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                     onClick={() => setKellyFraction(frac)}
                     className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                       kellyFraction === frac
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -275,13 +275,13 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   {t.monteCarlo.soft17Rule}
                 </label>
-                <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                   <button
                     type="button"
                     onClick={() => setStandOnSoft17(true)}
                     className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors ${
                       standOnSoft17
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -292,7 +292,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                     onClick={() => setStandOnSoft17(false)}
                     className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors ${
                       !standOnSoft17
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -305,13 +305,13 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   {t.monteCarlo.bjPayout}
                 </label>
-                <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                   <button
                     type="button"
                     onClick={() => setPayoutRatio(1.5)}
                     className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                       payoutRatio === 1.5
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -322,7 +322,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                     onClick={() => setPayoutRatio(1.2)}
                     className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                       payoutRatio === 1.2
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -342,7 +342,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                 value={seedInput}
                 onChange={(e) => setSeedInput(e.target.value)}
                 placeholder={t.monteCarlo.seedPlaceholder}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
+                className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-3 py-2 font-mono text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
               />
             </div>
 
@@ -350,7 +350,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
               type="button"
               disabled={loading}
               onClick={() => void executeSimulation()}
-              className="min-h-[44px] w-full rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 disabled:bg-slate-300 dark:bg-emerald-700 dark:hover:bg-emerald-600 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 whitespace-nowrap"
+              className="min-h-[44px] w-full rounded-lg bg-[#0B3D2E] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#082E22] disabled:bg-slate-300 dark:bg-[#135A44] dark:hover:bg-[#186E53] dark:disabled:bg-slate-800 dark:disabled:text-slate-500 whitespace-nowrap"
             >
               {loading ? t.monteCarlo.runningBtn : t.monteCarlo.runBtn}
             </button>
@@ -370,7 +370,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
 
         {result && (
           <>
-            <div className="grid grid-cols-2 gap-4 border-b border-slate-200 pb-6 sm:grid-cols-4 sm:gap-6 dark:border-slate-800">
+            <div className="grid grid-cols-2 gap-4 border-b border-[#DDD5C4] pb-6 sm:grid-cols-4 sm:gap-6 dark:border-[#1E352B]">
               <div>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   {t.monteCarlo.kpi.ev}
@@ -379,7 +379,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                   className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${
                     result.ev_percent >= 0
                       ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-red-600 dark:text-rose-400'
+                      : 'text-[#C81E2B] dark:text-rose-400'
                   }`}
                 >
                   {result.ev_percent >= 0 ? `+${result.ev_percent.toFixed(2)}%` : `${result.ev_percent.toFixed(2)}%`}
@@ -432,7 +432,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
             </div>
 
             {/* Bankroll, Risk of Ruin & Kelly Sizing Panel */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
               <h3 className="mb-4 font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                 {t.monteCarlo.riskPanel.title}
               </h3>
@@ -502,7 +502,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
             </div>
 
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                     {t.monteCarlo.chart1Title}
@@ -545,7 +545,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
                 </div>
               </div>
 
-              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                     {t.monteCarlo.chartBankrollTitle}
@@ -592,7 +592,7 @@ export function MonteCarloView({ runSignal }: MonteCarloViewProps) {
               </div>
             </div>
 
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.monteCarlo.chart2Title}

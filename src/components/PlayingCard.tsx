@@ -25,10 +25,10 @@ export function PlayingCardFace({ card }: { card: CardView }) {
   const rank = card.rank ?? '?';
   const symbol = SUIT_SYMBOLS[suit] ?? '♠';
   const isRed = suit === 'Hearts' || suit === 'Diamonds';
-  const colorClass = isRed ? 'text-red-600' : 'text-slate-900';
+  const colorClass = isRed ? 'text-[#C81E2B]' : 'text-[#1A1714]';
 
   return (
-    <div className="flex h-full w-full flex-col justify-between rounded-lg border border-slate-300/90 bg-gradient-to-b from-white to-slate-50 p-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.34),0_1px_0_#cbd5e1] sm:p-2">
+    <div className="flex h-full w-full flex-col justify-between rounded-lg border border-[#D4CCB8] bg-gradient-to-b from-[#FFFEFA] via-[#FBF9F4] to-[#F2ECE0] p-1.5 shadow-[0_6px_14px_rgba(6,20,14,0.38),0_1px_0_#CEC4AE] sm:p-2">
       <div className={`flex flex-col items-start leading-none ${colorClass}`}>
         <span className="font-mono text-xs font-bold tracking-tight sm:text-sm">{rank}</span>
         <span className="text-[10px] sm:text-xs">{symbol}</span>
@@ -48,15 +48,15 @@ export function PlayingCardFace({ card }: { card: CardView }) {
 
 export function PlayingCardBack({ label }: { label?: string }) {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center rounded-lg border border-amber-200/55 bg-gradient-to-br from-[#115132] via-[#092f1c] to-[#051a10] p-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.42)]">
-      <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded border border-amber-300/45 bg-[repeating-linear-gradient(45deg,rgba(217,179,108,0.16),rgba(217,179,108,0.16)_2px,transparent_2px,transparent_6px),repeating-linear-gradient(-45deg,rgba(217,179,108,0.1),rgba(217,179,108,0.1)_2px,transparent_2px,transparent_6px)]">
-        <div className="flex items-center justify-center rounded border border-amber-300/45 bg-[#072617]/95 px-1.5 py-0.5 shadow-inner">
+    <div className="flex h-full w-full flex-col items-center justify-center rounded-lg border border-[#D4AF37]/65 bg-gradient-to-br from-[#0F4D3A] via-[#0B3D2E] to-[#06241B] p-1.5 shadow-[0_6px_14px_rgba(6,20,14,0.46)]">
+      <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded border border-[#D4AF37]/50 bg-[repeating-linear-gradient(45deg,rgba(212,175,55,0.18),rgba(212,175,55,0.18)_2px,transparent_2px,transparent_6px),repeating-linear-gradient(-45deg,rgba(212,175,55,0.11),rgba(212,175,55,0.11)_2px,transparent_2px,transparent_6px)]">
+        <div className="flex items-center justify-center rounded border border-[#D4AF37]/55 bg-[#06241B]/95 px-1.5 py-0.5 shadow-inner">
           {label ? (
-            <span className="font-mono text-[9px] font-semibold tracking-widest text-amber-200/95 sm:text-[10px]">
+            <span className="font-mono text-[9px] font-semibold tracking-widest text-[#EAD07A] sm:text-[10px]">
               {label}
             </span>
           ) : (
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-amber-300/90" fill="currentColor" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-[#D4AF37]" fill="currentColor" aria-hidden="true">
               <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
             </svg>
           )}

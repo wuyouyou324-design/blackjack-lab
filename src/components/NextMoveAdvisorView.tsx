@@ -441,7 +441,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left Card Picker & Rules Panel */}
         <aside className="min-w-0 lg:col-span-5">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
@@ -464,7 +464,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                     key={preset.label}
                     type="button"
                     onClick={() => applyPreset(preset.player, preset.dealer as Rank)}
-                    className="min-h-[40px] shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition-transform active:scale-[0.98] hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/60 whitespace-nowrap"
+                    className="min-h-[40px] shrink-0 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-1.5 text-xs font-medium text-slate-700 transition-transform active:scale-[0.98] hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-900 dark:border-[#264236] dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/60 whitespace-nowrap"
                   >
                     {preset.label}
                   </button>
@@ -473,7 +473,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
             </div>
 
             {/* Dealer Upcard Selector */}
-            <div className="mt-5 border-t border-slate-100 pt-4 sm:mt-6 sm:pt-5 dark:border-slate-800">
+            <div className="mt-5 border-t border-slate-100 pt-4 sm:mt-6 sm:pt-5 dark:border-[#1E352B]">
               <div className="mb-2 flex items-center justify-between text-xs">
                 <label className="font-semibold text-slate-800 dark:text-slate-200">
                   {t.nextMove.dealerUpcardTitle}
@@ -494,8 +494,8 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                       onClick={() => handleSelectDealerUpcard(r)}
                       className={`min-h-[44px] rounded-lg font-mono text-sm font-bold transition-transform active:scale-[0.96] ${
                         selected
-                          ? 'bg-emerald-800 text-white shadow-sm dark:bg-emerald-600'
-                          : 'border border-slate-200 bg-white text-slate-800 hover:border-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/50'
+                          ? 'bg-[#0B3D2E] text-white shadow-sm dark:bg-emerald-600'
+                          : 'border border-[#DDD5C4] bg-[#FBF9F4] text-slate-800 hover:border-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/50'
                       }`}
                     >
                       {r}
@@ -506,7 +506,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
             </div>
 
             {/* Player Cards Input */}
-            <div className="mt-5 border-t border-slate-100 pt-4 sm:mt-6 sm:pt-5 dark:border-slate-800">
+            <div className="mt-5 border-t border-slate-100 pt-4 sm:mt-6 sm:pt-5 dark:border-[#1E352B]">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                   {t.nextMove.playerCardsTitle}
@@ -542,7 +542,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
               </div>
 
               {/* Selected Player Cards Strip */}
-              <div className="min-h-[56px] rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/60">
+              <div className="min-h-[56px] rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] p-2.5 dark:border-[#1E352B] dark:bg-slate-800/60">
                 {playerCards.length === 0 ? (
                   <p className="py-1.5 text-center text-xs text-slate-500 dark:text-slate-400">
                     {t.nextMove.needTwoCards}
@@ -555,7 +555,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                         type="button"
                         onClick={() => handleRemovePlayerCard(idx)}
                         aria-label={t.decisionModel.removeCardAria(card)}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1 font-mono text-sm font-bold text-slate-900 transition-transform active:scale-[0.96] hover:border-rose-400 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-rose-500 dark:hover:text-rose-300"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-[#FBF9F4] px-3 py-1 font-mono text-sm font-bold text-slate-900 transition-transform active:scale-[0.96] hover:border-rose-400 hover:bg-rose-50 hover:text-rose-700 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-100 dark:hover:border-rose-500 dark:hover:text-rose-300"
                       >
                         <span>{card}</span>
                         <X className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
@@ -583,7 +583,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                       type="button"
                       disabled={exhausted}
                       onClick={() => handleAddPlayerCard(r)}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-0.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-bold text-slate-800 transition-transform active:scale-[0.96] hover:border-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/50"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-0.5 rounded-lg border border-[#DDD5C4] bg-[#FBF9F4] font-mono text-sm font-bold text-slate-800 transition-transform active:scale-[0.96] hover:border-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/50"
                     >
                       <Plus className="h-3 w-3 opacity-60" aria-hidden="true" />
                       <span>{r}</span>
@@ -594,11 +594,11 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
             </div>
 
             {/* Hand Context & Table Rules (collapsible on mobile so Verdict + Cards fit first screen) */}
-            <div className="mt-5 border-t border-slate-100 pt-4 sm:mt-6 sm:pt-5 dark:border-slate-800">
+            <div className="mt-5 border-t border-slate-100 pt-4 sm:mt-6 sm:pt-5 dark:border-[#1E352B]">
               <button
                 type="button"
                 onClick={() => setMobileRulesOpen((open) => !open)}
-                className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 dark:bg-slate-800/70 dark:text-slate-200 lg:hidden"
+                className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg bg-[#F3EFE6] px-3 py-2 text-xs font-semibold text-slate-800 dark:bg-slate-800/70 dark:text-slate-200 lg:hidden"
                 aria-expanded={mobileRulesOpen}
               >
                 <span>
@@ -618,7 +618,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                   {t.nextMove.handContextTitle}
                 </h3>
 
-                <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-lg border border-[#DDD5C4] bg-slate-50/80 p-3 dark:border-[#1E352B] dark:bg-slate-800/50">
                   <input
                     type="checkbox"
                     checked={isSplitHand}
@@ -640,7 +640,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                     <label className="mb-1 block text-slate-600 dark:text-slate-400">
                       {t.nextMove.decksLabel}
                     </label>
-                    <div className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                    <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                       {DECK_OPTIONS.map((d) => (
                         <button
                           key={d}
@@ -648,7 +648,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                           onClick={() => setNumDecks(d)}
                           className={`min-h-[38px] rounded-md font-mono text-xs font-semibold transition-colors ${
                             numDecks === d
-                              ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                              ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                               : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
@@ -662,13 +662,13 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                     <label className="mb-1 block text-slate-600 dark:text-slate-400">
                       {t.nextMove.soft17Label}
                     </label>
-                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                       <button
                         type="button"
                         onClick={() => setStandOnSoft17(true)}
                         className={`min-h-[38px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                           standOnSoft17
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -679,7 +679,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                         onClick={() => setStandOnSoft17(false)}
                         className={`min-h-[38px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                           !standOnSoft17
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -692,13 +692,13 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                     <label className="mb-1 block text-slate-600 dark:text-slate-400">
                       {t.nextMove.dasLabel}
                     </label>
-                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                       <button
                         type="button"
                         onClick={() => setAllowDas(true)}
                         className={`min-h-[38px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                           allowDas
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -709,7 +709,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                         onClick={() => setAllowDas(false)}
                         className={`min-h-[38px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                           !allowDas
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -722,13 +722,13 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                     <label className="mb-1 block text-slate-600 dark:text-slate-400">
                       {t.nextMove.peekLabel}
                     </label>
-                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                       <button
                         type="button"
                         onClick={() => setDealerPeek(true)}
                         className={`min-h-[38px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                           dealerPeek
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -739,7 +739,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                         onClick={() => setDealerPeek(false)}
                         className={`min-h-[38px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                           !dealerPeek
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -758,7 +758,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
           {capacityExceeded && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+              className="flex items-center gap-2 rounded-xl border border-[#D4AF37] bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
             >
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
@@ -974,7 +974,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
 
         {/* Interactive Next-Draw Simulator ("What happens if I draw another card?") */}
         {playerCards.length >= 2 && !liveHand.isBust && liveHand.total < 21 && (
-          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-5 dark:border-[#1E352B] dark:bg-[#0B1612]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
@@ -987,7 +987,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
               <button
                 type="button"
                 onClick={handleDrawRandomNextCard}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600 sm:w-auto whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#0B3D2E] px-3.5 py-2 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-[#082E22] dark:bg-[#135A44] dark:hover:bg-[#186E53] sm:w-auto whitespace-nowrap shrink-0"
               >
                 <Dices className="h-4 w-4" aria-hidden="true" />
                 <span>{t.nextMove.drawRandomBtn}</span>
@@ -1003,7 +1003,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                     type="button"
                     disabled={exhausted}
                     onClick={() => handleAddPlayerCard(r)}
-                    className="min-h-[42px] rounded-md border border-slate-200 bg-slate-50 font-mono text-xs font-bold text-slate-800 transition-transform active:scale-[0.96] hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-900 disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/60"
+                    className="min-h-[42px] rounded-md border border-[#DDD5C4] bg-[#F3EFE6] font-mono text-xs font-bold text-slate-800 transition-transform active:scale-[0.96] hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-900 disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/60"
                   >
                     +{r}
                   </button>
@@ -1012,7 +1012,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
             </div>
 
             {playerCards.length > 2 && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-600 dark:border-[#1E352B] dark:text-slate-400">
                 <span className="font-mono tabular-nums">
                   {t.nextMove.historyTrailLabel}：{playerCards.join(' → ')} ({liveHand.total})
                 </span>
@@ -1031,8 +1031,8 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
 
         {/* All Legal Actions Comparison Cards */}
         {effectiveEvaluations.length > 0 && !liveHand.isBust && (
-          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#1E352B]">
               <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                 {t.nextMove.actionsBreakdownTitle}
               </h3>
@@ -1055,7 +1055,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                     className={`rounded-xl border p-4 transition-colors ${
                       isBest
                         ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-700/70 dark:bg-emerald-950/30'
-                        : 'border-slate-200 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/35'
+                        : 'border-[#DDD5C4] bg-slate-50/50 dark:border-[#1E352B] dark:bg-slate-800/35'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -1142,8 +1142,8 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
 
         {/* Dealer Outcome Forecast */}
         {analysis && dealerDistEntries.length > 0 && (
-          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#1E352B]">
               <div>
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.nextMove.dealerRiskTitle}
@@ -1174,7 +1174,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
                     <span className="w-16 shrink-0 font-medium text-slate-700 dark:text-slate-300">
                       {item.label}
                     </span>
-                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#E8E1D3] dark:bg-[#142720]">
                       <div
                         style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                         className={`h-full rounded-full ${

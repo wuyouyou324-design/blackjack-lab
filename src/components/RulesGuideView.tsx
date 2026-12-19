@@ -87,7 +87,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
   return (
     <div className="flex min-w-0 flex-col gap-8">
       {/* Intro Hero Banner */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 sm:p-7 dark:border-[#1E352B] dark:bg-[#0B1612]">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-3xl">
             <h1 className="font-display text-2xl font-bold tracking-tight text-balance text-slate-900 sm:text-3xl dark:text-slate-50">
@@ -102,7 +102,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
             <button
               type="button"
               onClick={() => onNavigate('play')}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0B3D2E] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#082E22] dark:bg-[#135A44] dark:hover:bg-[#186E53] whitespace-nowrap shrink-0"
             >
               <Spade className="h-4 w-4" aria-hidden="true" />
               <span>{r.quickActionPlay}</span>
@@ -110,7 +110,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
             <button
               type="button"
               onClick={() => onNavigate('strategy')}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               <span>{r.quickActionMatrix}</span>
@@ -122,7 +122,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
 
       {/* Section 1: Interactive Hand Value Sandbox + Card Values */}
       <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col justify-between gap-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex min-w-0 flex-col justify-between gap-5 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 sm:p-6 lg:col-span-8 dark:border-[#1E352B] dark:bg-[#0B1612]">
           <div>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -136,7 +136,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
               <button
                 type="button"
                 onClick={() => setSandboxCards([])}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#DDD5C4] px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{r.sandbox.clearBtn}</span>
@@ -177,7 +177,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
                     evaluation.isBust
                       ? 'text-rose-300'
                       : evaluation.isNaturalBlackjack
-                        ? 'text-amber-300'
+                        ? 'text-[#EAD07A]'
                         : 'text-white'
                   }`}
                 >
@@ -191,7 +191,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="flex flex-col gap-3 border-t border-[#DDD5C4] pt-4 dark:border-[#1E352B]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {r.sandbox.presetsLabel}:
@@ -201,7 +201,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
                   key={preset.label}
                   type="button"
                   onClick={() => setSandboxCards([...preset.cards])}
-                  className="min-h-[34px] rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
+                  className="min-h-[34px] rounded-md border border-[#DDD5C4] bg-[#F3EFE6] px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
                 >
                   {preset.label}
                 </button>
@@ -218,7 +218,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
                     key={rank}
                     type="button"
                     onClick={() => handleAddCard(rank)}
-                    className="min-h-[38px] min-w-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-800 transition-colors hover:border-emerald-700 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/60"
+                    className="min-h-[38px] min-w-[38px] rounded-lg border border-[#DDD5C4] bg-[#FBF9F4] px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-800 transition-colors hover:border-emerald-700 hover:bg-emerald-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/60"
                   >
                     {rank}
                   </button>
@@ -229,7 +229,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
         </div>
 
         {/* Card Values Reference */}
-        <div className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex min-w-0 flex-col justify-between rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 sm:p-6 lg:col-span-4 dark:border-[#1E352B] dark:bg-[#0B1612]">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900 sm:text-xl dark:text-slate-50">
               {r.sandbox.cardValuesTitle}
@@ -248,7 +248,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
             </div>
           </div>
 
-          <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60">
+          <div className="mt-6 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] p-4 dark:border-[#1E352B] dark:bg-slate-800/60">
             <div className="flex items-start gap-2.5">
               <ShieldAlert
                 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
@@ -263,7 +263,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
       </section>
 
       {/* Section 2: Round Flow & Dealer S17 vs H17 */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
         <h2 className="font-display text-lg font-semibold text-slate-900 sm:text-xl dark:text-slate-50">
           {r.flow.title}
         </h2>
@@ -272,7 +272,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
           {r.flow.steps.map((st) => (
             <div
               key={st.step}
-              className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+              className="rounded-lg border border-[#DDD5C4] bg-slate-50/70 p-4 dark:border-[#1E352B] dark:bg-slate-800/40"
             >
               <div className="font-mono text-xs font-semibold text-emerald-800 dark:text-emerald-400">
                 {st.step}. {st.title}
@@ -285,19 +285,19 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
         </div>
 
         {/* Interactive S17 vs H17 comparison */}
-        <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800">
+        <div className="mt-6 border-t border-[#DDD5C4] pt-5 dark:border-[#1E352B]">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 flex-1">
               <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                 {r.flow.dealerRuleTitle}
               </h3>
-              <div className="mt-3 inline-grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+              <div className="mt-3 inline-grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-[#142720]">
                 <button
                   type="button"
                   onClick={() => setDealerRuleMode('s17')}
                   className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     dealerRuleMode === 's17'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                      ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
@@ -308,7 +308,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
                   onClick={() => setDealerRuleMode('h17')}
                   className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     dealerRuleMode === 'h17'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                      ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
@@ -336,7 +336,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
                 <div className="text-xs font-medium text-emerald-100/80">
                   {r.flow.dealerExampleLabel}
                 </div>
-                <div className="mt-1 font-mono text-sm font-bold text-amber-300">
+                <div className="mt-1 font-mono text-sm font-bold text-[#EAD07A]">
                   {dealerRuleMode === 's17' ? r.flow.dealerActionS17 : r.flow.dealerActionH17}
                 </div>
               </div>
@@ -346,7 +346,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
       </section>
 
       {/* Section 3: Four Player Actions */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
         <h2 className="font-display text-lg font-semibold text-slate-900 sm:text-xl dark:text-slate-50">
           {r.actions.title}
         </h2>
@@ -358,7 +358,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
           {r.actions.items.map((item) => (
             <div
               key={item.code}
-              className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+              className="rounded-lg border border-[#DDD5C4] bg-slate-50/70 p-4 dark:border-[#1E352B] dark:bg-slate-800/40"
             >
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
@@ -380,7 +380,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
       </section>
 
       {/* Section 4: Payouts Table */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
         <h2 className="font-display text-lg font-semibold text-slate-900 sm:text-xl dark:text-slate-50">
           {r.payouts.title}
         </h2>
@@ -391,7 +391,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-400">
+              <tr className="border-b border-[#DDD5C4] text-slate-600 dark:border-[#1E352B] dark:text-slate-400">
                 <th className="py-2.5 pr-4 font-semibold">{r.payouts.cols.outcome}</th>
                 <th className="py-2.5 pr-4 font-semibold">{r.payouts.cols.condition}</th>
                 <th className="py-2.5 pr-4 font-semibold">{r.payouts.cols.ratio}</th>
@@ -419,7 +419,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
       </section>
 
       {/* Section 5: Rule Variants & Lab Terminology */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
         <h2 className="font-display text-lg font-semibold text-slate-900 sm:text-xl dark:text-slate-50">
           {r.variants.title}
         </h2>
@@ -427,7 +427,7 @@ export function RulesGuideView({ onNavigate }: RulesGuideViewProps) {
           {r.variants.items.map((v) => (
             <div
               key={v.term}
-              className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+              className="flex items-start gap-3 rounded-lg border border-[#DDD5C4] bg-slate-50/70 p-4 dark:border-[#1E352B] dark:bg-slate-800/40"
             >
               <CheckCircle2
                 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"

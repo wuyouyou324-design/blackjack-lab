@@ -120,7 +120,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
       <aside className="min-w-0 lg:col-span-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
           <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
             {t.spot.title}
           </h2>
@@ -138,7 +138,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                   id="spot-c1"
                   value={card1}
                   onChange={(e) => setCard1(e.target.value as Rank)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-2.5 py-2 font-mono text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:focus:border-emerald-500"
                 >
                   {RANKS.map((r) => (
                     <option key={r} value={r}>
@@ -156,7 +156,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                   id="spot-c2"
                   value={card2}
                   onChange={(e) => setCard2(e.target.value as Rank)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-2.5 py-2 font-mono text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:focus:border-emerald-500"
                 >
                   {RANKS.map((r) => (
                     <option key={r} value={r}>
@@ -174,7 +174,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                   id="spot-up"
                   value={upcard}
                   onChange={(e) => setUpcard(e.target.value as Rank)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-2.5 py-2 font-mono text-sm text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:focus:border-emerald-500"
                 >
                   {RANKS.map((r) => (
                     <option key={r} value={r}>
@@ -211,7 +211,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   {t.spot.decks}
                 </label>
-                <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                   {[1, 2, 6].map((d) => (
                     <button
                       key={d}
@@ -219,7 +219,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                       onClick={() => setNumDecks(d)}
                       className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                         numDecks === d
-                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                          ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
@@ -233,13 +233,13 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   {t.spot.soft17Rule}
                 </label>
-                <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                   <button
                     type="button"
                     onClick={() => setStandOnSoft17(true)}
                     className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors ${
                       standOnSoft17
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -250,7 +250,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                     onClick={() => setStandOnSoft17(false)}
                     className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors ${
                       !standOnSoft17
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -264,7 +264,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
               type="button"
               disabled={loading}
               onClick={() => void executeAnalysis()}
-              className="min-h-[44px] w-full rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition-transform active:scale-[0.98] hover:bg-emerald-900 disabled:bg-slate-300 dark:bg-emerald-700 dark:hover:bg-emerald-600 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 whitespace-nowrap"
+              className="min-h-[44px] w-full rounded-lg bg-[#0B3D2E] px-4 py-2 text-sm font-semibold text-white transition-transform active:scale-[0.98] hover:bg-[#082E22] disabled:bg-slate-300 dark:bg-[#135A44] dark:hover:bg-[#186E53] dark:disabled:bg-slate-800 dark:disabled:text-slate-500 whitespace-nowrap"
             >
               {loading ? t.spot.analyzingBtn : t.spot.analyzeBtn}
             </button>
@@ -284,8 +284,8 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
 
         {result && (
           <>
-            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#1E352B]">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.spot.tableTitle}
                 </h3>
@@ -299,7 +299,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 text-xs font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <tr className="border-b border-[#DDD5C4] text-xs font-medium text-slate-500 dark:border-[#1E352B] dark:text-slate-400">
                       <th className="py-2 pr-4">{t.spot.actionCol}</th>
                       <th className="py-2 pr-4">{t.spot.evCol}</th>
                       <th className="py-2 pr-4">{t.spot.winCol}</th>
@@ -327,7 +327,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                             className={`py-3 pr-4 font-semibold ${
                               row.ev_percent >= 0
                                 ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-red-600 dark:text-rose-400'
+                                : 'text-[#C81E2B] dark:text-rose-400'
                             }`}
                           >
                             {row.ev_percent >= 0 ? `+${row.ev_percent.toFixed(2)}%` : `${row.ev_percent.toFixed(2)}%`}
@@ -350,7 +350,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
             </div>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
                 <h3 className="mb-4 font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.spot.chart1Title}
                 </h3>
@@ -382,7 +382,7 @@ export function SpotAnalyzerView({ runSignal, preset = null }: SpotAnalyzerViewP
                 </div>
               </div>
 
-              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
                 <h3 className="mb-1 font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.spot.chart2Title}
                 </h3>

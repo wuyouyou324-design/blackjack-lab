@@ -5,6 +5,24 @@
   --font-display: "Fraunces", "Noto Sans TC", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Classic Monte Carlo Palette */
+  --color-mc-pine: #0b3d2e;
+  --color-mc-pine-deep: #06241b;
+  --color-mc-pine-light: #135a44;
+  --color-mc-ivory: #fbf9f4;
+  --color-mc-canvas: #f3efe6;
+  --color-mc-linen: #e8e1d3;
+  --color-mc-border: #ddd5c4;
+  --color-mc-ink: #1a1714;
+  --color-mc-walnut: #331b12;
+  --color-mc-gold: #d4af37;
+  --color-mc-gold-bright: #ead07a;
+  --color-mc-gold-deep: #967518;
+  --color-mc-crimson: #c81e2b;
+  --color-mc-obsidian: #09130f;
+  --color-mc-surface-dark: #101f19;
+  --color-mc-border-dark: #1e352b;
 }
 
 @layer base {
@@ -14,8 +32,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #f3efe6;
+    color: #1a1714;
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
     transition: background-color 150ms ease, color 150ms ease;
@@ -29,9 +47,19 @@
     touch-action: manipulation;
   }
 
+  ::selection {
+    background-color: rgba(212, 175, 55, 0.28);
+    color: #1a1714;
+  }
+
   .dark body {
-    background-color: #090d16;
-    color: #f1f5f9;
+    background-color: #09130f;
+    color: #f3efe6;
+  }
+
+  .dark ::selection {
+    background-color: rgba(212, 175, 55, 0.32);
+    color: #fbf9f4;
   }
 }
 
@@ -44,48 +72,53 @@
   scrollbar-width: none;
 }
 
+/* Classic Monte Carlo Pine Velvet Felt (#0B3D2E light / #06241B dark) */
 .felt-surface {
-  background-color: #0d4a2e;
+  background-color: #0b3d2e;
   background-image:
-    radial-gradient(ellipse 75% 55% at 50% 24%, rgba(34, 155, 96, 0.34), transparent 72%),
-    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 45%, rgba(3, 24, 14, 0.65) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 78% 54% at 50% 22%, rgba(25, 118, 86, 0.36), transparent 72%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 42%, rgba(4, 22, 16, 0.68) 100%),
+    radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.08), transparent 46%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
 }
 
 .dark .felt-surface {
-  background-color: #07331e;
+  background-color: #06241b;
   background-image:
-    radial-gradient(ellipse 75% 55% at 50% 24%, rgba(20, 118, 72, 0.32), transparent 72%),
-    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 40%, rgba(2, 14, 8, 0.8) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 78% 54% at 50% 22%, rgba(18, 92, 68, 0.38), transparent 72%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 38%, rgba(2, 12, 9, 0.82) 100%),
+    radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.09), transparent 44%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.075'/%3E%3C/svg%3E");
 }
 
 .table-25d-stage {
   perspective: 1350px;
 }
 
+/* Walnut Mahogany Rail (#331B12) with Champagne Gold Bevel (#D4AF37) */
 .table-25d-rim {
-  background: linear-gradient(155deg, #4f2c1d 0%, #311910 48%, #1e0e08 100%);
+  background: linear-gradient(155deg, #523020 0%, #331b12 46%, #1d0e09 100%);
   box-shadow:
-    0 12px 0 #180b06,
-    0 24px 44px -10px rgba(2, 6, 23, 0.45),
-    inset 0 2px 3px rgba(251, 211, 141, 0.22),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.65);
+    0 12px 0 #160a06,
+    0 24px 48px -12px rgba(10, 20, 16, 0.5),
+    inset 0 1.5px 0 rgba(212, 175, 55, 0.38),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.68);
   transform-style: preserve-3d;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (min-width: 768px) {
   .table-25d-rim {
-    transform: rotateX(5.5deg);
+    transform: rotateX(4.5deg);
   }
 }
 
 .table-25d-felt-well {
   box-shadow:
-    inset 0 8px 22px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(212, 175, 55, 0.32),
-    0 1px 0 rgba(255, 226, 168, 0.14);
+    inset 0 8px 24px rgba(0, 0, 0, 0.56),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.42),
+    inset 0 0 0 4px rgba(212, 175, 55, 0.08),
+    0 1px 0 rgba(234, 208, 122, 0.16);
 }
 
 .card-3d-scene {

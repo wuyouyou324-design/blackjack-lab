@@ -11,11 +11,11 @@ function cellToneClass(code: string): string {
       return 'bg-slate-900 text-white border-slate-900 dark:bg-slate-200 dark:text-slate-950 dark:border-slate-300';
     case 'D':
     case 'Ds':
-      return 'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700/70';
+      return 'bg-amber-100 text-amber-950 border-[#D4AF37] dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700/70';
     case 'P':
       return 'bg-emerald-100 text-emerald-950 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-700/70';
     default:
-      return 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700';
+      return 'bg-[#E8E1D3] text-slate-800 border-[#DDD5C4] dark:bg-[#142720] dark:text-slate-200 dark:border-[#264236]';
   }
 }
 
@@ -31,7 +31,7 @@ function MatrixTable({
   handColLabel: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+    <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
       <h3 className="mb-3 font-display text-base font-semibold text-slate-900 sm:mb-4 dark:text-slate-50">
         {title}
       </h3>
@@ -39,13 +39,13 @@ function MatrixTable({
         <table className="w-full border-collapse font-mono text-xs">
           <thead>
             <tr>
-              <th className="sticky left-0 z-10 border border-slate-200 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-700 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.35)]">
+              <th className="sticky left-0 z-10 border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-2 text-left font-semibold text-slate-700 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)] dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.35)]">
                 {handColLabel}
               </th>
               {upcards.map((up) => (
                 <th
                   key={up}
-                  className="border border-slate-200 bg-slate-50 px-2.5 py-2 text-center font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  className="border border-[#DDD5C4] bg-[#F3EFE6] px-2.5 py-2 text-center font-semibold text-slate-700 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200"
                 >
                   {up}
                 </th>
@@ -55,7 +55,7 @@ function MatrixTable({
           <tbody>
             {Object.entries(grid).map(([handLabel, actions]) => (
               <tr key={handLabel}>
-                <td className="sticky left-0 z-10 border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.35)] whitespace-nowrap">
+                <td className="sticky left-0 z-10 border border-[#DDD5C4] bg-[#FBF9F4] px-3 py-1.5 font-semibold text-slate-800 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)] dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-100 dark:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.35)] whitespace-nowrap">
                   {handLabel}
                 </td>
                 {upcards.map((up) => {
@@ -106,7 +106,7 @@ export function StrategyMatrixView() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-col gap-4 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
         <div className="min-w-0">
           <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
             {t.strategy.title}
@@ -117,13 +117,13 @@ export function StrategyMatrixView() {
         </div>
 
         <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-          <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:w-auto dark:bg-slate-800/90">
+          <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 sm:flex sm:w-auto dark:bg-slate-800/90">
             <button
               type="button"
               onClick={() => setStandOnSoft17(true)}
               className={`min-h-[40px] rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 whitespace-nowrap ${
                 standOnSoft17
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                  ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -134,7 +134,7 @@ export function StrategyMatrixView() {
               onClick={() => setStandOnSoft17(false)}
               className={`min-h-[40px] rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 whitespace-nowrap ${
                 !standOnSoft17
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                  ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -142,13 +142,13 @@ export function StrategyMatrixView() {
             </button>
           </div>
 
-          <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:w-auto dark:bg-slate-800/90">
+          <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 sm:flex sm:w-auto dark:bg-slate-800/90">
             <button
               type="button"
               onClick={() => setAllowDas(true)}
               className={`min-h-[40px] rounded-md px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 whitespace-nowrap ${
                 allowDas
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                  ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -159,7 +159,7 @@ export function StrategyMatrixView() {
               onClick={() => setAllowDas(false)}
               className={`min-h-[40px] rounded-md px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 whitespace-nowrap ${
                 !allowDas
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                  ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -179,11 +179,11 @@ export function StrategyMatrixView() {
           {t.strategy.legend.S}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3.5 w-3.5 rounded border border-amber-300 bg-amber-100 dark:border-amber-700 dark:bg-amber-950" />
+          <span className="inline-block h-3.5 w-3.5 rounded border border-[#D4AF37] bg-amber-100 dark:border-amber-700 dark:bg-amber-950" />
           {t.strategy.legend.D}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3.5 w-3.5 rounded border border-amber-300 bg-amber-100 dark:border-amber-700 dark:bg-amber-950" />
+          <span className="inline-block h-3.5 w-3.5 rounded border border-[#D4AF37] bg-amber-100 dark:border-amber-700 dark:bg-amber-950" />
           {t.strategy.legend.Ds}
         </span>
         <span className="inline-flex items-center gap-1.5">

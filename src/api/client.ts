@@ -40,6 +40,16 @@ export function buildWsUrl(path: string): string {
   return `${protocol}//${window.location.host}${normalizedPath}`;
 }
 
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 async function requestJson<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(buildApiUrl(path), {
     ...options,
@@ -59,7 +69,7 @@ async function requestJson<T>(path: string, options: RequestInit = {}): Promise<
     } catch {
       // Fall back to status text
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
 
   return (await res.json()) as T;

@@ -116,7 +116,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
       <aside className="min-w-0 lg:col-span-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
           <div className="flex items-center gap-2">
             <Bot className="h-5 w-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
             <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
@@ -161,7 +161,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                     className={`rounded-lg border px-2 py-2 text-xs font-semibold transition-colors ${
                       numDecks === d
                         ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-300'
-                        : 'border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                        : 'border-[#DDD5C4] text-slate-700 hover:bg-slate-50 dark:border-[#264236] dark:text-slate-300 dark:hover:bg-slate-800'
                     }`}
                   >
                     {d}D
@@ -182,7 +182,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                     className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                       standOnSoft17
                         ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-300'
-                        : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'
+                        : 'border-[#DDD5C4] text-slate-700 dark:border-[#264236] dark:text-slate-300'
                     }`}
                   >
                     S17
@@ -193,7 +193,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                     className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                       !standOnSoft17
                         ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-300'
-                        : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'
+                        : 'border-[#DDD5C4] text-slate-700 dark:border-[#264236] dark:text-slate-300'
                     }`}
                   >
                     H17
@@ -212,7 +212,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                     className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                       payoutRatio === 1.5
                         ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-300'
-                        : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'
+                        : 'border-[#DDD5C4] text-slate-700 dark:border-[#264236] dark:text-slate-300'
                     }`}
                   >
                     3:2
@@ -223,7 +223,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                     className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                       payoutRatio === 1.2
                         ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-300'
-                        : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'
+                        : 'border-[#DDD5C4] text-slate-700 dark:border-[#264236] dark:text-slate-300'
                     }`}
                   >
                     6:5
@@ -243,7 +243,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                   className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                     allowDas
                       ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-300'
-                      : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'
+                      : 'border-[#DDD5C4] text-slate-700 dark:border-[#264236] dark:text-slate-300'
                   }`}
                 >
                   {t.aiBenchmark.dasOn}
@@ -254,7 +254,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                   className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                     !allowDas
                       ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-300'
-                      : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'
+                      : 'border-[#DDD5C4] text-slate-700 dark:border-[#264236] dark:text-slate-300'
                   }`}
                 >
                   {t.aiBenchmark.dasOff}
@@ -275,7 +275,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                 value={seedInput}
                 onChange={(e) => setSeedInput(e.target.value)}
                 placeholder={t.monteCarlo.seedPlaceholder}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-lg border border-[#DDD5C4] px-3 py-2 font-mono text-xs text-slate-800 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100"
               />
             </div>
 
@@ -293,7 +293,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
               type="button"
               onClick={() => void executeBenchmark()}
               disabled={loading}
-              className="min-h-[44px] w-full rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition-transform active:scale-[0.98] hover:bg-emerald-900 disabled:opacity-50 dark:bg-emerald-700 dark:hover:bg-emerald-600"
+              className="min-h-[44px] w-full rounded-lg bg-[#0B3D2E] px-4 py-2.5 text-sm font-semibold text-white transition-transform active:scale-[0.98] hover:bg-[#082E22] disabled:opacity-50 dark:bg-[#135A44] dark:hover:bg-[#186E53]"
             >
               {loading ? t.aiBenchmark.runningBtn : t.aiBenchmark.runBtn}
             </button>
@@ -304,7 +304,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
       <section className="flex min-w-0 flex-col gap-6 lg:col-span-8">
         {result && (
           <>
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col gap-3 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 dark:border-[#1E352B] dark:bg-[#0B1612]">
               <div className="flex items-start gap-2.5 text-xs font-medium text-emerald-900 dark:text-emerald-300">
                 <Scale className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
@@ -317,8 +317,8 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-              <div className="border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+            <div className="overflow-hidden rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] dark:border-[#1E352B] dark:bg-[#0B1612]">
+              <div className="border-b border-[#DDD5C4] px-6 py-4 dark:border-[#1E352B]">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.aiBenchmark.tableTitle}
                 </h3>
@@ -326,7 +326,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+                  <thead className="bg-[#F3EFE6] text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-3 font-semibold">{t.aiBenchmark.cols.ai}</th>
                       <th className="px-3 py-3 text-right font-semibold">{t.aiBenchmark.cols.rounds}</th>
@@ -397,7 +397,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
             </div>
 
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.aiBenchmark.chartEvTitle}
                 </h3>
@@ -429,7 +429,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
                 </div>
               </div>
 
-              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.aiBenchmark.chartRateTitle}
                 </h3>
@@ -473,7 +473,7 @@ export function AIComparisonView({ runSignal }: AIComparisonViewProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
+            <div className="rounded-xl border border-[#DDD5C4] bg-[#F3EFE6] px-5 py-4 text-xs text-slate-600 dark:border-[#1E352B] dark:bg-slate-900/70 dark:text-slate-300">
               <div className="font-semibold text-slate-800 dark:text-slate-100">
                 {t.aiBenchmark.approxDisclosureTitle}
               </div>

@@ -113,7 +113,7 @@ function loadTrainerStats(): TrainerStats {
 function outcomeToneClass(outcome: HandOutcome | string): string {
   switch (outcome) {
     case 'natural_blackjack':
-      return 'text-amber-300';
+      return 'text-[#EAD07A]';
     case 'win':
       return 'text-emerald-300';
     case 'push':
@@ -892,7 +892,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
       <section className="min-w-0 lg:col-span-8 flex flex-col gap-4">
         {/* Top Metadata Telemetry Strip (Zero-Pill Unboxed Typography) */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 pb-3 text-xs text-slate-600 sm:gap-4 sm:text-sm dark:border-slate-800 dark:text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#DDD5C4] pb-3 text-xs text-slate-600 sm:gap-4 sm:text-sm dark:border-[#1E352B] dark:text-slate-300">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 tabular-nums">
             <span className="font-medium text-slate-900 dark:text-slate-100">
               {numDecks === 1 ? t.game.deckSingle : t.game.deckMulti(numDecks)}
@@ -922,7 +922,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                   className={
                     sessionProfit >= 0
                       ? 'font-semibold text-emerald-700 dark:text-emerald-400'
-                      : 'font-semibold text-red-600 dark:text-rose-400'
+                      : 'font-semibold text-[#C81E2B] dark:text-rose-400'
                   }
                 >
                   {t.game.sessionNet}
@@ -978,7 +978,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                   {t.game.tableStatus.shoeLabel}: {shoeRemaining}
                 </span>
                 {gameState?.needs_reshuffle && (
-                  <span className="font-mono text-[10px] text-amber-300">
+                  <span className="font-mono text-[10px] text-[#EAD07A]">
                     {t.game.tableStatus.reshufflePending}
                   </span>
                 )}
@@ -1034,7 +1034,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5 font-mono text-[11px] text-emerald-100/90 tabular-nums">
                   <span>{t.game.tableStatus.roundTag(roundNumber)}</span>
                   <span aria-hidden="true">·</span>
-                  <span className={isActiveSeatAI ? 'font-semibold text-amber-300' : ''}>
+                  <span className={isActiveSeatAI ? 'font-semibold text-[#EAD07A]' : ''}>
                     {statusText}
                   </span>
                 </div>
@@ -1059,7 +1059,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                   return (
                     <div key={player.player_id} className="flex flex-col items-center gap-2.5">
                       <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-emerald-100/95">
-                        {isAiSeat && <Bot className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />}
+                        {isAiSeat && <Bot className="h-3.5 w-3.5 text-[#EAD07A]" aria-hidden="true" />}
                         <span className="font-semibold tracking-tight">{seatLabel}</span>
                         {meta && (
                           <>
@@ -1081,7 +1081,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                           gameState.phase === 'player_turn' && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="font-semibold text-amber-300">{t.game.activeTurn}</span>
+                              <span className="font-semibold text-[#EAD07A]">{t.game.activeTurn}</span>
                             </>
                           )}
                       </div>
@@ -1128,7 +1128,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                                 {hand.is_doubled && (
                                   <>
                                     <span aria-hidden="true">·</span>
-                                    <span className="text-amber-300">{t.game.doubled}</span>
+                                    <span className="text-[#EAD07A]">{t.game.doubled}</span>
                                   </>
                                 )}
                               </div>
@@ -1159,7 +1159,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
         </div>
 
         {/* Hi-Lo Live Card Counting HUD */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] px-4 py-3 text-xs dark:border-[#1E352B] dark:bg-[#0B1612]">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100">
               <TrendingUp className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
@@ -1211,7 +1211,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               <button
                 type="button"
                 onClick={() => setPeekCount((p) => !p)}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 font-sans text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[#DDD5C4] px-2.5 py-1 font-sans text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#264236] dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap"
               >
                 {peekCount ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 {peekCount ? t.game.counting.hideAgain : t.game.counting.revealTemp}
@@ -1227,7 +1227,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               className={`min-h-[36px] rounded-md px-2.5 py-1 font-sans text-xs font-medium transition-colors whitespace-nowrap ${
                 hideCountForQuiz
                   ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                  : 'bg-[#E8E1D3] text-slate-700 hover:bg-slate-200 dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
               }`}
             >
               {hideCountForQuiz ? t.game.counting.quizHideCount : t.game.counting.showCount}
@@ -1237,7 +1237,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
 
         {/* Assist Hint OR Trainer Quiz Instant Feedback */}
         {guidanceMode === 'assist' && strategyHint && isHumanTurn && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] px-4 py-3 text-sm dark:border-[#1E352B] dark:bg-[#0B1612]">
             <div className="flex items-center gap-2.5 text-slate-800 dark:text-slate-200">
               <Lightbulb className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               <span>
@@ -1317,7 +1317,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                       lastFeedback.dealer_upcard as Rank,
                     )
                   }
-                  className="rounded-md border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                  className="rounded-md border border-rose-300 bg-[#FBF9F4] px-3 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-50 dark:border-rose-800 dark:bg-[#0B1612] dark:text-rose-300 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                 >
                   {t.game.trainer.inspectSpot}
                 </button>
@@ -1328,7 +1328,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
         {playMode !== 'ai_vs_ai' && currentBankroll <= 0 && gameState?.phase !== 'player_turn' && (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-100"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37] bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-100"
           >
             <span className="inline-flex items-center gap-2 font-medium">
               <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1355,7 +1355,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
 
         {/* Action Bar: Human Actions OR AI vs AI Arena Controls */}
         {playMode === 'ai_vs_ai' ? (
-          <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-col gap-4 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 dark:border-[#1E352B] dark:bg-[#0B1612]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                 <Bot className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
@@ -1367,7 +1367,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                   type="button"
                   disabled={!isActiveSeatAI || interactionLocked || autoArenaRunning}
                   onClick={() => void handleStepAI()}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-transform active:scale-[0.98] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-[#FBF9F4] px-3.5 py-2 text-xs font-semibold text-slate-800 transition-transform active:scale-[0.98] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:bg-slate-700 whitespace-nowrap"
                 >
                   <StepForward className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.game.aiMode.stepBtn}</span>
@@ -1381,7 +1381,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                       autoArenaCancelledRef.current = false;
                       setAutoArenaRunning(true);
                     }}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-emerald-900 disabled:opacity-45 dark:bg-emerald-700 dark:hover:bg-emerald-600 whitespace-nowrap"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#0B3D2E] px-4 py-2 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-[#082E22] disabled:opacity-45 dark:bg-[#135A44] dark:hover:bg-[#186E53] whitespace-nowrap"
                   >
                     <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.game.aiMode.autoPlayBtn}</span>
@@ -1423,7 +1423,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
             </div>
 
             {arenaSeatStats.length > 0 && (
-              <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="border-t border-slate-100 pt-3 dark:border-[#1E352B]">
                 <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {t.game.aiMode.arenaSummaryTitle(arenaTotalSimRounds)}
                 </p>
@@ -1431,7 +1431,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                   {arenaSeatStats.map((st) => (
                     <div
                       key={st.player_id}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-800/60"
+                      className="rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-2.5 text-xs dark:border-[#1E352B] dark:bg-slate-800/60"
                     >
                       <p className="font-semibold text-slate-900 dark:text-slate-100">{st.ai_name}</p>
                       <div className="mt-1.5 flex items-baseline justify-between font-mono tabular-nums">
@@ -1458,13 +1458,13 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-col gap-3 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 dark:border-[#1E352B] dark:bg-[#0B1612]">
             <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 disabled={!isHumanTurn || interactionLocked}
                 onClick={() => void handleAction('hit')}
-                className="min-h-[48px] rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition-transform active:scale-[0.98] hover:bg-emerald-900 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:bg-emerald-700 dark:hover:bg-emerald-600 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 sm:min-h-[44px] sm:px-5 whitespace-nowrap shrink-0"
+                className="min-h-[48px] rounded-lg bg-[#0B3D2E] px-4 py-2 text-sm font-semibold text-white transition-transform active:scale-[0.98] hover:bg-[#082E22] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:bg-[#135A44] dark:hover:bg-[#186E53] dark:disabled:bg-slate-800 dark:disabled:text-slate-600 sm:min-h-[44px] sm:px-5 whitespace-nowrap shrink-0"
               >
                 {t.game.actions.hit}
               </button>
@@ -1480,7 +1480,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 type="button"
                 disabled={!canDouble || interactionLocked}
                 onClick={() => void handleAction('double_down')}
-                className="min-h-[48px] rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-transform active:scale-[0.98] hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:disabled:border-slate-800 dark:disabled:bg-slate-900 dark:disabled:text-slate-600 sm:min-h-[44px] whitespace-nowrap shrink-0"
+                className="min-h-[48px] rounded-lg border border-slate-300 bg-[#FBF9F4] px-4 py-2 text-sm font-semibold text-slate-800 transition-transform active:scale-[0.98] hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:bg-slate-700 dark:disabled:border-slate-800 dark:disabled:bg-slate-900 dark:disabled:text-slate-600 sm:min-h-[44px] whitespace-nowrap shrink-0"
               >
                 {t.game.actions.doubleDown}
               </button>
@@ -1488,14 +1488,14 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 type="button"
                 disabled={!canSplit || interactionLocked}
                 onClick={() => void handleAction('split')}
-                className="min-h-[48px] rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-transform active:scale-[0.98] hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:disabled:border-slate-800 dark:disabled:bg-slate-900 dark:disabled:text-slate-600 sm:min-h-[44px] whitespace-nowrap shrink-0"
+                className="min-h-[48px] rounded-lg border border-slate-300 bg-[#FBF9F4] px-4 py-2 text-sm font-semibold text-slate-800 transition-transform active:scale-[0.98] hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:bg-slate-700 dark:disabled:border-slate-800 dark:disabled:bg-slate-900 dark:disabled:text-slate-600 sm:min-h-[44px] whitespace-nowrap shrink-0"
               >
                 {t.game.actions.split}
               </button>
             </div>
 
             <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-              <div className="no-scrollbar grid grid-cols-5 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:items-center dark:bg-slate-800/90">
+              <div className="no-scrollbar grid grid-cols-5 gap-1 rounded-lg bg-[#E8E1D3] p-1 sm:flex sm:items-center dark:bg-slate-800/90">
                 {BET_PRESETS.map((amt) => (
                   <button
                     key={amt}
@@ -1504,7 +1504,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                     onClick={() => setBetAmount(amt)}
                     className={`min-h-[38px] rounded-md px-2 py-1.5 font-mono text-xs font-medium tabular-nums transition-colors sm:px-2.5 whitespace-nowrap shrink-0 ${
                       betAmount === amt
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                     } disabled:opacity-40`}
                   >
@@ -1527,8 +1527,8 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
 
         {/* AI Decision & Rationale Audit Log (shown in Player vs AI & AI vs AI) */}
         {(hasAiSeats || aiDecisionLog.length > 0) && (
-          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 dark:border-[#1E352B] dark:bg-[#0B1612]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#1E352B]">
               <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                 {t.game.aiMode.logTitle}
               </h3>
@@ -1550,7 +1550,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
             ) : (
               <div className="mt-3 max-h-72 overflow-x-auto overflow-y-auto">
                 <table className="w-full min-w-[680px] text-left text-xs">
-                  <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <thead className="border-b border-[#DDD5C4] text-slate-500 dark:border-[#1E352B] dark:text-slate-400">
                     <tr>
                       <th className="py-2 pr-3 font-medium">{t.game.aiMode.logCols.round}</th>
                       <th className="py-2 pr-3 font-medium">{t.game.aiMode.logCols.ai}</th>
@@ -1620,12 +1620,12 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
 
       <aside className="min-w-0 lg:col-span-4 flex flex-col gap-6">
         {/* Table Play Mode & AI Opponents Configuration */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="border-b border-slate-100 pb-3 font-display text-lg font-semibold text-slate-900 dark:border-slate-800 dark:text-slate-50">
+        <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+          <h2 className="border-b border-slate-100 pb-3 font-display text-lg font-semibold text-slate-900 dark:border-[#1E352B] dark:text-slate-50">
             {t.game.aiMode.modeTitle}
           </h2>
 
-          <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+          <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
             {(
               [
                 ['solo', t.game.aiMode.soloBtn],
@@ -1641,7 +1641,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 onClick={() => setPlayMode(mode)}
                 className={`min-h-[40px] rounded-md px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   playMode === mode
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                    ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -1659,7 +1659,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 <select
                   value={pvaAi1}
                   onChange={(e) => setPvaAi1(e.target.value as AIType)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-3 py-2 text-xs text-slate-900 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100"
                 >
                   <option value="basic_strategy">{t.game.aiMode.aiTypes.basic_strategy}</option>
                   <option value="ev_maximizer">{t.game.aiMode.aiTypes.ev_maximizer}</option>
@@ -1673,7 +1673,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 <select
                   value={pvaAi2}
                   onChange={(e) => setPvaAi2(e.target.value as AIType | 'none')}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-3 py-2 text-xs text-slate-900 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100"
                 >
                   <option value="none">{t.game.aiMode.noneSeat}</option>
                   <option value="basic_strategy">{t.game.aiMode.aiTypes.basic_strategy}</option>
@@ -1693,7 +1693,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 <select
                   value={arenaAi1}
                   onChange={(e) => setArenaAi1(e.target.value as AIType)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-3 py-2 text-xs text-slate-900 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100"
                 >
                   <option value="basic_strategy">{t.game.aiMode.aiTypes.basic_strategy}</option>
                   <option value="ev_maximizer">{t.game.aiMode.aiTypes.ev_maximizer}</option>
@@ -1707,7 +1707,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 <select
                   value={arenaAi2}
                   onChange={(e) => setArenaAi2(e.target.value as AIType)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-3 py-2 text-xs text-slate-900 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100"
                 >
                   <option value="basic_strategy">{t.game.aiMode.aiTypes.basic_strategy}</option>
                   <option value="ev_maximizer">{t.game.aiMode.aiTypes.ev_maximizer}</option>
@@ -1721,7 +1721,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 <select
                   value={arenaAi3}
                   onChange={(e) => setArenaAi3(e.target.value as AIType | 'none')}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-lg border border-slate-300 bg-[#FBF9F4] px-3 py-2 text-xs text-slate-900 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100"
                 >
                   <option value="none">{t.game.aiMode.noneSeat}</option>
                   <option value="basic_strategy">{t.game.aiMode.aiTypes.basic_strategy}</option>
@@ -1735,8 +1735,8 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
 
         {/* Bankroll & Risk Management Card (hidden in pure AI vs AI mode to reduce clutter) */}
         {playMode !== 'ai_vs_ai' && (
-          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#1E352B]">
               <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
                 {t.game.bankroll.title}
               </h2>
@@ -1775,7 +1775,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">
                 {t.game.bankroll.initialLabel}
               </label>
-              <div className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+              <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                 {BANKROLL_PRESETS.map((amt) => (
                   <button
                     key={amt}
@@ -1783,7 +1783,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                     onClick={() => handleResetBankroll(amt)}
                     className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-medium transition-colors whitespace-nowrap ${
                       startingBankroll === amt
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -1797,8 +1797,8 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
 
         {/* Basic Strategy Trainer Stats & Mistake Log */}
         {playMode !== 'ai_vs_ai' && (
-          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#1E352B]">
               <div className="flex items-center gap-2">
                 <GraduationCap className="h-4 w-4 text-emerald-800 dark:text-emerald-400" aria-hidden="true" />
                 <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
@@ -1817,7 +1817,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 border-b border-slate-100 pb-4 text-xs dark:border-slate-800">
+            <div className="mt-4 grid grid-cols-2 gap-3 border-b border-slate-100 pb-4 text-xs dark:border-[#1E352B]">
               <div>
                 <p className="text-slate-500 dark:text-slate-400">{t.game.trainer.accuracy}</p>
                 <p className="mt-0.5 font-mono text-lg font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
@@ -1849,7 +1849,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                     {trainerStats.mistakes.map((m) => (
                       <li
                         key={m.id}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2 dark:bg-slate-800/70"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-[#F3EFE6] px-2.5 py-2 dark:bg-slate-800/70"
                       >
                         <span className="text-slate-700 dark:text-slate-200">
                           {t.game.trainer.mistakeLine(
@@ -1889,8 +1889,8 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
         )}
 
         {/* Table Configuration Card */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#1E352B]">
             <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
               {t.game.configTitle}
             </h2>
@@ -1911,7 +1911,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">
                   {t.game.trainer.modeLabel}
                 </label>
-                <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+                <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                   {(
                     [
                       ['assist', t.game.trainer.assistMode],
@@ -1925,7 +1925,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                       onClick={() => setGuidanceMode(mode)}
                       className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         guidanceMode === mode
-                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                          ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
@@ -1940,7 +1940,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">
                 {t.game.deckLabel}
               </label>
-              <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+              <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                 {[1, 2, 6].map((decks) => (
                   <button
                     key={decks}
@@ -1949,7 +1949,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                     onClick={() => setNumDecks(decks)}
                     className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                       numDecks === decks
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
@@ -1963,14 +1963,14 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">
                 {t.game.soft17Label}
               </label>
-              <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+              <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                 <button
                   type="button"
                   disabled={isShuffling}
                   onClick={() => setStandOnSoft17(true)}
                   className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     standOnSoft17
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                      ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
@@ -1982,7 +1982,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                   onClick={() => setStandOnSoft17(false)}
                   className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     !standOnSoft17
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                      ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
@@ -1995,14 +1995,14 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">
                 {t.game.visibilityLabel}
               </label>
-              <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/90">
+              <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
                 <button
                   type="button"
                   disabled={isShuffling}
                   onClick={() => setDealMode('face_up')}
                   className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     dealMode === 'face_up'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                      ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
@@ -2014,7 +2014,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                   onClick={() => setDealMode('face_down')}
                   className={`min-h-[38px] rounded-md py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     dealMode === 'face_down'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                      ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
@@ -2023,7 +2023,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+            <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-[#1E352B]">
               <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 {t.game.tableSoundLabel}
               </span>
@@ -2031,7 +2031,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 type="button"
                 onClick={() => setMuted((m) => !m)}
                 aria-label={muted ? t.game.unmuteAria : t.game.muteAria}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-[#E8E1D3] px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
               >
                 {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                 <span>{muted ? t.game.muted : t.game.soundOn}</span>
@@ -2041,8 +2041,8 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
         </div>
 
         {/* API Viewer Perspective */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-[#1E352B]">
             <Eye className="h-4 w-4 text-emerald-800 dark:text-emerald-400" aria-hidden="true" />
             <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
               {t.game.perspectiveTitle}
@@ -2063,8 +2063,8 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
                 onClick={() => void handlePerspectiveChange(pid)}
                 className={`min-h-[38px] rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   viewerPerspective === pid
-                    ? 'bg-emerald-800 text-white dark:bg-emerald-700'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    ? 'bg-[#0B3D2E] text-white dark:bg-[#135A44]'
+                    : 'bg-[#E8E1D3] text-slate-700 hover:bg-slate-200 dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
                 {pid}
@@ -2077,7 +2077,7 @@ export function GameTableView({ newTableSignal, onInspectSpot }: GameTableViewPr
               className={`min-h-[38px] rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewerPerspective === 'observer'
                   ? 'bg-slate-900 text-white dark:bg-slate-200 dark:text-slate-950'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                  : 'bg-[#E8E1D3] text-slate-700 hover:bg-slate-200 dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
               }`}
             >
               {t.game.observerBtn}

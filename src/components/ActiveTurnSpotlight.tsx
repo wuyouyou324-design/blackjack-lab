@@ -113,7 +113,7 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
   const heroAvatarDef = resolveAvatar(heroAvatarId, heroName, heroRole);
 
   return (
-    <div className="mb-5 overflow-hidden rounded-2xl border border-emerald-300/25 bg-black/30 shadow-inner">
+    <div className="mb-5 overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-black/28 shadow-inner">
       {/* Main Spotlight Banner (Pokémon UNITE-inspired diagonal accent sweep) */}
       <div className="relative overflow-hidden px-4 py-3.5 sm:px-5 sm:py-4">
         <div
@@ -160,7 +160,7 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
               />
 
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.16em] text-amber-300/95 uppercase">
+                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.16em] text-[#EAD07A] uppercase">
                   {heroRole === 'dealer' ? (
                     <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
                   ) : (
@@ -174,7 +174,7 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
                     {heroName}
                   </h3>
                   {isHeroMe && (
-                    <span className="text-xs font-bold text-amber-300">
+                    <span className="text-xs font-bold text-[#EAD07A]">
                       ({t.multiplayer.youTag})
                     </span>
                   )}
@@ -187,7 +187,7 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
                         ? isDealerTurn
                           ? 'text-amber-200'
                           : isHeroMe
-                            ? 'text-amber-300'
+                            ? 'text-[#EAD07A]'
                             : 'text-emerald-200'
                         : 'text-emerald-200/80'
                     }
@@ -243,7 +243,7 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
       <div
         role="list"
         aria-label={t.multiplayer.avatar.rosterAria}
-        className="flex items-center gap-2.5 overflow-x-auto border-t border-emerald-300/15 bg-black/25 px-3 py-2.5 sm:justify-center sm:gap-4 sm:px-4"
+        className="flex items-center gap-2.5 overflow-x-auto border-t border-[#D4AF37]/20 bg-black/25 px-3 py-2.5 sm:justify-center sm:gap-4 sm:px-4"
       >
         {/* Dealer Roster Slot */}
         <div
@@ -251,10 +251,10 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
           aria-current={isDealerTurn ? 'true' : undefined}
           className={`flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 transition-all duration-200 ${
             isDealerTurn
-              ? 'border-amber-300/85 bg-amber-400/15 shadow-sm'
+              ? 'border-[#D4AF37]/85 bg-[#D4AF37]/16 shadow-sm'
               : hasActiveFocus
                 ? 'border-white/10 bg-black/15 opacity-55'
-                : 'border-emerald-300/20 bg-black/20'
+                : 'border-[#D4AF37]/25 bg-black/20'
           }`}
         >
           <PlayerAvatar
@@ -315,10 +315,10 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
               aria-current={isSeatActive ? 'true' : undefined}
               className={`flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 transition-all duration-200 ${
                 isSeatActive
-                  ? 'border-amber-300/85 bg-amber-400/15 shadow-sm'
+                  ? 'border-[#D4AF37]/85 bg-[#D4AF37]/16 shadow-sm'
                   : isDim
                     ? 'border-white/10 bg-black/15 opacity-55'
-                    : 'border-emerald-300/20 bg-black/20'
+                    : 'border-[#D4AF37]/25 bg-black/20'
               }`}
             >
               <PlayerAvatar
@@ -340,7 +340,7 @@ export function ActiveTurnSpotlight({ room, myPlayerId }: ActiveTurnSpotlightPro
                 <p
                   className={`truncate text-[10px] font-medium tabular-nums ${
                     isSeatActive
-                      ? 'text-amber-300'
+                      ? 'text-[#EAD07A]'
                       : !seat.connected
                         ? 'text-rose-300'
                         : 'text-emerald-200/80'
