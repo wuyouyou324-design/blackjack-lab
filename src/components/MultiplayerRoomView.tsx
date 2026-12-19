@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Check,
   Coins,
@@ -35,6 +35,7 @@ import {
 import { usePreferences } from '../contexts/PreferencesContext';
 import { formatOutcomeLabel } from '../i18n/translations';
 import type {
+  CardView,
   DealMode,
   HandOutcome,
   PlayerAction,
@@ -47,7 +48,21 @@ import { playTone } from '../utils/sound';
 import { ActiveTurnSpotlight } from './ActiveTurnSpotlight';
 import { DeckStack } from './DeckStack';
 import { PlayerAvatar } from './PlayerAvatar';
-import { PlayingCard } from './PlayingCard';
+import { PlayingCard, PlayingCardBack, PlayingCardFace } from './PlayingCard';
+
+interface FlyingDrawnCard {
+  id: string;
+  slotKey: string;
+  card: CardView;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  width: number;
+  height: number;
+  endRotate: number;
+  delay: number;
+}
 
 type WsConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
@@ -249,8 +264,15 @@ export function MultiplayerRoomView() {
   const [muted, setMuted] = useState<boolean>(false);
   const [actionPending, setActionPending] = useState<boolean>(false);
   const [drawPulseNonce, setDrawPulseNonce] = useState<number>(0);
+  const [flyingCards, setFlyingCards] = useState<FlyingDrawnCard[]>([]);
+  const [suppressShoePulse, setSuppressShoePulse] = useState<boolean>(false);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const tableRef = useRef<HTMLElement | null>(null);
+  const shoeAnchorRef = useRef<HTMLDivElement | null>(null);
+  const flightTimersRef = useRef<number[]>([]);
+  const prevMyHandsRef = useRef<{ roundNumber: number; handCounts: number[] } | null>(null);
+  const myDrawSeqRef = useRef<number>(0);
   const intentionalCloseRef = useRef<boolean>(false);
   const reconnectTimerRef = useRef<number | null>(null);
   const heartbeatTimerRef = useRef<number | null>(null);
@@ -290,6 +312,129 @@ export function MultiplayerRoomView() {
       setDrawPulseNonce((n) => n + 1);
     }
   }, [room]);
+
+  // Cleanup any in-flight card animation timers on unmount
+  useEffect(() => {
+    return () => {
+      flightTimersRef.current.forEach((id) => window.clearTimeout(id));
+      flightTimersRef.current = [];
+    };
+  }, []);
+
+  // Launch a 180-degree flipping card flight from the shoe mouth directly into my newly drawn hand slot
+  useLayoutEffect(() => {
+    const viewerId = sessionCreds?.playerId ?? null;
+    if (!room || !room.game_state || !viewerId) {
+      prevMyHandsRef.current = null;
+      return;
+    }
+
+    const myView = room.game_state.players.find((p) => p.player_id === viewerId) ?? null;
+    if (!myView || myView.hands.length === 0) {
+      prevMyHandsRef.current = { roundNumber: room.round_number, handCounts: [] };
+      return;
+    }
+
+    const nextCounts = myView.hands.map((h) => h.cards.length);
+    const prevSnap = prevMyHandsRef.current;
+    prevMyHandsRef.current = { roundNumber: room.round_number, handCounts: nextCounts };
+
+    // Do not animate cards that were already on the table when joining a room
+    if (!prevSnap || prefersReducedMotion) {
+      return;
+    }
+
+    const isSameRound = prevSnap.roundNumber === room.round_number;
+    const isNewRound = room.round_number > prevSnap.roundNumber;
+    if (!isSameRound && !isNewRound) {
+      return;
+    }
+
+    const newlyDrawn: Array<{
+      handIdx: number;
+      cardIdx: number;
+      totalCards: number;
+      card: CardView;
+    }> = [];
+
+    myView.hands.forEach((hand, handIdx) => {
+      const prevLen = isSameRound ? (prevSnap.handCounts[handIdx] ?? 0) : 0;
+      if (hand.cards.length > prevLen) {
+        const isNewSplitHand = isSameRound && handIdx >= prevSnap.handCounts.length;
+        // On a split, index 0 moved from the original hand rather than being drawn from the shoe
+        const startIdx = isNewSplitHand ? Math.max(1, prevLen) : prevLen;
+        for (let cIdx = startIdx; cIdx < hand.cards.length; cIdx += 1) {
+          newlyDrawn.push({
+            handIdx,
+            cardIdx: cIdx,
+            totalCards: hand.cards.length,
+            card: hand.cards[cIdx],
+          });
+        }
+      }
+    });
+
+    if (newlyDrawn.length === 0) {
+      return;
+    }
+
+    const tableEl = tableRef.current;
+    const shoeEl = shoeAnchorRef.current;
+    if (!tableEl || !shoeEl) {
+      return;
+    }
+
+    const tableRect = tableEl.getBoundingClientRect();
+    const shoeRect = shoeEl.getBoundingClientRect();
+    const startX = shoeRect.left + shoeRect.width / 2 - tableRect.left;
+    const startY = shoeRect.top + shoeRect.height / 2 - tableRect.top;
+
+    const batch: FlyingDrawnCard[] = [];
+    newlyDrawn.forEach((item, orderIdx) => {
+      const slotKey = `${viewerId}-${room.round_number}-${item.handIdx}-${item.cardIdx}`;
+      const targetEl = tableEl.querySelector(`[data-card-slot="${CSS.escape(slotKey)}"]`);
+      if (!(targetEl instanceof HTMLElement)) {
+        return;
+      }
+      const targetRect = targetEl.getBoundingClientRect();
+      const cardWidth = targetEl.offsetWidth || 80;
+      const cardHeight = targetEl.offsetHeight || 112;
+      const endX = targetRect.left + targetRect.width / 2 - tableRect.left;
+      const endY = targetRect.top + targetRect.height / 2 - tableRect.top;
+      const endRotate =
+        item.totalCards > 1 ? (item.cardIdx - (item.totalCards - 1) / 2) * 2.1 : 0;
+
+      myDrawSeqRef.current += 1;
+      batch.push({
+        id: `fly-${myDrawSeqRef.current}-${slotKey}`,
+        slotKey,
+        card: item.card,
+        startX,
+        startY,
+        endX,
+        endY,
+        width: cardWidth,
+        height: cardHeight,
+        endRotate,
+        delay: orderIdx * 0.12,
+      });
+    });
+
+    if (batch.length === 0) {
+      return;
+    }
+
+    setSuppressShoePulse(true);
+    setFlyingCards((prev) => [...prev, ...batch]);
+
+    const batchIds = new Set(batch.map((b) => b.id));
+    const maxFinishMs = Math.round((0.68 + (batch.length - 1) * 0.12) * 1000) + 120;
+    const cleanupTimer = window.setTimeout(() => {
+      setFlyingCards((prev) => prev.filter((c) => !batchIds.has(c.id)));
+      setSuppressShoePulse(false);
+    }, maxFinishMs);
+    flightTimersRef.current.push(cleanupTimer);
+  }, [prefersReducedMotion, room, sessionCreds?.playerId]);
 
   // Connect & maintain WebSocket lifecycle when sessionCreds is present
   useEffect(() => {
@@ -625,6 +770,11 @@ export function MultiplayerRoomView() {
     setRoom(null);
     setTableError(null);
     setShowAvatarPicker(false);
+    setFlyingCards([]);
+    setSuppressShoePulse(false);
+    flightTimersRef.current.forEach((id) => window.clearTimeout(id));
+    flightTimersRef.current = [];
+    prevMyHandsRef.current = null;
     setCreateBet((prev) => (prev > savedBankroll ? pickDefaultBet(savedBankroll) : prev));
     setJoinBet((prev) => (prev > savedBankroll ? pickDefaultBet(savedBankroll) : prev));
     prevPhaseRef.current = null;
@@ -1321,7 +1471,104 @@ export function MultiplayerRoomView() {
       </section>
 
       {/* Shared Blackjack Felt Table */}
-      <section className="relative overflow-hidden rounded-3xl border border-emerald-800/70 bg-[radial-gradient(ellipse_at_top,#0f5c3a_0%,#093d26_58%,#062618_100%)] p-5 text-white shadow-xl sm:p-7">
+      <section
+        ref={tableRef}
+        className="relative overflow-hidden rounded-3xl border border-emerald-800/70 bg-[radial-gradient(ellipse_at_top,#0f5c3a_0%,#093d26_58%,#062618_100%)] p-5 text-white shadow-xl sm:p-7"
+      >
+        {/* Flying 3D 180° Flip Card Animation Overlay (Shoe → Player Hand) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-40 overflow-visible"
+          style={{ perspective: '1200px' }}
+        >
+          <AnimatePresence>
+            {flyingCards.map((fly) => {
+              const arcPeakY = Math.max(
+                fly.height * 0.45,
+                Math.min(fly.startY, fly.endY) - 48,
+              );
+              const midX = fly.startX + (fly.endX - fly.startX) * 0.48;
+              const isFaceUpTarget = !fly.card.hidden;
+
+              return (
+                <motion.div
+                  key={fly.id}
+                  initial={{
+                    x: fly.startX - fly.width / 2,
+                    y: fly.startY - fly.height / 2,
+                    scale: 0.72,
+                    rotate: -18,
+                    opacity: 1,
+                  }}
+                  animate={{
+                    x: [
+                      fly.startX - fly.width / 2,
+                      midX - fly.width / 2,
+                      fly.endX - fly.width / 2,
+                    ],
+                    y: [
+                      fly.startY - fly.height / 2,
+                      arcPeakY - fly.height / 2,
+                      fly.endY - fly.height / 2,
+                    ],
+                    scale: [0.72, 1.16, 1],
+                    rotate: [-18, -4, fly.endRotate],
+                    opacity: [1, 1, 1],
+                  }}
+                  exit={{ opacity: 0, transition: { duration: 0.06 } }}
+                  transition={{
+                    duration: 0.66,
+                    delay: fly.delay,
+                    times: [0, 0.46, 1],
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    width: fly.width,
+                    height: fly.height,
+                    transformStyle: 'preserve-3d',
+                    willChange: 'transform',
+                  }}
+                  onAnimationComplete={() => {
+                    setFlyingCards((prev) => prev.filter((item) => item.id !== fly.id));
+                  }}
+                >
+                  {/* Inner 3D 180-degree card flipper (starts face-down, flips to face-up mid-air) */}
+                  <motion.div
+                    initial={{ rotateY: 180 }}
+                    animate={{ rotateY: isFaceUpTarget ? 0 : 180 }}
+                    transition={{
+                      duration: 0.48,
+                      delay: fly.delay + 0.1,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      position: 'relative',
+                      transformStyle: 'preserve-3d',
+                    }}
+                  >
+                    {/* Front Face (0deg) */}
+                    {isFaceUpTarget && (
+                      <div className="card-3d-face absolute inset-0 rounded-lg shadow-[0_18px_32px_rgba(0,0,0,0.48)]">
+                        <PlayingCardFace card={fly.card} />
+                      </div>
+                    )}
+
+                    {/* Back Face (180deg — faces viewer as it leaves the shoe) */}
+                    <div className="card-3d-face card-3d-back absolute inset-0 rounded-lg shadow-[0_16px_28px_rgba(0,0,0,0.5)]">
+                      <PlayingCardBack label={t.card.hidden} />
+                    </div>
+                  </motion.div>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+
         {/* Pokémon UNITE-inspired Active Player & Dealer Focus Spotlight */}
         <ActiveTurnSpotlight room={room} myPlayerId={myPlayerId} />
 
@@ -1329,7 +1576,7 @@ export function MultiplayerRoomView() {
         <div className="border-b border-emerald-400/20 pb-6">
           <div className="flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-start sm:justify-between">
             {/* Spacer to keep Dealer hand centered on wider viewports */}
-            <div className="hidden w-32 shrink-0 sm:block" aria-hidden="true" />
+            <div className="hidden w-40 shrink-0 sm:block" aria-hidden="true" />
 
             {/* Dealer Cards & AI Thinking State */}
             <div className="flex flex-1 flex-col items-center">
@@ -1427,13 +1674,15 @@ export function MultiplayerRoomView() {
             </div>
 
             {/* Dynamic Drawable Deck Stack */}
-            <div className="flex w-32 shrink-0 justify-center">
+            <div className="flex w-40 shrink-0 justify-center">
               <DeckStack
                 deckRemaining={room.deck_remaining}
                 totalDeckCards={room.total_deck_cards}
                 needsReshuffle={room.needs_reshuffle}
                 canDraw={isMyTurn && !actionPending}
                 drawPulseNonce={drawPulseNonce}
+                shoeAnchorRef={shoeAnchorRef}
+                suppressLocalPulse={suppressShoePulse || flyingCards.length > 0}
                 onDrawCard={() => handleAction('hit')}
               />
             </div>
@@ -1601,15 +1850,23 @@ export function MultiplayerRoomView() {
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-center py-1">
-                              {hand.cards.map((card, cIdx) => (
-                                <PlayingCard
-                                  key={`${seat.player_id}-${room.round_number}-${handIdx}-${cIdx}`}
-                                  card={card}
-                                  index={cIdx}
-                                  totalCards={hand.cards.length}
-                                  dealOrder={cIdx}
-                                />
-                              ))}
+                              {hand.cards.map((card, cIdx) => {
+                                const cardSlotKey = `${seat.player_id}-${room.round_number}-${handIdx}-${cIdx}`;
+                                const isInFlight =
+                                  isMe && flyingCards.some((fly) => fly.slotKey === cardSlotKey);
+                                return (
+                                  <PlayingCard
+                                    key={cardSlotKey}
+                                    slotKey={isMe ? cardSlotKey : undefined}
+                                    card={card}
+                                    index={cIdx}
+                                    totalCards={hand.cards.length}
+                                    dealOrder={cIdx}
+                                    animateDeal={!isMe}
+                                    hiddenForFlight={isInFlight}
+                                  />
+                                );
+                              })}
                             </div>
 
                             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
