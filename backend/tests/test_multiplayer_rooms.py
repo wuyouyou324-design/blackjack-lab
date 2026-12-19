@@ -1,4 +1,4 @@
-"""Tests for multiplayer Blackjack rooms, WebSocket sync, turn authority, and reconnects."""
+"""Tests for multiplayer Blackjack rooms, roles, bankroll accounting, dealer delay, and WS sync."""
 
 from fastapi.testclient import TestClient
 import pytest
@@ -19,9 +19,11 @@ def _card(rank: Rank, suit: Suit = Suit.SPADES) -> Card:
     return Card(rank=rank, suit=suit)
 
 
-def _drain_until_event(ws, expected_event: str, max_reads: int = 8) -> dict:
+def _drain_until_event(ws, expected_event: str, max_reads: int = 10) -> dict:
     for _ in range(max_reads):
         msg = ws.receive_json()
+        if msg.get("type") == "error":
+            raise AssertionError(f"Unexpected WS error while waiting for '{expected_event}': {msg}")
         if msg.get("type") == "room_state" and msg.get("event") == expected_event:
             return msg
     raise AssertionError(f"Did not receive room_state event '{expected_event}' within {max_reads} reads.")
@@ -37,7 +39,16 @@ def test_create_join_validation_and_capacity() -> None:
     assert created["player_id"] == "player_1"
     assert created["player_token"]
     assert created["room"]["host_player_id"] == "player_1"
+    assert created["room"]["host_role"] == "player"
+    assert created["room"]["players"][0]["bankroll"] == 1000.0
     assert len(created["room"]["players"]) == 1
+
+    # Initial bet exceeding starting bankroll -> 400
+    bad_bet_res = client.post(
+        "/api/rooms",
+        json={"player_name": "HighRoller", "initial_bankroll": 100, "initial_bet": 250},
+    )
+    assert bad_bet_res.status_code == 400
 
     # Unknown room -> 404
     missing_res = client.post("/api/rooms/ZZZZZZ/join", json={"player_name": "Bob"})
@@ -72,6 +83,7 @@ def test_ws_sequential_turns_host_authority_and_shared_dealer() -> None:
     # Dealer:     7 + K = 17 (stands on 17)
     room = room_store.get(code)
     assert room is not None
+    room.dealer_thinking_delay_ms = 0
     room.deck = Deck(
         cards=[
             _card(Rank.TEN, Suit.SPADES),
@@ -159,6 +171,7 @@ def test_face_down_privacy_isolation_over_websocket() -> None:
 
     room = room_store.get(code)
     assert room is not None
+    room.dealer_thinking_delay_ms = 0
     room.deck = Deck(
         cards=[
             _card(Rank.TEN),
@@ -207,6 +220,7 @@ def test_disconnect_and_reconnect_mid_round_and_host_transfer_on_leave() -> None
 
     room = room_store.get(code)
     assert room is not None
+    room.dealer_thinking_delay_ms = 0
     room.deck = Deck(
         cards=[
             _card(Rank.TEN),
@@ -270,6 +284,218 @@ def test_disconnect_and_reconnect_mid_round_and_host_transfer_on_leave() -> None
             ws_b2.send_json({"type": "start_round"})
             r2_b = _drain_until_event(ws_b2, "round_started")
             assert r2_b["room"]["round_number"] == 2
+
+
+def test_dealer_host_role_manages_table_without_betting_hand() -> None:
+    client = TestClient(app)
+
+    dealer = client.post(
+        "/api/rooms",
+        json={"player_name": "HostDealer", "host_role": "dealer", "num_decks": 1},
+    ).json()
+    code = dealer["room_code"]
+    assert dealer["player_id"] == "dealer_host"
+    assert dealer["room"]["host_role"] == "dealer"
+    assert dealer["room"]["players"][0]["role"] == "dealer"
+    assert dealer["room"]["players"][0]["bankroll"] == 0.0
+
+    room = room_store.get(code)
+    assert room is not None
+    room.dealer_thinking_delay_ms = 0
+    room.deck = Deck(
+        cards=[
+            _card(Rank.TEN),
+            _card(Rank.NINE),
+            _card(Rank.SEVEN),
+            _card(Rank.EIGHT),
+            _card(Rank.EIGHT),
+            _card(Rank.TEN),
+            _card(Rank.SIX),
+            _card(Rank.FIVE),
+            _card(Rank.FOUR),
+        ],
+        allow_duplicates=True,
+    )
+
+    with client.websocket_connect(f"/api/rooms/{code}/ws?token={dealer['player_token']}") as ws_d:
+        _drain_until_event(ws_d, "player_connected")
+
+        # Cannot start round with 0 players seated
+        ws_d.send_json({"type": "start_game"})
+        no_players_err = ws_d.receive_json()
+        assert no_players_err["type"] == "error"
+        assert no_players_err["code"] == "cannot_start_round"
+
+        # Dealer cannot place player bets
+        ws_d.send_json({"type": "set_bet", "bet": 50})
+        bet_err = ws_d.receive_json()
+        assert bet_err["type"] == "error"
+        assert bet_err["code"] == "invalid_role"
+
+        # Alice joins as player_1
+        alice = client.post(f"/api/rooms/{code}/join", json={"player_name": "Alice"}).json()
+        assert alice["player_id"] == "player_1"
+        _drain_until_event(ws_d, "player_joined")
+
+        with client.websocket_connect(f"/api/rooms/{code}/ws?token={alice['player_token']}") as ws_a:
+            _drain_until_event(ws_a, "player_connected")
+            _drain_until_event(ws_d, "player_connected")
+
+            # Alice cannot start round when Dealer is host
+            ws_a.send_json({"type": "start_game"})
+            forb = ws_a.receive_json()
+            assert forb["type"] == "error"
+            assert forb["code"] == "forbidden"
+
+            # Dealer starts the round -> only Alice receives a player hand
+            ws_d.send_json({"type": "start_game"})
+            start_d = _drain_until_event(ws_d, "round_started")
+            start_a = _drain_until_event(ws_a, "round_started")
+
+            assert [p["player_id"] for p in start_a["room"]["game_state"]["players"]] == ["player_1"]
+            assert [p["player_id"] for p in start_d["room"]["game_state"]["players"]] == ["player_1"]
+            assert start_d["room"]["game_state"]["dealer"]["hole_card_revealed"] is False
+
+            # Dealer host cannot perform player actions
+            ws_d.send_json({"type": "player_action", "action": "hit"})
+            act_err = ws_d.receive_json()
+            assert act_err["type"] == "error"
+            assert act_err["code"] == "invalid_role"
+
+            # Alice stands -> round settles
+            ws_a.send_json({"type": "player_action", "action": "stand"})
+            settled_d = _drain_until_event(ws_d, "action_performed")
+            settled_a = _drain_until_event(ws_a, "action_performed")
+            assert settled_d["room"]["room_status"] == "settled"
+            assert settled_a["room"]["room_status"] == "settled"
+
+
+def test_bankroll_accounting_double_down_and_reset() -> None:
+    client = TestClient(app)
+
+    alice = client.post(
+        "/api/rooms",
+        json={"player_name": "Alice", "initial_bankroll": 150, "initial_bet": 100, "num_decks": 1},
+    ).json()
+    code = alice["room_code"]
+    room = room_store.get(code)
+    assert room is not None
+    room.dealer_thinking_delay_ms = 0
+    # Alice: 5 + 4 = 9; Dealer: 7 + 10 = 17
+    # Alice hits (cannot double with only $50 left after $100 wager!) -> draws 10 = 19, then stands -> wins!
+    room.deck = Deck(
+        cards=[
+            _card(Rank.FIVE),
+            _card(Rank.SEVEN),
+            _card(Rank.FOUR),
+            _card(Rank.TEN),
+            _card(Rank.TEN),
+            _card(Rank.TWO),
+        ],
+        allow_duplicates=True,
+    )
+
+    with client.websocket_connect(f"/api/rooms/{code}/ws?token={alice['player_token']}") as ws_a:
+        _drain_until_event(ws_a, "player_connected")
+
+        # Cannot set bet exceeding bankroll (150)
+        ws_a.send_json({"type": "set_bet", "bet": 200})
+        bet_err = ws_a.receive_json()
+        assert bet_err["type"] == "error"
+        assert bet_err["code"] == "insufficient_bankroll"
+
+        ws_a.send_json({"type": "start_game"})
+        start_msg = _drain_until_event(ws_a, "round_started")
+        alice_meta = start_msg["room"]["players"][0]
+        # 150 - 100 wager deducted upfront
+        assert alice_meta["bankroll"] == 50.0
+
+        # Trying to Double Down with $50 remaining (< $100 wager) is rejected
+        ws_a.send_json({"type": "player_action", "action": "double_down"})
+        dbl_err = ws_a.receive_json()
+        assert dbl_err["type"] == "error"
+        assert dbl_err["code"] == "insufficient_bankroll"
+
+        # Hit -> draws 10 -> 19 -> Stand -> win $100 (payout $200) -> bankroll becomes 250
+        ws_a.send_json({"type": "player_action", "action": "hit"})
+        _drain_until_event(ws_a, "action_performed")
+        ws_a.send_json({"type": "player_action", "action": "stand"})
+        settled = _drain_until_event(ws_a, "action_performed")
+        settled_meta = settled["room"]["players"][0]
+        assert settled_meta["bankroll"] == 250.0
+        assert settled_meta["net_profit"] == 100.0
+
+        # Reset bankroll back to 1000
+        ws_a.send_json({"type": "reset_bankroll", "amount": 1000})
+        reset_msg = _drain_until_event(ws_a, "bankroll_reset")
+        assert reset_msg["room"]["players"][0]["bankroll"] == 1000.0
+
+
+def test_ai_dealer_thinking_delay_and_staged_card_reveal() -> None:
+    client = TestClient(app)
+
+    alice = client.post("/api/rooms", json={"player_name": "Alice", "num_decks": 1}).json()
+    code = alice["room_code"]
+    room = room_store.get(code)
+    assert room is not None
+    # Short non-zero delays to verify staged thinking & step-by-step dealer draw reveal
+    room.dealer_thinking_delay_ms = 45
+    room.dealer_draw_step_ms = 25
+
+    # Deal order: P1(10), D(6), P1(8) => 18, D(9) => 15, then Dealer draws 5 => 20!
+    room.deck = Deck(
+        cards=[
+            _card(Rank.TEN),
+            _card(Rank.SIX),
+            _card(Rank.EIGHT),
+            _card(Rank.NINE),
+            _card(Rank.FIVE),
+            _card(Rank.TWO),
+        ],
+        allow_duplicates=True,
+    )
+
+    with client.websocket_connect(f"/api/rooms/{code}/ws?token={alice['player_token']}") as ws_a:
+        _drain_until_event(ws_a, "player_connected")
+
+        ws_a.send_json({"type": "start_game"})
+        start_msg = _drain_until_event(ws_a, "round_started")
+        initial_remaining = start_msg["room"]["deck_remaining"]
+        assert initial_remaining == 2  # 6 cards total - 4 dealt (2 player, 2 dealer)
+
+        # Player stands -> enters dealer_thinking stage first
+        ws_a.send_json({"type": "player_action", "action": "stand"})
+        thinking_msg = _drain_until_event(ws_a, "dealer_thinking")
+        assert thinking_msg["room"]["room_status"] == "dealer_thinking"
+        assert thinking_msg["room"]["dealer_thinking"] is True
+        assert thinking_msg["room"]["game_state"]["phase"] == "dealer_turn"
+        assert thinking_msg["room"]["game_state"]["dealer"]["hole_card_revealed"] is False
+        assert thinking_msg["room"]["game_state"]["dealer"]["cards"][1]["hidden"] is True
+        assert thinking_msg["room"]["game_state"]["players"][0]["hands"][0]["settlement"] is None
+        # Deck remaining has NOT consumed the 3rd dealer card yet while dealer is still thinking
+        assert thinking_msg["room"]["deck_remaining"] == 2
+
+        # Next event flips the hole card (2 cards showing: 6 + 9 = 15)
+        step_msg = _drain_until_event(ws_a, "dealer_step")
+        assert step_msg["room"]["dealer_thinking"] is True
+        assert step_msg["room"]["game_state"]["dealer"]["hole_card_revealed"] is True
+        assert len(step_msg["room"]["game_state"]["dealer"]["cards"]) == 2
+        assert step_msg["room"]["game_state"]["dealer"]["total"] == 15
+
+        # Final event reveals 3rd drawn card (5 -> 20) and settles the round
+        settled_msg = _drain_until_event(ws_a, "round_settled")
+        assert settled_msg["room"]["room_status"] == "settled"
+        assert settled_msg["room"]["dealer_thinking"] is False
+        assert settled_msg["room"]["game_state"]["phase"] == "settled"
+        assert len(settled_msg["room"]["game_state"]["dealer"]["cards"]) == 3
+        assert settled_msg["room"]["game_state"]["dealer"]["total"] == 20
+        assert settled_msg["room"]["deck_remaining"] == 1
+        assert (
+            settled_msg["room"]["game_state"]["players"][0]["hands"][0]["settlement"]["outcome"]
+            == "loss"
+        )
+        # 1000 - 50 = 950 after losing $50 wager
+        assert settled_msg["room"]["players"][0]["bankroll"] == 950.0
 
 
 def test_ws_rejects_invalid_token_and_unknown_room() -> None:

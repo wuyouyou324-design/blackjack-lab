@@ -442,6 +442,9 @@ export interface DecisionAnalyzeResponse {
   assumptions_and_limits: string[];
 }
 
+export type RoomRole = 'player' | 'dealer';
+export type RoomStatus = 'waiting' | 'in_round' | 'dealer_thinking' | 'settled';
+
 export interface RoomConfig {
   deal_mode: DealMode;
   num_decks: number;
@@ -457,25 +460,29 @@ export interface RoomConfig {
 export interface RoomPlayerPublic {
   player_id: string;
   player_name: string;
+  role: RoomRole;
   is_host: boolean;
   connected: boolean;
   bet: number;
+  bankroll: number;
+  starting_bankroll: number;
   net_profit: number;
 }
-
-export type RoomStatus = 'waiting' | 'in_round' | 'settled';
 
 export interface RoomSnapshot {
   room_code: string;
   host_player_id: string;
+  host_role: RoomRole;
   my_player_id: string | null;
   max_players: number;
   round_number: number;
   room_status: RoomStatus;
+  dealer_thinking: boolean;
   config: RoomConfig;
   players: RoomPlayerPublic[];
   game_state: PublicGameState | null;
   deck_remaining: number;
+  total_deck_cards: number;
   needs_reshuffle: boolean;
 }
 
@@ -488,6 +495,8 @@ export interface RoomJoinResponse {
 
 export interface CreateRoomRequest {
   player_name: string;
+  host_role: RoomRole;
+  initial_bankroll: number;
   initial_bet: number;
   deal_mode: DealMode;
   num_decks: number;
@@ -502,6 +511,7 @@ export interface CreateRoomRequest {
 
 export interface JoinRoomRequest {
   player_name: string;
+  initial_bankroll: number;
   initial_bet: number;
 }
 

@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Check,
+  Coins,
   Copy,
+  Crown,
   LogOut,
   RefreshCw,
   RotateCcw,
+  Shield,
   Users,
   Volume2,
   VolumeX,
@@ -24,16 +28,51 @@ import type {
   HandOutcome,
   PlayerAction,
   PublicHandView,
+  RoomRole,
   RoomSnapshot,
   RoomWsServerMessage,
 } from '../types/blackjack';
 import { playTone } from '../utils/sound';
+import { DeckStack } from './DeckStack';
 import { PlayingCard } from './PlayingCard';
 
 type WsConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
 const BET_PRESETS = [10, 25, 50, 100, 250];
 const MAX_RECONNECT_ATTEMPTS = 6;
+const DEFAULT_BANKROLL = 1000;
+const MP_BANKROLL_STORAGE_KEY = 'blackjack_lab_mp_bankroll_v1';
+
+function loadSavedBankroll(): number {
+  try {
+    const raw = window.localStorage.getItem(MP_BANKROLL_STORAGE_KEY);
+    if (!raw) return DEFAULT_BANKROLL;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1000000) {
+      return Math.round(parsed * 100) / 100;
+    }
+  } catch {
+    // Ignore storage unavailability
+  }
+  return DEFAULT_BANKROLL;
+}
+
+function pickDefaultBet(bankroll: number): number {
+  const effective = bankroll > 0 ? bankroll : DEFAULT_BANKROLL;
+  if (effective >= 50) return 50;
+  const fitting = [...BET_PRESETS].reverse().find((preset) => preset <= effective);
+  return fitting ?? Math.max(1, Math.floor(effective));
+}
+
+function saveBankrollToStorage(amount: number): void {
+  try {
+    if (Number.isFinite(amount) && amount >= 0) {
+      window.localStorage.setItem(MP_BANKROLL_STORAGE_KEY, String(Math.round(amount * 100) / 100));
+    }
+  } catch {
+    // Ignore storage unavailability
+  }
+}
 
 function outcomeToneClass(outcome: HandOutcome | string): string {
   switch (outcome) {
@@ -91,17 +130,22 @@ function canSplitHand(hand: PublicHandView, splitByValue: boolean): boolean {
 
 export function MultiplayerRoomView() {
   const { locale, t } = usePreferences();
+  const prefersReducedMotion = useReducedMotion();
+
+  // Player bankroll persisted across browser reloads in localStorage
+  const [savedBankroll, setSavedBankroll] = useState<number>(() => loadSavedBankroll());
 
   // Lobby form state
   const [createName, setCreateName] = useState<string>('');
-  const [createBet, setCreateBet] = useState<number>(50);
+  const [createRole, setCreateRole] = useState<RoomRole>('player');
+  const [createBet, setCreateBet] = useState<number>(() => pickDefaultBet(loadSavedBankroll()));
   const [createDecks, setCreateDecks] = useState<number>(6);
   const [createSoft17, setCreateSoft17] = useState<boolean>(true);
   const [createDealMode, setCreateDealMode] = useState<DealMode>('face_up');
 
   const [joinCode, setJoinCode] = useState<string>('');
   const [joinName, setJoinName] = useState<string>('');
-  const [joinBet, setJoinBet] = useState<number>(50);
+  const [joinBet, setJoinBet] = useState<number>(() => pickDefaultBet(loadSavedBankroll()));
 
   const [submitting, setSubmitting] = useState<'create' | 'join' | null>(null);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
@@ -120,12 +164,24 @@ export function MultiplayerRoomView() {
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [muted, setMuted] = useState<boolean>(false);
   const [actionPending, setActionPending] = useState<boolean>(false);
+  const [drawPulseNonce, setDrawPulseNonce] = useState<number>(0);
 
   const wsRef = useRef<WebSocket | null>(null);
   const intentionalCloseRef = useRef<boolean>(false);
   const reconnectTimerRef = useRef<number | null>(null);
   const heartbeatTimerRef = useRef<number | null>(null);
   const prevPhaseRef = useRef<string | null>(null);
+  const prevDeckRemainingRef = useRef<number | null>(null);
+  const mutedRef = useRef<boolean>(muted);
+  const wsDroppedMessageRef = useRef<string>(t.multiplayer.errors.wsDropped);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    wsDroppedMessageRef.current = t.multiplayer.errors.wsDropped;
+  }, [t.multiplayer.errors.wsDropped]);
 
   const clearTimers = useCallback(() => {
     if (reconnectTimerRef.current !== null) {
@@ -137,6 +193,19 @@ export function MultiplayerRoomView() {
       heartbeatTimerRef.current = null;
     }
   }, []);
+
+  // Trigger smooth deck-stack card draw animation whenever cards leave the shoe
+  useEffect(() => {
+    if (!room) {
+      prevDeckRemainingRef.current = null;
+      return;
+    }
+    const prev = prevDeckRemainingRef.current;
+    prevDeckRemainingRef.current = room.deck_remaining;
+    if (prev !== null && room.deck_remaining < prev) {
+      setDrawPulseNonce((n) => n + 1);
+    }
+  }, [room]);
 
   // Connect & maintain WebSocket lifecycle when sessionCreds is present
   useEffect(() => {
@@ -193,12 +262,16 @@ export function MultiplayerRoomView() {
             setActionPending(false);
             setTableError(null);
 
-            if (msg.event === 'round_started' || msg.event === 'action_performed') {
-              if (nextPhase === 'settled' && prevPhase !== 'settled') {
-                playTone('win', muted);
-              } else {
-                playTone('deal', muted);
+            if (msg.event === 'round_settled' || (msg.event === 'action_performed' && nextPhase === 'settled')) {
+              if (prevPhase !== 'settled') {
+                playTone('win', mutedRef.current);
               }
+            } else if (
+              msg.event === 'round_started' ||
+              msg.event === 'action_performed' ||
+              msg.event === 'dealer_step'
+            ) {
+              playTone('deal', mutedRef.current);
             }
           } else if (msg.type === 'error') {
             setActionPending(false);
@@ -232,14 +305,14 @@ export function MultiplayerRoomView() {
           retryCount += 1;
           setReconnectAttempt(retryCount);
           setWsStatus('reconnecting');
-          setTableError(t.multiplayer.errors.wsDropped);
+          setTableError(wsDroppedMessageRef.current);
           const delayMs = Math.min(8000, 900 * Math.pow(1.6, retryCount - 1));
           reconnectTimerRef.current = window.setTimeout(() => {
             connectSocket(true);
           }, delayMs);
         } else {
           setWsStatus('disconnected');
-          setTableError(t.multiplayer.errors.wsDropped);
+          setTableError(wsDroppedMessageRef.current);
         }
       };
     };
@@ -255,7 +328,7 @@ export function MultiplayerRoomView() {
         wsRef.current = null;
       }
     };
-  }, [clearTimers, muted, reconnectNonce, sessionCreds, t.multiplayer.errors.wsDropped]);
+  }, [clearTimers, reconnectNonce, sessionCreds]);
 
   const sendWsMessage = useCallback((payload: Record<string, unknown>): boolean => {
     const ws = wsRef.current;
@@ -266,6 +339,23 @@ export function MultiplayerRoomView() {
     return true;
   }, []);
 
+  const myPlayerId = sessionCreds?.playerId ?? room?.my_player_id ?? null;
+  const mySeatMeta = room?.players.find((p) => p.player_id === myPlayerId) ?? null;
+
+  // Sync player bankroll from server snapshot back to localStorage
+  useEffect(() => {
+    if (!mySeatMeta || mySeatMeta.role !== 'player') return;
+    setSavedBankroll(mySeatMeta.bankroll);
+    saveBankrollToStorage(mySeatMeta.bankroll);
+  }, [mySeatMeta]);
+
+  const handleResetSavedLobbyBankroll = () => {
+    setSavedBankroll(DEFAULT_BANKROLL);
+    saveBankrollToStorage(DEFAULT_BANKROLL);
+    setCreateBet(50);
+    setJoinBet(50);
+  };
+
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = createName.trim();
@@ -273,17 +363,27 @@ export function MultiplayerRoomView() {
       setLobbyError(t.multiplayer.errors.nameRequired);
       return;
     }
+    const startingBankroll = savedBankroll > 0 ? savedBankroll : DEFAULT_BANKROLL;
+    if (savedBankroll <= 0) {
+      setSavedBankroll(DEFAULT_BANKROLL);
+      saveBankrollToStorage(DEFAULT_BANKROLL);
+    }
+    const safeInitialBet = Math.min(createBet, startingBankroll);
+
     setSubmitting('create');
     setLobbyError(null);
     try {
       const res = await createMultiplayerRoom({
         player_name: cleaned,
-        initial_bet: createBet,
+        host_role: createRole,
+        initial_bankroll: startingBankroll,
+        initial_bet: safeInitialBet,
         deal_mode: createDealMode,
         num_decks: createDecks,
         stand_on_soft_17: createSoft17,
       });
       prevPhaseRef.current = res.room.game_state?.phase ?? null;
+      prevDeckRemainingRef.current = res.room.deck_remaining;
       setRoom(res.room);
       setSessionCreds({
         roomCode: res.room_code,
@@ -309,14 +409,23 @@ export function MultiplayerRoomView() {
       setLobbyError(t.multiplayer.errors.nameRequired);
       return;
     }
+    const startingBankroll = savedBankroll > 0 ? savedBankroll : DEFAULT_BANKROLL;
+    if (savedBankroll <= 0) {
+      setSavedBankroll(DEFAULT_BANKROLL);
+      saveBankrollToStorage(DEFAULT_BANKROLL);
+    }
+    const safeInitialBet = Math.min(joinBet, startingBankroll);
+
     setSubmitting('join');
     setLobbyError(null);
     try {
       const res = await joinMultiplayerRoom(cleanedCode, {
         player_name: cleanedName,
-        initial_bet: joinBet,
+        initial_bankroll: startingBankroll,
+        initial_bet: safeInitialBet,
       });
       prevPhaseRef.current = res.room.game_state?.phase ?? null;
+      prevDeckRemainingRef.current = res.room.deck_remaining;
       setRoom(res.room);
       setSessionCreds({
         roomCode: res.room_code,
@@ -360,8 +469,11 @@ export function MultiplayerRoomView() {
     }
   };
 
+  const isRoundBusy =
+    room?.room_status === 'in_round' || room?.room_status === 'dealer_thinking';
+
   const handleLeaveRoom = () => {
-    if (room?.room_status === 'in_round') {
+    if (isRoundBusy) {
       setTableError(t.multiplayer.errors.cannotLeaveMidRound);
       return;
     }
@@ -375,7 +487,10 @@ export function MultiplayerRoomView() {
     setSessionCreds(null);
     setRoom(null);
     setTableError(null);
+    setCreateBet((prev) => (prev > savedBankroll ? pickDefaultBet(savedBankroll) : prev));
+    setJoinBet((prev) => (prev > savedBankroll ? pickDefaultBet(savedBankroll) : prev));
     prevPhaseRef.current = null;
+    prevDeckRemainingRef.current = null;
   };
 
   const handleStartRound = () => {
@@ -399,9 +514,17 @@ export function MultiplayerRoomView() {
   };
 
   const handleChangeBet = (bet: number) => {
-    if (room?.room_status === 'in_round') return;
+    if (isRoundBusy) return;
     setTableError(null);
     if (!sendWsMessage({ type: 'set_bet', bet })) {
+      setTableError(t.multiplayer.errors.wsDropped);
+    }
+  };
+
+  const handleReplenishBankroll = () => {
+    if (isRoundBusy || mySeatMeta?.role !== 'player') return;
+    setTableError(null);
+    if (!sendWsMessage({ type: 'reset_bankroll', amount: DEFAULT_BANKROLL })) {
       setTableError(t.multiplayer.errors.wsDropped);
     }
   };
@@ -419,10 +542,11 @@ export function MultiplayerRoomView() {
     [actionPending, sendWsMessage, t.multiplayer.errors.wsDropped],
   );
 
-  const myPlayerId = sessionCreds?.playerId ?? room?.my_player_id ?? null;
-  const mySeatMeta = room?.players.find((p) => p.player_id === myPlayerId) ?? null;
   const isHost = Boolean(myPlayerId && room && room.host_player_id === myPlayerId);
   const hostMeta = room?.players.find((p) => p.player_id === room.host_player_id) ?? null;
+  const bettingSeats = room ? room.players.filter((p) => p.role === 'player') : [];
+  const dealerHostSeat = room ? room.players.find((p) => p.role === 'dealer') ?? null : null;
+  const isDealerHost = mySeatMeta?.role === 'dealer';
 
   const gameState = room?.game_state ?? null;
   const activePlayerId = gameState?.active_player_id ?? null;
@@ -432,6 +556,7 @@ export function MultiplayerRoomView() {
   const isMyTurn = Boolean(
     gameState &&
       gameState.phase === 'player_turn' &&
+      mySeatMeta?.role === 'player' &&
       myPlayerId &&
       activePlayerId === myPlayerId &&
       wsStatus === 'connected',
@@ -442,16 +567,20 @@ export function MultiplayerRoomView() {
       ? gameState.players.find((p) => p.player_id === myPlayerId)?.hands[activeHandIdx] ?? null
       : null;
 
+  const myCurrentBankroll = mySeatMeta?.role === 'player' ? mySeatMeta.bankroll : 0;
+
   const canDouble =
     isMyTurn &&
     myActiveHand !== null &&
+    myCurrentBankroll >= myActiveHand.bet &&
     canDoubleHand(myActiveHand, room?.config.allow_double_after_split ?? true);
   const canSplit =
     isMyTurn &&
     myActiveHand !== null &&
+    myCurrentBankroll >= myActiveHand.bet &&
     canSplitHand(myActiveHand, room?.config.split_by_value ?? true);
 
-  // Keyboard shortcuts strictly when it's your active turn
+  // Keyboard shortcuts strictly when it's your active player turn
   useEffect(() => {
     if (!room) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -474,17 +603,41 @@ export function MultiplayerRoomView() {
     return (
       <div className="space-y-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] sm:p-6">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-amber-300 dark:bg-emerald-800">
-              <Users className="h-5 w-5" aria-hidden="true" />
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-amber-300 dark:bg-emerald-800">
+                <Users className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h1 className="font-display text-lg font-bold text-slate-900 dark:text-slate-50 sm:text-xl">
+                  {t.multiplayer.lobbyTitle}
+                </h1>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {t.multiplayer.lobbySubtitle}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-display text-lg font-bold text-slate-900 dark:text-slate-50 sm:text-xl">
-                {t.multiplayer.lobbyTitle}
-              </h1>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                {t.multiplayer.lobbySubtitle}
-              </p>
+
+            {/* Persisted Player Bankroll Summary in Lobby */}
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 dark:border-emerald-800/70 dark:bg-emerald-950/40">
+              <Coins className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <div>
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                  {t.multiplayer.initialBankrollLabel}
+                </p>
+                <p className="font-mono text-base font-bold tabular-nums text-emerald-900 dark:text-emerald-200">
+                  ${savedBankroll.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                </p>
+              </div>
+              {savedBankroll !== DEFAULT_BANKROLL && (
+                <button
+                  type="button"
+                  onClick={handleResetSavedLobbyBankroll}
+                  className="ml-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-200 dark:hover:bg-slate-800"
+                >
+                  {t.multiplayer.resetSavedBankrollBtn}
+                </button>
+              )}
             </div>
           </div>
 
@@ -514,6 +667,42 @@ export function MultiplayerRoomView() {
                 </p>
               </div>
 
+              {/* Room Role Selector (Player vs Dealer) */}
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t.multiplayer.roleSelectLabel}
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCreateRole('player')}
+                    className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                      createRole === 'player'
+                        ? 'border-emerald-700 bg-emerald-800 text-white dark:border-emerald-500 dark:bg-emerald-700'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.multiplayer.rolePlayerBtn}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCreateRole('dealer')}
+                    className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                      createRole === 'dealer'
+                        ? 'border-amber-600 bg-amber-600 text-white dark:border-amber-500 dark:bg-amber-600'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.multiplayer.roleDealerBtn}</span>
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  {createRole === 'dealer' ? t.multiplayer.roleDealerHint : t.multiplayer.rolePlayerHint}
+                </p>
+              </div>
+
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {t.multiplayer.playerNameLabel}
@@ -528,27 +717,33 @@ export function MultiplayerRoomView() {
                 />
               </div>
 
-              <div>
-                <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {t.multiplayer.initialBetLabel}
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {BET_PRESETS.map((amt) => (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => setCreateBet(amt)}
-                      className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${
-                        createBet === amt
-                          ? 'border-emerald-700 bg-emerald-800 text-white dark:border-emerald-500 dark:bg-emerald-700'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      ${amt}
-                    </button>
-                  ))}
+              {createRole === 'player' && (
+                <div>
+                  <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t.multiplayer.initialBetLabel}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {BET_PRESETS.map((amt) => {
+                      const exceedsBankroll = amt > savedBankroll;
+                      return (
+                        <button
+                          key={amt}
+                          type="button"
+                          disabled={exceedsBankroll}
+                          onClick={() => setCreateBet(amt)}
+                          className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                            createBet === amt
+                              ? 'border-emerald-700 bg-emerald-800 text-white dark:border-emerald-500 dark:bg-emerald-700'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          ${amt}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
@@ -692,20 +887,24 @@ export function MultiplayerRoomView() {
                   {t.multiplayer.initialBetLabel}
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {BET_PRESETS.map((amt) => (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => setJoinBet(amt)}
-                      className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${
-                        joinBet === amt
-                          ? 'border-emerald-700 bg-emerald-800 text-white dark:border-emerald-500 dark:bg-emerald-700'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      ${amt}
-                    </button>
-                  ))}
+                  {BET_PRESETS.map((amt) => {
+                    const exceedsBankroll = amt > savedBankroll;
+                    return (
+                      <button
+                        key={amt}
+                        type="button"
+                        disabled={exceedsBankroll}
+                        onClick={() => setJoinBet(amt)}
+                        className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                          joinBet === amt
+                            ? 'border-emerald-700 bg-emerald-800 text-white dark:border-emerald-500 dark:bg-emerald-700'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        ${amt}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -729,7 +928,9 @@ export function MultiplayerRoomView() {
       ? t.multiplayer.statusWaiting
       : room.room_status === 'in_round'
         ? t.multiplayer.statusInRound
-        : t.multiplayer.statusSettled;
+        : room.room_status === 'dealer_thinking'
+          ? t.multiplayer.statusDealerThinking
+          : t.multiplayer.statusSettled;
 
   const wsLabel =
     wsStatus === 'connected'
@@ -739,6 +940,12 @@ export function MultiplayerRoomView() {
         : wsStatus === 'reconnecting'
           ? t.multiplayer.wsReconnecting(reconnectAttempt)
           : t.multiplayer.wsDisconnected;
+
+  const isDealerThinking = room.room_status === 'dealer_thinking' || room.dealer_thinking;
+  const playerBankrollLow =
+    !isDealerHost &&
+    mySeatMeta !== null &&
+    (mySeatMeta.bankroll < 10 || mySeatMeta.bankroll < mySeatMeta.bet);
 
   return (
     <div className="space-y-5">
@@ -772,7 +979,15 @@ export function MultiplayerRoomView() {
               <span aria-hidden="true"> · </span>
               <span>{t.multiplayer.roundTag(room.round_number)}</span>
               <span aria-hidden="true"> · </span>
-              <span>{t.multiplayer.playersCount(room.players.length, room.max_players)}</span>
+              <span>{t.multiplayer.playersCount(bettingSeats.length, room.max_players)}</span>
+              {dealerHostSeat && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span className="font-semibold text-amber-700 dark:text-amber-300">
+                    {t.multiplayer.dealerHostSeatTag(dealerHostSeat.player_name)}
+                  </span>
+                </>
+              )}
               <span aria-hidden="true"> · </span>
               <span>
                 {room.config.num_decks === 1
@@ -843,7 +1058,7 @@ export function MultiplayerRoomView() {
             <button
               type="button"
               onClick={handleLeaveRoom}
-              disabled={room.room_status === 'in_round'}
+              disabled={isRoundBusy}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-45 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -864,297 +1079,432 @@ export function MultiplayerRoomView() {
 
       {/* Shared Blackjack Felt Table */}
       <section className="relative overflow-hidden rounded-3xl border border-emerald-800/70 bg-[radial-gradient(ellipse_at_top,#0f5c3a_0%,#093d26_58%,#062618_100%)] p-5 text-white shadow-xl sm:p-7">
-        {/* Shared Dealer Area */}
-        <div className="flex flex-col items-center border-b border-emerald-400/20 pb-6">
-          <div className="mb-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold tracking-wider text-emerald-100/90">
-            <span className="font-mono uppercase">{t.game.dealerLabel}</span>
-            <span aria-hidden="true">·</span>
-            {gameState ? (
-              <span className="font-mono tabular-nums text-amber-200">
-                {gameState.dealer.hole_card_revealed && gameState.dealer.total !== null
-                  ? `${t.game.dealerTotalPrefix}${gameState.dealer.total}${
-                      gameState.dealer.is_bust
-                        ? t.game.dealerBust
-                        : gameState.dealer.is_natural_blackjack
-                          ? t.game.dealerNaturalBj
-                          : gameState.dealer.is_soft
-                            ? t.game.dealerSoft
-                            : ''
-                    }`
-                  : t.game.dealerShowing(gameState.dealer.visible_total)}
+        {/* Shared Dealer Zone + Dynamic Drawable Deck Stack */}
+        <div className="border-b border-emerald-400/20 pb-6">
+          <div className="flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-start sm:justify-between">
+            {/* Spacer to keep Dealer hand centered on wider viewports */}
+            <div className="hidden w-32 shrink-0 sm:block" aria-hidden="true" />
+
+            {/* Dealer Cards & AI Thinking State */}
+            <div className="flex flex-1 flex-col items-center">
+              <div className="mb-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold tracking-wider text-emerald-100/90">
+                <span className="font-mono uppercase">{t.game.dealerLabel}</span>
+                {dealerHostSeat && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-amber-200">
+                      <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                      {dealerHostSeat.player_name}
+                      {dealerHostSeat.player_id === myPlayerId ? ` (${t.multiplayer.youTag})` : ''}
+                    </span>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                {gameState ? (
+                  <span className="font-mono tabular-nums text-amber-200">
+                    {gameState.dealer.hole_card_revealed && gameState.dealer.total !== null
+                      ? `${t.game.dealerTotalPrefix}${gameState.dealer.total}${
+                          gameState.dealer.is_bust
+                            ? t.game.dealerBust
+                            : gameState.dealer.is_natural_blackjack
+                              ? t.game.dealerNaturalBj
+                              : gameState.dealer.is_soft
+                                ? t.game.dealerSoft
+                                : ''
+                        }`
+                      : t.game.dealerShowing(gameState.dealer.visible_total)}
+                  </span>
+                ) : (
+                  <span className="text-emerald-200/80">{t.multiplayer.statusWaiting}</span>
+                )}
+              </div>
+
+              {isDealerThinking && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mb-3 inline-flex items-center gap-2 rounded-xl border border-amber-300/60 bg-amber-400/15 px-3.5 py-1.5 text-xs font-bold text-amber-200 shadow-sm"
+                >
+                  <span className="flex items-center gap-1" aria-hidden="true">
+                    {[0, 1, 2].map((dot) => (
+                      <motion.span
+                        key={dot}
+                        className="h-1.5 w-1.5 rounded-full bg-amber-300"
+                        animate={
+                          prefersReducedMotion
+                            ? { opacity: 1 }
+                            : { opacity: [0.3, 1, 0.3], scale: [0.85, 1.15, 0.85] }
+                        }
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { duration: 0.9, repeat: Infinity, delay: dot * 0.18 }
+                        }
+                      />
+                    ))}
+                  </span>
+                  <span>{t.multiplayer.dealerThinkingTitle}</span>
+                </div>
+              )}
+
+              {gameState && gameState.dealer.cards.length > 0 ? (
+                <div className="flex flex-wrap items-center justify-center">
+                  {gameState.dealer.cards.map((card, idx) => (
+                    <PlayingCard
+                      key={`dealer-${room.round_number}-${idx}`}
+                      card={card}
+                      index={idx}
+                      totalCards={gameState.dealer.cards.length}
+                      dealOrder={idx}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-emerald-300/30 bg-black/15 px-5 py-4 text-center text-xs text-emerald-100/85">
+                  {t.multiplayer.emptySeatNotice}
+                </div>
+              )}
+
+              <p className="mt-4 text-center font-mono text-[11px] tracking-wide text-amber-200/85">
+                {t.game.tableBanner(room.config.stand_on_soft_17)}
+              </p>
+            </div>
+
+            {/* Dynamic Drawable Deck Stack */}
+            <div className="flex w-32 shrink-0 justify-center">
+              <DeckStack
+                deckRemaining={room.deck_remaining}
+                totalDeckCards={room.total_deck_cards}
+                needsReshuffle={room.needs_reshuffle}
+                canDraw={isMyTurn && !actionPending}
+                drawPulseNonce={drawPulseNonce}
+                onDrawCard={() => handleAction('hit')}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Turn / Dealer AI Status & Player Bankroll Strip */}
+        <div className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/25 bg-black/25 px-4 py-2.5 text-xs sm:text-sm">
+          <div className="flex items-center gap-2">
+            {isDealerThinking ? (
+              <span className="font-semibold text-amber-200">
+                {gameState?.dealer.hole_card_revealed
+                  ? t.multiplayer.dealerDrawingBanner
+                  : t.multiplayer.dealerThinkingBanner}
               </span>
+            ) : room.room_status === 'in_round' && activeSeatMeta ? (
+              isMyTurn ? (
+                <span className="font-semibold text-amber-300">{t.multiplayer.yourTurnBanner}</span>
+              ) : (
+                <span className="font-medium text-emerald-100">
+                  {t.multiplayer.waitingForTurn(activeSeatMeta.player_name, activeSeatMeta.connected)}
+                </span>
+              )
+            ) : isDealerHost ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-amber-200">
+                <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {bettingSeats.length === 0
+                    ? t.multiplayer.waitingPlayersForDealerHint
+                    : t.multiplayer.dealerHostNotice}
+                </span>
+              </span>
+            ) : isHost ? (
+              <span className="font-medium text-emerald-100">{t.multiplayer.waitingJoinHint}</span>
             ) : (
-              <span className="text-emerald-200/80">{t.multiplayer.statusWaiting}</span>
+              <span className="font-medium text-emerald-100">
+                {t.multiplayer.waitingForHost(hostMeta?.player_name ?? room.host_player_id)}
+              </span>
             )}
           </div>
 
-          {gameState && gameState.dealer.cards.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-center">
-              {gameState.dealer.cards.map((card, idx) => (
-                <PlayingCard
-                  key={`dealer-${room.round_number}-${idx}-${card.hidden ? 'h' : `${card.rank}${card.suit}`}`}
-                  card={card}
-                  index={idx}
-                  totalCards={gameState.dealer.cards.length}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-emerald-300/30 bg-black/15 px-5 py-4 text-center text-xs text-emerald-100/85">
-              {t.multiplayer.emptySeatNotice}
-            </div>
-          )}
-
-          <p className="mt-4 text-center font-mono text-[11px] tracking-wide text-amber-200/85">
-            {t.game.tableBanner(room.config.stand_on_soft_17)}
-          </p>
-        </div>
-
-        {/* Turn Status Banner */}
-        <div className="my-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300/25 bg-black/25 px-4 py-2.5 text-xs sm:text-sm">
-          {room.room_status === 'in_round' && activeSeatMeta ? (
-            isMyTurn ? (
-              <span className="font-semibold text-amber-300">{t.multiplayer.yourTurnBanner}</span>
-            ) : (
-              <span className="font-medium text-emerald-100">
-                {t.multiplayer.waitingForTurn(activeSeatMeta.player_name, activeSeatMeta.connected)}
+          {mySeatMeta && mySeatMeta.role === 'player' && (
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs font-semibold tabular-nums">
+              <span className="text-amber-300">
+                {t.multiplayer.bankrollTag}${mySeatMeta.bankroll.toFixed(0)}
               </span>
-            )
-          ) : isHost ? (
-            <span className="font-medium text-emerald-100">{t.multiplayer.waitingJoinHint}</span>
-          ) : (
-            <span className="font-medium text-emerald-100">
-              {t.multiplayer.waitingForHost(hostMeta?.player_name ?? room.host_player_id)}
-            </span>
-          )}
-
-          {mySeatMeta && (
-            <span className="font-mono text-xs font-semibold tabular-nums text-emerald-200">
-              {t.multiplayer.netProfitPrefix}
-              {mySeatMeta.net_profit >= 0
-                ? `+$${mySeatMeta.net_profit.toFixed(0)}`
-                : `-$${Math.abs(mySeatMeta.net_profit).toFixed(0)}`}
-            </span>
+              <span aria-hidden="true" className="text-emerald-400/50">
+                ·
+              </span>
+              <span className="text-emerald-200">
+                {t.multiplayer.netProfitPrefix}
+                {mySeatMeta.net_profit >= 0
+                  ? `+$${mySeatMeta.net_profit.toFixed(0)}`
+                  : `-$${Math.abs(mySeatMeta.net_profit).toFixed(0)}`}
+              </span>
+            </div>
           )}
         </div>
 
-        {/* All Seated Players Sharing the Dealer */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {room.players.map((seat) => {
-            const playerView = gameState?.players.find((p) => p.player_id === seat.player_id) ?? null;
-            const isActiveSeat =
-              gameState?.phase === 'player_turn' && activePlayerId === seat.player_id;
-            const isMe = seat.player_id === myPlayerId;
+        {/* All Betting Players Sharing the Dealer */}
+        {bettingSeats.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {bettingSeats.map((seat) => {
+              const playerView = gameState?.players.find((p) => p.player_id === seat.player_id) ?? null;
+              const isActiveSeat =
+                gameState?.phase === 'player_turn' && activePlayerId === seat.player_id;
+              const isMe = seat.player_id === myPlayerId;
 
-            return (
-              <div
-                key={seat.player_id}
-                className={`rounded-2xl border p-4 transition-all ${
-                  isActiveSeat
-                    ? 'border-amber-300 bg-black/35 shadow-[0_0_0_2px_rgba(252,211,77,0.35)]'
-                    : isMe
-                      ? 'border-emerald-300/45 bg-black/25'
-                      : 'border-emerald-400/20 bg-black/15'
-                }`}
-              >
-                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-emerald-300/15 pb-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-white">
-                      <span>{seat.player_name}</span>
-                      {isMe && (
-                        <span className="text-xs font-semibold text-amber-300">
-                          ({t.multiplayer.youTag})
+              return (
+                <div
+                  key={seat.player_id}
+                  className={`rounded-2xl border p-4 transition-all ${
+                    isActiveSeat
+                      ? 'border-amber-300 bg-black/35 shadow-[0_0_0_2px_rgba(252,211,77,0.35)]'
+                      : isMe
+                        ? 'border-emerald-300/45 bg-black/25'
+                        : 'border-emerald-400/20 bg-black/15'
+                  }`}
+                >
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-emerald-300/15 pb-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-white">
+                        <span>{seat.player_name}</span>
+                        {isMe && (
+                          <span className="text-xs font-semibold text-amber-300">
+                            ({t.multiplayer.youTag})
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-[11px] font-medium text-emerald-200/85 tabular-nums">
+                        {seat.is_host && (
+                          <>
+                            <span className="text-amber-200">{t.multiplayer.hostTag}</span>
+                            <span aria-hidden="true"> · </span>
+                          </>
+                        )}
+                        <span className={seat.connected ? 'text-emerald-300' : 'text-rose-300'}>
+                          {seat.connected ? t.multiplayer.onlineTag : t.multiplayer.offlineTag}
                         </span>
-                      )}
+                        <span aria-hidden="true"> · </span>
+                        <span className="text-amber-200">${seat.bankroll.toFixed(0)}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>
+                          {t.multiplayer.betPrefix}${seat.bet.toFixed(0)}
+                        </span>
+                        <span aria-hidden="true"> · </span>
+                        <span>
+                          {seat.net_profit >= 0
+                            ? `+$${seat.net_profit.toFixed(0)}`
+                            : `-$${Math.abs(seat.net_profit).toFixed(0)}`}
+                        </span>
+                      </p>
                     </div>
-                    <p className="mt-0.5 text-[11px] font-medium text-emerald-200/85 tabular-nums">
-                      {seat.is_host && (
-                        <>
-                          <span className="text-amber-200">{t.multiplayer.hostTag}</span>
-                          <span aria-hidden="true"> · </span>
-                        </>
-                      )}
-                      <span className={seat.connected ? 'text-emerald-300' : 'text-rose-300'}>
-                        {seat.connected ? t.multiplayer.onlineTag : t.multiplayer.offlineTag}
+
+                    {isActiveSeat && (
+                      <span className="font-mono text-[11px] font-bold tracking-wide text-amber-300 uppercase">
+                        {t.game.activeTurn}
                       </span>
-                      <span aria-hidden="true"> · </span>
-                      <span>
-                        {t.multiplayer.betPrefix}${seat.bet.toFixed(0)}
-                      </span>
-                      <span aria-hidden="true"> · </span>
-                      <span>
-                        {seat.net_profit >= 0
-                          ? `+$${seat.net_profit.toFixed(0)}`
-                          : `-$${Math.abs(seat.net_profit).toFixed(0)}`}
-                      </span>
-                    </p>
+                    )}
                   </div>
 
-                  {isActiveSeat && (
-                    <span className="font-mono text-[11px] font-bold tracking-wide text-amber-300 uppercase">
-                      {t.game.activeTurn}
-                    </span>
+                  {playerView && playerView.hands.length > 0 ? (
+                    <div className="space-y-3">
+                      {playerView.hands.map((hand, handIdx) => {
+                        const isThisActiveHand = isActiveSeat && activeHandIdx === handIdx;
+                        return (
+                          <div
+                            key={`${seat.player_id}-hand-${handIdx}`}
+                            className={`rounded-xl border p-2.5 ${
+                              isThisActiveHand
+                                ? 'border-amber-300/70 bg-emerald-950/50'
+                                : 'border-white/10 bg-black/15'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-center py-1">
+                              {hand.cards.map((card, cIdx) => (
+                                <PlayingCard
+                                  key={`${seat.player_id}-${room.round_number}-${handIdx}-${cIdx}`}
+                                  card={card}
+                                  index={cIdx}
+                                  totalCards={hand.cards.length}
+                                  dealOrder={cIdx}
+                                />
+                              ))}
+                            </div>
+
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                              <span className="font-mono font-semibold text-emerald-100">
+                                {hand.total !== null
+                                  ? t.game.handTotal(hand.total, Boolean(hand.is_soft))
+                                  : t.game.cardsHidden}
+                              </span>
+                              <span className="font-mono text-emerald-200/80">
+                                ${hand.bet.toFixed(0)}
+                                {hand.is_doubled ? ` · ${t.game.doubled}` : ''}
+                              </span>
+                            </div>
+
+                            {hand.settlement && (
+                              <p
+                                className={`mt-1.5 font-mono text-[11px] font-bold tracking-wide tabular-nums ${outcomeToneClass(
+                                  hand.settlement.outcome,
+                                )}`}
+                              >
+                                {formatOutcomeLabel(hand.settlement.outcome, locale)}
+                                {' · '}
+                                {hand.settlement.net_profit >= 0
+                                  ? `+$${hand.settlement.net_profit.toFixed(0)}`
+                                  : `-$${Math.abs(hand.settlement.net_profit).toFixed(0)}`}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-emerald-300/20 text-xs text-emerald-200/65">
+                      {t.multiplayer.statusWaiting}
+                    </div>
                   )}
                 </div>
-
-                {playerView && playerView.hands.length > 0 ? (
-                  <div className="space-y-3">
-                    {playerView.hands.map((hand, handIdx) => {
-                      const isThisActiveHand =
-                        isActiveSeat && activeHandIdx === handIdx;
-                      return (
-                        <div
-                          key={`${seat.player_id}-hand-${handIdx}`}
-                          className={`rounded-xl border p-2.5 ${
-                            isThisActiveHand
-                              ? 'border-amber-300/70 bg-emerald-950/50'
-                              : 'border-white/10 bg-black/15'
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center justify-center py-1">
-                            {hand.cards.map((card, cIdx) => (
-                              <PlayingCard
-                                key={`${seat.player_id}-${room.round_number}-${handIdx}-${cIdx}-${
-                                  card.hidden ? 'h' : `${card.rank}${card.suit}`
-                                }`}
-                                card={card}
-                                index={cIdx}
-                                totalCards={hand.cards.length}
-                              />
-                            ))}
-                          </div>
-
-                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-                            <span className="font-mono font-semibold text-emerald-100">
-                              {hand.total !== null
-                                ? t.game.handTotal(hand.total, Boolean(hand.is_soft))
-                                : t.game.cardsHidden}
-                            </span>
-                            <span className="font-mono text-emerald-200/80">
-                              ${hand.bet.toFixed(0)}
-                              {hand.is_doubled ? ` · ${t.game.doubled}` : ''}
-                            </span>
-                          </div>
-
-                          {hand.settlement && (
-                            <p
-                              className={`mt-1.5 font-mono text-[11px] font-bold tracking-wide tabular-nums ${outcomeToneClass(
-                                hand.settlement.outcome,
-                              )}`}
-                            >
-                              {formatOutcomeLabel(hand.settlement.outcome, locale)}
-                              {' · '}
-                              {hand.settlement.net_profit >= 0
-                                ? `+$${hand.settlement.net_profit.toFixed(0)}`
-                                : `-$${Math.abs(hand.settlement.net_profit).toFixed(0)}`}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-emerald-300/20 text-xs text-emerald-200/65">
-                    {t.multiplayer.statusWaiting}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-emerald-300/30 bg-black/20 px-5 py-8 text-center text-sm text-emerald-100/85">
+            {t.multiplayer.noPlayersSeatedYet}
+          </div>
+        )}
 
         {/* Action & Round Controls */}
         <div className="mt-6 border-t border-emerald-400/20 pt-5">
-          {room.room_status === 'in_round' ? (
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                disabled={!isMyTurn || actionPending}
-                onClick={() => handleAction('hit')}
-                className="min-h-[44px] rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {t.game.actions.hit}
-              </button>
-              <button
-                type="button"
-                disabled={!isMyTurn || actionPending}
-                onClick={() => handleAction('stand')}
-                className="min-h-[44px] rounded-xl border border-white/25 bg-white/15 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-white/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {t.game.actions.stand}
-              </button>
-              <button
-                type="button"
-                disabled={!canDouble || actionPending}
-                onClick={() => handleAction('double_down')}
-                className="min-h-[44px] rounded-xl border border-emerald-300/40 bg-emerald-950/60 px-5 py-2.5 text-sm font-bold text-emerald-100 transition-all hover:bg-emerald-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {t.game.actions.doubleDown}
-              </button>
-              <button
-                type="button"
-                disabled={!canSplit || actionPending}
-                onClick={() => handleAction('split')}
-                className="min-h-[44px] rounded-xl border border-emerald-300/40 bg-emerald-950/60 px-5 py-2.5 text-sm font-bold text-emerald-100 transition-all hover:bg-emerald-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {t.game.actions.split}
-              </button>
+          {room.room_status === 'dealer_thinking' ? (
+            <div className="flex items-center justify-center py-2 text-xs font-semibold text-amber-200 sm:text-sm">
+              {gameState?.dealer.hole_card_revealed
+                ? t.multiplayer.dealerDrawingBanner
+                : t.multiplayer.dealerThinkingBanner}
             </div>
+          ) : room.room_status === 'in_round' ? (
+            isDealerHost ? (
+              <div className="flex items-center justify-center py-2 text-xs font-medium text-emerald-100 sm:text-sm">
+                {activeSeatMeta
+                  ? t.multiplayer.waitingForTurn(activeSeatMeta.player_name, activeSeatMeta.connected)
+                  : t.multiplayer.statusInRound}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  disabled={!isMyTurn || actionPending}
+                  onClick={() => handleAction('hit')}
+                  className="min-h-[44px] rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {t.game.actions.hit}
+                </button>
+                <button
+                  type="button"
+                  disabled={!isMyTurn || actionPending}
+                  onClick={() => handleAction('stand')}
+                  className="min-h-[44px] rounded-xl border border-white/25 bg-white/15 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-white/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {t.game.actions.stand}
+                </button>
+                <button
+                  type="button"
+                  disabled={!canDouble || actionPending}
+                  onClick={() => handleAction('double_down')}
+                  className="min-h-[44px] rounded-xl border border-emerald-300/40 bg-emerald-950/60 px-5 py-2.5 text-sm font-bold text-emerald-100 transition-all hover:bg-emerald-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {t.game.actions.doubleDown}
+                </button>
+                <button
+                  type="button"
+                  disabled={!canSplit || actionPending}
+                  onClick={() => handleAction('split')}
+                  className="min-h-[44px] rounded-xl border border-emerald-300/40 bg-emerald-950/60 px-5 py-2.5 text-sm font-bold text-emerald-100 transition-all hover:bg-emerald-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {t.game.actions.split}
+                </button>
+              </div>
+            )
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-emerald-100">
-                  {t.multiplayer.yourBetLabel}:
-                </span>
-                {BET_PRESETS.map((amt) => {
-                  const selected = mySeatMeta?.bet === amt;
-                  return (
+            <div className="space-y-3">
+              {playerBankrollLow && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/40 bg-amber-400/10 px-4 py-2 text-xs font-medium text-amber-200">
+                  <span>{t.multiplayer.lowBankrollWarning}</span>
+                  <button
+                    type="button"
+                    disabled={wsStatus !== 'connected'}
+                    onClick={handleReplenishBankroll}
+                    className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-300 disabled:opacity-45"
+                  >
+                    {t.multiplayer.replenishBankrollBtn}
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                {!isDealerHost && mySeatMeta ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-emerald-100">
+                      {t.multiplayer.yourBetLabel}:
+                    </span>
+                    {BET_PRESETS.map((amt) => {
+                      const selected = mySeatMeta.bet === amt;
+                      const exceedsBankroll = amt > mySeatMeta.bankroll;
+                      return (
+                        <button
+                          key={amt}
+                          type="button"
+                          disabled={wsStatus !== 'connected' || exceedsBankroll}
+                          onClick={() => handleChangeBet(amt)}
+                          className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-bold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                            selected
+                              ? 'border-amber-300 bg-amber-400 text-slate-950'
+                              : 'border-white/20 bg-black/20 text-emerald-100 hover:bg-white/15'
+                          }`}
+                        >
+                          ${amt}
+                        </button>
+                      );
+                    })}
                     <button
-                      key={amt}
                       type="button"
                       disabled={wsStatus !== 'connected'}
-                      onClick={() => handleChangeBet(amt)}
-                      className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-bold tabular-nums transition-colors ${
-                        selected
-                          ? 'border-amber-300 bg-amber-400 text-slate-950'
-                          : 'border-white/20 bg-black/20 text-emerald-100 hover:bg-white/15'
-                      }`}
+                      onClick={handleReplenishBankroll}
+                      className="rounded-lg border border-emerald-300/35 bg-emerald-950/60 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition-colors hover:bg-emerald-900 disabled:opacity-40"
                     >
-                      ${amt}
+                      {t.multiplayer.replenishBankrollBtn}
                     </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                {isHost && room.round_number > 0 && (
-                  <button
-                    type="button"
-                    disabled={actionPending || wsStatus !== 'connected'}
-                    onClick={handleResetShoe}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/25 bg-black/25 px-4 py-2 text-xs font-semibold text-emerald-100 transition-colors hover:bg-white/15 disabled:opacity-45"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t.multiplayer.resetShoeBtn}</span>
-                  </button>
-                )}
-
-                {isHost ? (
-                  <button
-                    type="button"
-                    disabled={actionPending || wsStatus !== 'connected'}
-                    onClick={handleStartRound}
-                    className="min-h-[44px] rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    {room.round_number === 0
-                      ? t.multiplayer.startGameBtn
-                      : t.multiplayer.dealNextRoundBtn}
-                  </button>
+                  </div>
                 ) : (
-                  <span className="text-xs font-medium text-emerald-100/90">
-                    {t.multiplayer.waitingForHost(hostMeta?.player_name ?? room.host_player_id)}
+                  <span className="text-xs font-semibold text-amber-200">
+                    {t.multiplayer.dealerRoleBadge}
                   </span>
                 )}
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {isHost && room.round_number > 0 && (
+                    <button
+                      type="button"
+                      disabled={actionPending || wsStatus !== 'connected'}
+                      onClick={handleResetShoe}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/25 bg-black/25 px-4 py-2 text-xs font-semibold text-emerald-100 transition-colors hover:bg-white/15 disabled:opacity-45"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t.multiplayer.resetShoeBtn}</span>
+                    </button>
+                  )}
+
+                  {isHost ? (
+                    <button
+                      type="button"
+                      disabled={actionPending || wsStatus !== 'connected' || bettingSeats.length === 0}
+                      onClick={handleStartRound}
+                      className="min-h-[44px] rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      {room.round_number === 0
+                        ? t.multiplayer.startGameBtn
+                        : t.multiplayer.dealNextRoundBtn}
+                    </button>
+                  ) : (
+                    <span className="text-xs font-medium text-emerald-100/90">
+                      {t.multiplayer.waitingForHost(hostMeta?.player_name ?? room.host_player_id)}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           )}
