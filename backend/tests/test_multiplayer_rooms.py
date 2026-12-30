@@ -648,3 +648,89 @@ def test_avatar_websocket_sync_and_reconnect_persistence() -> None:
             assert dt_b["room"]["game_state"]["active_player_id"] is None
             _drain_until_event(ws_b2, "round_settled")
 
+
+def test_first_round_natural_blackjack_uses_staged_reveal_before_settling() -> None:
+    client = TestClient(app)
+
+    # Case 1: Dealer dealt Natural Blackjack on Round 1 (P: 10+6=16, D: A+K=21)
+    alice = client.post(
+        "/api/rooms",
+        json={"player_name": "Alice", "initial_bankroll": 1000, "initial_bet": 50, "num_decks": 1},
+    ).json()
+    code = alice["room_code"]
+    room = room_store.get(code)
+    assert room is not None
+    room.dealer_thinking_delay_ms = 40
+    room.dealer_draw_step_ms = 20
+    room.deck = Deck(
+        cards=[
+            _card(Rank.TEN),
+            _card(Rank.ACE),
+            _card(Rank.SIX),
+            _card(Rank.KING),
+            _card(Rank.TWO),
+        ],
+        allow_duplicates=True,
+    )
+
+    with client.websocket_connect(f"/api/rooms/{code}/ws?token={alice['player_token']}") as ws_a:
+        _drain_until_event(ws_a, "player_connected")
+
+        ws_a.send_json({"type": "start_game"})
+        start_msg = _drain_until_event(ws_a, "round_started")
+        assert start_msg["room"]["room_status"] == "dealer_thinking"
+        assert start_msg["room"]["dealer_thinking"] is True
+        assert start_msg["room"]["game_state"]["dealer"]["hole_card_revealed"] is False
+        assert start_msg["room"]["game_state"]["players"][0]["hands"][0]["settlement"] is None
+        assert start_msg["room"]["players"][0]["bankroll"] == 950.0
+
+        settled_msg = _drain_until_event(ws_a, "round_settled")
+        assert settled_msg["room"]["room_status"] == "settled"
+        assert settled_msg["room"]["game_state"]["dealer"]["hole_card_revealed"] is True
+        assert settled_msg["room"]["game_state"]["dealer"]["is_natural_blackjack"] is True
+        assert settled_msg["room"]["game_state"]["players"][0]["hands"][0]["settlement"]["outcome"] == "loss"
+        assert settled_msg["room"]["players"][0]["bankroll"] == 950.0
+
+    # Case 2: Player dealt Natural Blackjack on Round 1 (P: A+Q=21, D: 8+9=17)
+    bob = client.post(
+        "/api/rooms",
+        json={"player_name": "Bob", "initial_bankroll": 1000, "initial_bet": 100, "num_decks": 1},
+    ).json()
+    code2 = bob["room_code"]
+    room2 = room_store.get(code2)
+    assert room2 is not None
+    room2.dealer_thinking_delay_ms = 40
+    room2.dealer_draw_step_ms = 20
+    room2.deck = Deck(
+        cards=[
+            _card(Rank.ACE),
+            _card(Rank.EIGHT),
+            _card(Rank.QUEEN),
+            _card(Rank.NINE),
+            _card(Rank.THREE),
+        ],
+        allow_duplicates=True,
+    )
+
+    with client.websocket_connect(f"/api/rooms/{code2}/ws?token={bob['player_token']}") as ws_b:
+        _drain_until_event(ws_b, "player_connected")
+
+        ws_b.send_json({"type": "start_game"})
+        start_msg2 = _drain_until_event(ws_b, "round_started")
+        assert start_msg2["room"]["room_status"] == "dealer_thinking"
+        assert start_msg2["room"]["game_state"]["dealer"]["hole_card_revealed"] is False
+        assert start_msg2["room"]["game_state"]["players"][0]["hands"][0]["settlement"] is None
+        # Wager deducted, 3:2 payout not credited until reveal finishes
+        assert start_msg2["room"]["players"][0]["bankroll"] == 900.0
+
+        settled_msg2 = _drain_until_event(ws_b, "round_settled")
+        assert settled_msg2["room"]["room_status"] == "settled"
+        assert settled_msg2["room"]["game_state"]["dealer"]["hole_card_revealed"] is True
+        assert (
+            settled_msg2["room"]["game_state"]["players"][0]["hands"][0]["settlement"]["outcome"]
+            == "natural_blackjack"
+        )
+        # 1000 - 100 + 250 = 1150
+        assert settled_msg2["room"]["players"][0]["bankroll"] == 1150.0
+
+

@@ -824,7 +824,7 @@ def _start_room_round(room: MultiplayerRoom) -> None:
 
     room.dealer_thinking = False
     room.dealer_revealed_cards = 0
-    if room.game.phase is GamePhase.SETTLED:
+    if room.game.phase is GamePhase.SETTLED and room.dealer_thinking_delay_ms <= 0:
         room.record_settlement_if_needed()
 
 
@@ -1081,6 +1081,23 @@ async def multiplayer_room_websocket(
                             code="cannot_start_round",
                             message=str(exc),
                         )
+                        continue
+
+                    if (
+                        room.game is not None
+                        and room.game.phase is GamePhase.SETTLED
+                        and room.dealer_thinking_delay_ms > 0
+                    ):
+                        room.dealer_thinking = True
+                        room.dealer_revealed_cards = 1
+                        await _broadcast_room_state(
+                            room,
+                            event="round_started",
+                            actor_player_id=player_id,
+                        )
+                        if room.dealer_task and not room.dealer_task.done():
+                            room.dealer_task.cancel()
+                        room.dealer_task = asyncio.create_task(_run_dealer_reveal_sequence(room))
                         continue
 
                     await _broadcast_room_state(

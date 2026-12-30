@@ -389,7 +389,8 @@ export function MultiplayerRoomView({
   useLayoutEffect(() => {
     const viewerId = sessionCreds?.playerId ?? null;
     if (!room || !room.game_state || !viewerId) {
-      prevMyHandsRef.current = null;
+      prevMyHandsRef.current =
+        room && viewerId ? { roundNumber: room.round_number, handCounts: [] } : null;
       return;
     }
 
@@ -2097,7 +2098,19 @@ export function MultiplayerRoomView({
               <span className="font-semibold text-[#EAD07A]">
                 {gameState?.dealer.hole_card_revealed
                   ? t.multiplayer.dealerDrawingBanner
-                  : t.multiplayer.dealerThinkingBanner}
+                  : gameState &&
+                      gameState.players.every((p) =>
+                        p.hands.every(
+                          (h) =>
+                            h.cards.length === 2 &&
+                            !h.is_stood &&
+                            !h.is_doubled &&
+                            !h.is_bust &&
+                            !h.is_split_hand,
+                        ),
+                      )
+                    ? t.multiplayer.dealerCheckingBjBanner
+                    : t.multiplayer.dealerThinkingBanner}
               </span>
             ) : room.room_status === 'in_round' && activeSeatMeta ? (
               isMyTurn ? (
@@ -2107,6 +2120,25 @@ export function MultiplayerRoomView({
                   {t.multiplayer.waitingForTurn(activeSeatMeta.player_name, activeSeatMeta.connected)}
                 </span>
               )
+            ) : room.room_status === 'settled' &&
+              gameState &&
+              (Boolean(gameState.dealer.is_natural_blackjack) ||
+                gameState.players.every((p) =>
+                  p.hands.some((h) => Boolean(h.is_natural_blackjack)),
+                )) ? (
+              <span className="font-semibold text-[#EAD07A]">
+                {(() => {
+                  const dealerBj = Boolean(gameState.dealer.is_natural_blackjack);
+                  const myView = gameState.players.find((p) => p.player_id === myPlayerId);
+                  const myBj = Boolean(
+                    myView?.hands.some((h) => Boolean(h.is_natural_blackjack)),
+                  );
+                  if (dealerBj && myBj) return t.multiplayer.naturalBjBothBanner;
+                  if (dealerBj) return t.multiplayer.naturalBjDealerBanner;
+                  if (myBj) return t.multiplayer.naturalBjPlayerBanner;
+                  return t.multiplayer.naturalBjTableBanner;
+                })()}
+              </span>
             ) : isDealerHost ? (
               <span className="inline-flex items-center gap-1.5 font-medium text-[#EAD07A]">
                 <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
