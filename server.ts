@@ -67,7 +67,7 @@ async function ensurePythonBackendEnv(backendDir: string): Promise<string> {
   return venvPython;
 }
 
-async function waitForBackend(timeoutMs = 30000): Promise<void> {
+async function waitForBackend(timeoutMs = 90000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -122,10 +122,10 @@ async function startFastApiBackend(): Promise<ChildProcess> {
 async function proxyToFastApi(
   req: Request,
   res: Response,
-  backendReady: Promise<ChildProcess>,
+  getBackendReady: () => Promise<ChildProcess>,
 ): Promise<void> {
   try {
-    await backendReady;
+    await getBackendReady();
   } catch (err) {
     console.error('FastAPI backend startup failed:', err);
     res.status(503).json({ detail: 'Blackjack backend service failed to initialize.' });
@@ -172,10 +172,10 @@ async function proxyWebSocketUpgrade(
   req: http.IncomingMessage,
   socket: net.Socket,
   head: Buffer,
-  backendReady: Promise<ChildProcess>,
+  getBackendReady: () => Promise<ChildProcess>,
 ): Promise<void> {
   try {
-    await backendReady;
+    await getBackendReady();
   } catch {
     socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
     socket.destroy();
@@ -216,14 +216,31 @@ async function proxyWebSocketUpgrade(
 
 async function bootstrap(): Promise<void> {
   let fastApiProc: ChildProcess | null = null;
-  const backendReady = startFastApiBackend().then((proc) => {
-    fastApiProc = proc;
-    return proc;
-  });
+  let backendPromise: Promise<ChildProcess> | null = null;
 
-  backendReady.catch((err) => {
-    console.error('Background FastAPI boot error:', err);
-  });
+  const getBackendReady = (): Promise<ChildProcess> => {
+    if (!backendPromise) {
+      backendPromise = startFastApiBackend()
+        .then((proc) => {
+          fastApiProc = proc;
+          proc.on('exit', () => {
+            backendPromise = null;
+            fastApiProc = null;
+          });
+          return proc;
+        })
+        .catch((err) => {
+          backendPromise = null;
+          throw err;
+        });
+      backendPromise.catch((err) => {
+        console.error('Background FastAPI boot error:', err);
+      });
+    }
+    return backendPromise;
+  };
+
+  void getBackendReady().catch(() => {});
 
   const shutdown = (): void => {
     if (fastApiProc && !fastApiProc.killed) {
@@ -238,7 +255,7 @@ async function bootstrap(): Promise<void> {
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api', (req, res) => {
-    void proxyToFastApi(req, res, backendReady);
+    void proxyToFastApi(req, res, getBackendReady);
   });
 
   if (process.env.NODE_ENV !== 'production') {
@@ -259,7 +276,7 @@ async function bootstrap(): Promise<void> {
   const httpServer = http.createServer(app);
   httpServer.on('upgrade', (req, socket, head) => {
     if (req.url && req.url.startsWith('/api/')) {
-      void proxyWebSocketUpgrade(req, socket as net.Socket, head, backendReady);
+      void proxyWebSocketUpgrade(req, socket as net.Socket, head, getBackendReady);
     }
   });
 

@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { analyzeDecisionV11, fetchStrategyAdvice } from '../api/client';
+import { compareNextMoveModels } from '../api/nextMoveAi';
 import { usePreferences } from '../contexts/PreferencesContext';
 import { formatActionName, formatLocalizedRationale } from '../i18n/translations';
 import type {
@@ -25,6 +26,8 @@ import type {
   Rank,
   StrategyAdvice,
 } from '../types/blackjack';
+import type { NextMoveCompareResponse } from '../types/nextMoveAi';
+import { NextMoveModelComparison } from './NextMoveModelComparison';
 import { PlayingCard } from './PlayingCard';
 
 const RANKS: Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -136,6 +139,9 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
 
   const [analysis, setAnalysis] = useState<DecisionAnalyzeResponse | null>(null);
   const [basicAdvice, setBasicAdvice] = useState<StrategyAdvice | null>(null);
+  const [comparison, setComparison] = useState<NextMoveCompareResponse | null>(null);
+  const [comparisonLoading, setComparisonLoading] = useState<boolean>(false);
+  const [comparisonError, setComparisonError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -202,6 +208,9 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
     if (playerCards.length < 2 || capacityExceeded) {
       setAnalysis(null);
       setBasicAdvice(null);
+      setComparison(null);
+      setComparisonLoading(false);
+      setComparisonError(null);
       setLoading(false);
       setError(null);
       return;
@@ -209,26 +218,38 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
 
     const seq = ++requestSeqRef.current;
     setLoading(true);
+    setComparisonLoading(true);
     setError(null);
+    setComparisonError(null);
+
+    const requestPayload = {
+      player_cards: playerCards,
+      dealer_upcard: dealerUpcard,
+      num_decks: numDecks,
+      known_removed_cards: [] as Rank[],
+      rules: {
+        stand_on_soft_17: standOnSoft17,
+        blackjack_payout_ratio: 1.5,
+        allow_double_after_split: allowDas,
+        allow_resplit: false as const,
+        split_by_value: true,
+        dealer_peek_for_blackjack: dealerPeek,
+      },
+      calculation_mode: 'auto' as const,
+      num_simulations: 6000,
+      seed: 2026,
+    };
 
     const timer = window.setTimeout(() => {
-      const decisionPromise = analyzeDecisionV11({
-        player_cards: playerCards,
-        dealer_upcard: dealerUpcard,
-        num_decks: numDecks,
-        known_removed_cards: [],
-        rules: {
-          stand_on_soft_17: standOnSoft17,
-          blackjack_payout_ratio: 1.5,
-          allow_double_after_split: allowDas,
-          allow_resplit: false,
-          split_by_value: true,
-          dealer_peek_for_blackjack: dealerPeek,
-        },
-        calculation_mode: 'auto',
-        num_simulations: 6000,
-        seed: 2026,
-      });
+      const comparePromise = compareNextMoveModels({
+        ...requestPayload,
+        is_split_hand: isSplitHand,
+      })
+        .then((res) => ({ ok: true as const, data: res }))
+        .catch((err: unknown) => ({
+          ok: false as const,
+          error: err instanceof Error ? err.message : t.nextMove.errors.failed,
+        }));
 
       const advicePromise = liveHand.isBust
         ? Promise.resolve<StrategyAdvice | null>(null)
@@ -240,11 +261,29 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
             is_split_hand: isSplitHand,
           });
 
-      void Promise.all([decisionPromise, advicePromise])
-        .then(([decisionRes, adviceRes]) => {
+      void Promise.all([comparePromise, advicePromise])
+        .then(async ([compareResult, adviceRes]) => {
           if (seq !== requestSeqRef.current) return;
-          setAnalysis(decisionRes);
           setBasicAdvice(adviceRes);
+          if (compareResult.ok) {
+            setComparison(compareResult.data);
+            setAnalysis(compareResult.data.oracle.raw_analysis);
+            setComparisonError(null);
+          } else {
+            // Preserve existing Oracle functionality even if multi-model comparison fails
+            setComparison(null);
+            setComparisonError(compareResult.error);
+            try {
+              const fallbackOracle = await analyzeDecisionV11(requestPayload);
+              if (seq !== requestSeqRef.current) return;
+              setAnalysis(fallbackOracle);
+            } catch (oracleErr: unknown) {
+              if (seq !== requestSeqRef.current) return;
+              setError(
+                oracleErr instanceof Error ? oracleErr.message : t.nextMove.errors.failed,
+              );
+            }
+          }
         })
         .catch((err: unknown) => {
           if (seq !== requestSeqRef.current) return;
@@ -253,6 +292,7 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
         .finally(() => {
           if (seq !== requestSeqRef.current) return;
           setLoading(false);
+          setComparisonLoading(false);
         });
     }, 140);
 
@@ -1195,6 +1235,15 @@ export function NextMoveAdvisorView({ randomSignal }: NextMoveAdvisorViewProps) 
         )}
         </section>
       </div>
+
+      {/* Synchronized AI Models vs Oracle Comparison & Offline Held-Out Benchmarks */}
+      {playerCards.length >= 2 && !capacityExceeded && (
+        <NextMoveModelComparison
+          data={comparison}
+          loading={comparisonLoading}
+          error={comparisonError}
+        />
+      )}
     </div>
   );
 }

@@ -1,0 +1,787 @@
+"""Read-only multi-model inference & Oracle comparison API for Next Move Advisor.
+
+Security & correctness guarantees:
+- Leaves the existing Blackjack Engine and Oracle (`analyze_decision_v1_1`) untouched.
+- Strictly read-only over `ml_artifacts/`: never retrains, overwrites, or deletes checkpoints.
+- Constructs a single viewer-isolated `PublicGameState` (dealer hole card strictly hidden)
+  and single `EnvObservation`, verifies `assert_no_hidden_card_leak`, and feeds the exact
+  same observation + legal action mask to every model.
+- Caches loaded model instances in-memory keyed by artifact mtime/size (never reloads on
+  every prediction).
+- Isolates load/inference failures per model so Oracle and healthy models still respond.
+- Never exposes OS filesystem paths in API responses.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import threading
+import time
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
+
+from app.engine.cards import Card
+from app.engine.dealer import CardView, PublicDealerView
+from app.engine.enums import GamePhase, PlayerAction, Rank, Suit
+from app.engine.game import GameConfig, PublicGameState, PublicHandView, PublicPlayerView
+from app.engine.hand import Hand
+from app.ml.observations import assert_no_hidden_card_leak, build_env_observation
+from app.ml.rl.agents import load_dqn_ai, load_tabular_q_ai
+from app.ml.supervised.agent import SupervisedNeuralAI
+from app.research.decision_model import DecisionRules, analyze_decision_v1_1
+from app.research.strategy import recommend_action
+
+router = APIRouter(prefix="/api/next-move", tags=["next-move-ai"])
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_ARTIFACTS_ROOT = _REPO_ROOT / "ml_artifacts"
+_EVAL_REPORT_REL = "evaluations/improvement_phase/unseen_eval_v1/regret_report.json"
+
+_ACTION_MAP_SUIT = (Suit.SPADES, Suit.HEARTS, Suit.DIAMONDS, Suit.CLUBS)
+
+
+# ---------------------------------------------------------------------------
+# Model catalog (allowlisted real trained checkpoints + rule baseline)
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class ModelSpec:
+    model_id: str
+    display_name: str
+    family: str
+    family_label: str
+    model_version: str
+    eval_model_name: str
+    output_kind: Literal["oracle_ev", "predicted_ev", "q_value", "none"]
+    output_label_en: str
+    output_label_zh: str
+    selection_note_en: str
+    selection_note_zh: str
+    artifact_rel: str | None = None
+    metadata_rel: str | None = None
+    checkpoint_name: str | None = None
+
+
+_MODEL_SPECS: tuple[ModelSpec, ...] = (
+    ModelSpec(
+        model_id="sup_nn_best",
+        display_name="Supervised NN (Regret-Weighted)",
+        family="supervised_nn",
+        family_label="Supervised Neural Network",
+        model_version="sup_regret_weighted_strat_v1",
+        eval_model_name="SupNN B: Regret-Weighted",
+        output_kind="predicted_ev",
+        output_label_en="Predicted EV (model estimate, not exact math EV)",
+        output_label_zh="模型預測 EV（近似估計，非精確數學 EV）",
+        selection_note_en="Highest unseen Oracle agreement (78.7%) among Supervised NN variants with lower p95 regret than EV+Regret Combined.",
+        selection_note_zh="Supervised NN 版本中 Unseen 評估集 Oracle 一致率最高（78.7%），且 p95 Regret 較 EV+Regret Combined 更低。",
+        artifact_rel="improvements/supervised/regret_weighted/seed_2026/best.pt",
+        metadata_rel="improvements/supervised/regret_weighted/seed_2026/best.meta.json",
+    ),
+    ModelSpec(
+        model_id="dqn_best",
+        display_name="DQN (Sup-Init + Double DQN)",
+        family="deep_rl",
+        family_label="Deep Q-Network",
+        model_version="sup_init_double_dqn_v1.1",
+        eval_model_name="DQN C: Sup-Init + Double DQN",
+        output_kind="q_value",
+        output_label_en="Action Q-value (RL return estimate, not directly comparable to EV)",
+        output_label_zh="動作 Q-value（RL 回報估計，不可與精確 EV 直接等同比較）",
+        selection_note_en="Best DQN across all evaluation suites (unseen mean regret 0.0545, agreement 71.3%).",
+        selection_note_zh="所有評估套件中表現最佳之 DQN（Unseen Mean Regret 0.0545、一致率 71.3%）。",
+        artifact_rel="improvements/dqn/sup_init_double_dqn/seed_2026",
+        checkpoint_name="dqn",
+    ),
+    ModelSpec(
+        model_id="tabular_q_best",
+        display_name="Tabular Q (v2 Compact Split)",
+        family="tabular_rl",
+        family_label="Tabular Q-Learning",
+        model_version="tabular_q_v2_compact_split",
+        eval_model_name="Tabular Q C: v2 Compact+Split",
+        output_kind="q_value",
+        output_label_en="Table Q-value (discrete state-action value, depends on visit count)",
+        output_label_zh="Q-table 狀態動作值（離散查表估計，受狀態訪問次數影響）",
+        selection_note_en="Best Tabular Q on stratified/formal test sets and lowest unseen p95 regret (0.5301).",
+        selection_note_zh="Stratified / Formal 測試集最佳 Tabular Q，且 Unseen p95 Regret 最低（0.5301）。",
+        artifact_rel="improvements/tabular_q/tabular_q_v2_seed_2026.json",
+    ),
+    ModelSpec(
+        model_id="basic_strategy",
+        display_name="Basic Strategy AI",
+        family="rule_based",
+        family_label="Rule-Based Baseline",
+        model_version="basic_strategy_v1.0",
+        eval_model_name="Basic Strategy AI",
+        output_kind="none",
+        output_label_en="No numeric EV/Q output (deterministic strategy table lookup)",
+        output_label_zh="無數值 EV/Q 輸出（靜態基本策略規則查表）",
+        selection_note_en="Rule-based reference baseline independent of remaining shoe composition.",
+        selection_note_zh="不依賴剩餘牌靴組成之規則型基本策略基準。",
+    ),
+)
+
+_EVAL_META_CACHE: dict[str, Any] = {}
+_EVAL_CACHE_LOCK = threading.Lock()
+_AGENT_CACHE: dict[str, tuple[tuple[int, int], Any]] = {}
+_AGENT_CACHE_LOCK = threading.Lock()
+
+
+# ---------------------------------------------------------------------------
+# Request / Response Schemas
+# ---------------------------------------------------------------------------
+
+class NextMoveRulesRequest(BaseModel):
+    stand_on_soft_17: bool = True
+    blackjack_payout_ratio: float = Field(default=1.5, gt=0.5, le=3.0)
+    allow_double_after_split: bool = True
+    allow_resplit: bool = False
+    split_by_value: bool = True
+    dealer_peek_for_blackjack: bool = True
+
+
+class NextMoveCompareRequest(BaseModel):
+    player_cards: list[Rank] = Field(min_length=2, max_length=21)
+    dealer_upcard: Rank
+    is_split_hand: bool = False
+    num_decks: int = Field(default=6, ge=1, le=8)
+    known_removed_cards: list[Rank] = Field(default_factory=list, max_length=416)
+    rules: NextMoveRulesRequest = Field(default_factory=NextMoveRulesRequest)
+    calculation_mode: Literal["auto", "exact", "hybrid", "monte_carlo"] = "auto"
+    num_simulations: int = Field(default=6000, ge=500, le=50000)
+    seed: int = 2026
+
+
+# ---------------------------------------------------------------------------
+# Helpers: path confinement, caching, benchmark metrics, public state builder
+# ---------------------------------------------------------------------------
+
+def _resolve_artifact_path(rel_path: str) -> Path:
+    candidate = (_ARTIFACTS_ROOT / rel_path).resolve(strict=False)
+    root = _ARTIFACTS_ROOT.resolve(strict=False)
+    if not candidate.is_relative_to(root) or candidate == root:
+        raise ValueError("Artifact path violates confinement policy.")
+    return candidate
+
+
+def _file_signature(path: Path) -> tuple[int, int]:
+    if path.is_dir():
+        online = path / "dqn.online.pt"
+        target = online if online.exists() else path
+        st = target.stat()
+        return (st.st_mtime_ns, st.st_size)
+    st = path.stat()
+    return (st.st_mtime_ns, st.st_size)
+
+
+def _load_agent_cached(spec: ModelSpec) -> tuple[Any, bool]:
+    """Load real model checkpoint with thread-safe mtime/size-keyed cache."""
+    if spec.artifact_rel is None:
+        return None, True
+
+    abs_path = _resolve_artifact_path(spec.artifact_rel)
+    if not abs_path.exists():
+        raise FileNotFoundError(f"Checkpoint artifact for '{spec.model_id}' is missing.")
+
+    sig = _file_signature(abs_path)
+    with _AGENT_CACHE_LOCK:
+        cached = _AGENT_CACHE.get(spec.model_id)
+        if cached is not None and cached[0] == sig:
+            return cached[1], True
+
+    if spec.family == "supervised_nn":
+        meta_path = _resolve_artifact_path(spec.metadata_rel) if spec.metadata_rel else None
+        if meta_path is not None and not meta_path.exists():
+            meta_path = None
+        agent = SupervisedNeuralAI.from_checkpoint(
+            abs_path,
+            metadata_path=meta_path,
+            name=spec.display_name,
+        )
+    elif spec.family == "deep_rl":
+        agent = load_dqn_ai(
+            abs_path,
+            checkpoint_name=spec.checkpoint_name or "dqn",
+            name=spec.display_name,
+        )
+    elif spec.family == "tabular_rl":
+        agent = load_tabular_q_ai(
+            abs_path,
+            name=spec.display_name,
+        )
+    else:
+        raise ValueError(f"Unsupported model family '{spec.family}'.")
+
+    with _AGENT_CACHE_LOCK:
+        _AGENT_CACHE[spec.model_id] = (sig, agent)
+    return agent, False
+
+
+def _load_benchmark_suite() -> dict[str, Any]:
+    """Load real held-out evaluation report (`unseen_eval_v1`) once and cache by mtime/size."""
+    report_path = _resolve_artifact_path(_EVAL_REPORT_REL)
+    if not report_path.exists():
+        return {"available": False, "models": {}}
+
+    sig = _file_signature(report_path)
+    with _EVAL_CACHE_LOCK:
+        if _EVAL_META_CACHE.get("sig") == sig:
+            return _EVAL_META_CACHE["data"]
+
+    raw = json.loads(report_path.read_text(encoding="utf-8"))
+    trace = raw.get("traceability") or {}
+    split_summary = raw.get("dataset_split_summary") or {}
+    ea_by_name = {
+        str(item.get("model_name")): item
+        for item in (raw.get("error_analysis") or [])
+        if isinstance(item, dict)
+    }
+
+    models_map: dict[str, dict[str, Any]] = {}
+    for m in raw.get("models") or []:
+        name = str(m.get("model_name", ""))
+        rs = m.get("regret_summary") or {}
+        ea = ea_by_name.get(name) or {}
+        raw_cats = ea.get("by_hand_category") or {}
+        hand_categories: dict[str, dict[str, Any]] = {}
+        for cat_key, cat_val in raw_cats.items():
+            if not isinstance(cat_val, dict):
+                continue
+            hand_categories[str(cat_key)] = {
+                "n_states": cat_val.get("n_states"),
+                "oracle_agreement_rate": cat_val.get("oracle_agreement_rate"),
+                "mean_regret": cat_val.get("mean_regret"),
+                "median_regret": cat_val.get("median_regret"),
+                "p95_regret": cat_val.get("p95_regret"),
+                "high_regret_count": cat_val.get("high_regret_count"),
+            }
+        models_map[name] = {
+            "oracle_agreement_rate": rs.get("oracle_agreement_rate"),
+            "mean_regret": rs.get("mean_regret"),
+            "median_regret": rs.get("median_regret"),
+            "p95_regret": rs.get("p95_regret"),
+            "ci_95_low_bootstrap": rs.get("ci_95_low_bootstrap"),
+            "ci_95_high_bootstrap": rs.get("ci_95_high_bootstrap"),
+            "ci_95_low_t": rs.get("ci_95_low_t"),
+            "ci_95_high_t": rs.get("ci_95_high_t"),
+            "n_states": rs.get("n_states"),
+            "ev_mae": rs.get("ev_mae"),
+            "ev_rmse": rs.get("ev_rmse"),
+            "high_regret_rate": rs.get("high_regret_rate"),
+            "hand_categories": hand_categories,
+        }
+
+    data = {
+        "available": True,
+        "suite_id": "improvement_unseen_v1",
+        "dataset_id": trace.get("dataset_id") or "unseen_eval_v1",
+        "dataset_split": trace.get("dataset_split") or "test",
+        "dataset_seed": trace.get("dataset_seed"),
+        "eval_seed": trace.get("eval_seed"),
+        "n_states": split_summary.get("total_states") or trace.get("n_states") or 150,
+        "exact_states": split_summary.get("exact_combinatorial"),
+        "hybrid_states": split_summary.get("hybrid_or_mc"),
+        "models": models_map,
+    }
+    with _EVAL_CACHE_LOCK:
+        _EVAL_META_CACHE["sig"] = sig
+        _EVAL_META_CACHE["data"] = data
+    return data
+
+
+def _validate_card_counts(payload: NextMoveCompareRequest) -> None:
+    if payload.num_decks not in (1, 2, 4, 6, 8):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="num_decks must be one of 1, 2, 4, 6, or 8.",
+        )
+    counts: dict[Rank, int] = {}
+    for r in payload.player_cards:
+        counts[r] = counts.get(r, 0) + 1
+    counts[payload.dealer_upcard] = counts.get(payload.dealer_upcard, 0) + 1
+    for r in payload.known_removed_cards:
+        counts[r] = counts.get(r, 0) + 1
+
+    max_per_rank = 4 * payload.num_decks
+    for r, count in counts.items():
+        if count > max_per_rank:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Rank '{r.value}' appears {count} times, exceeding {max_per_rank} in a {payload.num_decks}-deck shoe.",
+            )
+
+
+def _classify_hand_category(
+    player_total: int,
+    is_soft: bool,
+    is_pair: bool,
+    is_split_hand: bool,
+) -> str:
+    if is_split_hand:
+        return "split_subhand"
+    if is_pair:
+        return "pair"
+    if is_soft:
+        return "soft"
+    if player_total <= 11:
+        return "hard_4_11"
+    if player_total <= 16:
+        return "hard_12_16"
+    return "hard_17_21"
+
+
+def _build_shared_public_observation(
+    payload: NextMoveCompareRequest,
+    config: GameConfig,
+) -> tuple[PublicGameState, Any, Hand, Card]:
+    """Build ONE strictly masked PublicGameState & EnvObservation shared by every model."""
+    player_card_objs = [
+        Card(rank=r, suit=_ACTION_MAP_SUIT[i % 4])
+        for i, r in enumerate(payload.player_cards)
+    ]
+    upcard_obj = Card(rank=payload.dealer_upcard, suit=Suit.SPADES)
+    removed_card_objs = [
+        Card(rank=r, suit=_ACTION_MAP_SUIT[(i + 1) % 4])
+        for i, r in enumerate(payload.known_removed_cards)
+    ]
+
+    hand = Hand(
+        player_card_objs,
+        bet=1.0,
+        is_split_hand=payload.is_split_hand,
+        is_split_aces=False,
+    )
+    total, is_soft = hand.evaluate()
+    is_natural_bj = hand.is_natural_blackjack
+    is_bust = hand.is_bust
+
+    # Public dealer view: hole card is ALWAYS masked (hidden=True, rank=None, suit=None)
+    public_dealer = PublicDealerView(
+        cards=(CardView.visible(upcard_obj), CardView.face_down()),
+        hole_card_revealed=False,
+        visible_total=Hand([upcard_obj]).total,
+        total=None,
+        is_soft=None,
+        is_natural_blackjack=None,
+        is_bust=False,
+    )
+    public_hand = PublicHandView(
+        cards=tuple(CardView.visible(c) for c in player_card_objs),
+        bet=1.0,
+        total=total,
+        is_soft=is_soft,
+        is_bust=is_bust,
+        is_natural_blackjack=is_natural_bj,
+        is_split_hand=payload.is_split_hand,
+        is_split_aces=False,
+        is_doubled=False,
+        is_stood=False,
+        settlement=None,
+    )
+    public_player = PublicPlayerView(
+        player_id="advisor_player",
+        hands=(public_hand,),
+    )
+
+    total_shoe_cards = 52 * payload.num_decks
+    visible_count = len(player_card_objs) + 1 + len(removed_card_objs)
+    deck_remaining = max(0, total_shoe_cards - visible_count)
+
+    # Running count strictly from public visible cards (never includes hidden hole card)
+    rc = 0
+    for c in (*player_card_objs, upcard_obj, *removed_card_objs):
+        if c.rank in (Rank.TWO, Rank.THREE, Rank.FOUR, Rank.FIVE, Rank.SIX):
+            rc += 1
+        elif c.rank in (Rank.TEN, Rank.JACK, Rank.QUEEN, Rank.KING, Rank.ACE):
+            rc -= 1
+    decks_rem = max(0.25, deck_remaining / 52.0)
+    tc = rc / decks_rem
+
+    public_state = PublicGameState(
+        phase=GamePhase.SETTLED if is_bust else GamePhase.PLAYER_TURN,
+        deal_mode=config.deal_mode,
+        viewer_id="advisor_player",
+        num_decks=payload.num_decks,
+        dealer=public_dealer,
+        players=(public_player,),
+        active_player_id=None if is_bust else "advisor_player",
+        active_hand_index=None if is_bust else 0,
+        deck_remaining=deck_remaining,
+        running_count=rc,
+        true_count=round(tc, 4),
+    )
+
+    obs = build_env_observation(
+        public_state,
+        player_id="advisor_player",
+        config=config,
+        initial_bet=1.0,
+        round_number=1,
+        step_count=0,
+        visible_history_cards=removed_card_objs,
+    )
+    assert_no_hidden_card_leak(obs, public_state)
+    return public_state, obs, hand, upcard_obj
+
+
+def _build_model_benchmark(spec: ModelSpec, bench_suite: dict[str, Any]) -> dict[str, Any] | None:
+    if not bench_suite.get("available"):
+        return None
+    entry = bench_suite.get("models", {}).get(spec.eval_model_name)
+    if not entry:
+        return None
+    return entry
+
+
+def _serialize_model_catalog() -> list[dict[str, Any]]:
+    bench_suite = _load_benchmark_suite()
+    items: list[dict[str, Any]] = []
+    for spec in _MODEL_SPECS:
+        available = True
+        load_error: str | None = None
+        if spec.artifact_rel is not None:
+            try:
+                _load_agent_cached(spec)
+            except Exception as exc:
+                available = False
+                load_error = f"Checkpoint unavailable ({type(exc).__name__})."
+        items.append(
+            {
+                "model_id": spec.model_id,
+                "display_name": spec.display_name,
+                "family": spec.family,
+                "family_label": spec.family_label,
+                "model_version": spec.model_version,
+                "output_kind": spec.output_kind,
+                "output_label_en": spec.output_label_en,
+                "output_label_zh": spec.output_label_zh,
+                "selection_note_en": spec.selection_note_en,
+                "selection_note_zh": spec.selection_note_zh,
+                "available": available,
+                "load_error": load_error,
+                "benchmark": _build_model_benchmark(spec, bench_suite),
+            }
+        )
+    return items
+
+
+# ---------------------------------------------------------------------------
+# FastAPI Routes
+# ---------------------------------------------------------------------------
+
+@router.get("/models")
+def list_next_move_models() -> dict[str, Any]:
+    """Return metadata, availability, and held-out benchmark stats for integrated AI models."""
+    bench_suite = _load_benchmark_suite()
+    return {
+        "models": _serialize_model_catalog(),
+        "benchmark_suite": {
+            "available": bench_suite.get("available", False),
+            "suite_id": bench_suite.get("suite_id"),
+            "dataset_id": bench_suite.get("dataset_id"),
+            "dataset_split": bench_suite.get("dataset_split"),
+            "dataset_seed": bench_suite.get("dataset_seed"),
+            "eval_seed": bench_suite.get("eval_seed"),
+            "n_states": bench_suite.get("n_states"),
+            "exact_states": bench_suite.get("exact_states"),
+            "hybrid_states": bench_suite.get("hybrid_states"),
+        },
+    }
+
+
+@router.post("/compare")
+def compare_next_move_models(payload: NextMoveCompareRequest) -> dict[str, Any]:
+    """Run Oracle and all real trained AI models synchronously on identical public state."""
+    _validate_card_counts(payload)
+
+    rules = DecisionRules(
+        stand_on_soft_17=payload.rules.stand_on_soft_17,
+        blackjack_payout_ratio=payload.rules.blackjack_payout_ratio,
+        allow_double_after_split=payload.rules.allow_double_after_split,
+        allow_resplit=payload.rules.allow_resplit,
+        split_by_value=payload.rules.split_by_value,
+        dealer_peek_for_blackjack=payload.rules.dealer_peek_for_blackjack,
+    )
+    game_config = GameConfig(
+        stand_on_soft_17=payload.rules.stand_on_soft_17,
+        blackjack_payout_ratio=payload.rules.blackjack_payout_ratio,
+        allow_double_after_split=payload.rules.allow_double_after_split,
+        allow_resplit=payload.rules.allow_resplit,
+        split_by_value=payload.rules.split_by_value,
+        dealer_peek_for_blackjack=payload.rules.dealer_peek_for_blackjack,
+    )
+
+    # 1. Build ONE strictly masked public state & observation for all models
+    public_state, obs, hand, upcard_obj = _build_shared_public_observation(payload, game_config)
+    legal_action_values = [a.value for a in obs.legal_actions]
+    hand_category = _classify_hand_category(
+        obs.hand_total,
+        obs.hand_is_soft,
+        obs.is_pair,
+        payload.is_split_hand,
+    )
+
+    # 2. Run EXISTING untouched Oracle (`analyze_decision_v1_1`)
+    oracle_t0 = time.perf_counter()
+    try:
+        oracle_raw = analyze_decision_v1_1(
+            player_cards=payload.player_cards,
+            dealer_upcard=payload.dealer_upcard,
+            num_decks=payload.num_decks,
+            known_removed_cards=payload.known_removed_cards,
+            rules=rules,
+            calculation_mode=payload.calculation_mode,
+            num_simulations=payload.num_simulations,
+            seed=payload.seed,
+        ).to_dict()
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    oracle_latency_ms = round((time.perf_counter() - oracle_t0) * 1000.0, 4)
+
+    # Effective Oracle action obeying the exact same split-hand legality mask
+    effective_oracle_evals = list(oracle_raw.get("action_evaluations") or [])
+    if payload.is_split_hand:
+        effective_oracle_evals = [
+            ev
+            for ev in effective_oracle_evals
+            if ev.get("action") != "split"
+            and not (ev.get("action") == "double_down" and not payload.rules.allow_double_after_split)
+        ]
+    effective_oracle_evals.sort(key=lambda r: float(r.get("ev_per_unit", -999.0)), reverse=True)
+    oracle_action: str | None = (
+        None
+        if obs.hand_is_bust
+        else (effective_oracle_evals[0]["action"] if effective_oracle_evals else oracle_raw.get("recommended_action"))
+    )
+    oracle_action_evs = {
+        str(ev["action"]): round(float(ev["ev_per_unit"]), 6)
+        for ev in effective_oracle_evals
+        if ev.get("action") in legal_action_values
+    }
+
+    bench_suite = _load_benchmark_suite()
+
+    # 3. Run every integrated real model on the EXACT same public observation
+    predictions: list[dict[str, Any]] = []
+    for spec in _MODEL_SPECS:
+        benchmark = _build_model_benchmark(spec, bench_suite)
+
+        if obs.hand_is_bust or not obs.legal_actions:
+            predictions.append(
+                {
+                    "model_id": spec.model_id,
+                    "display_name": spec.display_name,
+                    "family": spec.family,
+                    "family_label": spec.family_label,
+                    "model_version": spec.model_version,
+                    "status": "no_legal_action",
+                    "error": None,
+                    "predicted_action": None,
+                    "legal_actions": [],
+                    "agrees_with_oracle": None,
+                    "output_kind": spec.output_kind,
+                    "output_label_en": spec.output_label_en,
+                    "output_label_zh": spec.output_label_zh,
+                    "action_outputs": {},
+                    "latency_ms": 0.0,
+                    "cached": True,
+                    "selection_note_en": spec.selection_note_en,
+                    "selection_note_zh": spec.selection_note_zh,
+                    "state_meta": None,
+                    "benchmark": benchmark,
+                }
+            )
+            continue
+
+        try:
+            if spec.family == "rule_based":
+                t0 = time.perf_counter()
+                advice = recommend_action(
+                    hand,
+                    upcard_obj,
+                    stand_on_soft_17=game_config.stand_on_soft_17,
+                    allow_double_after_split=game_config.allow_double_after_split,
+                    allow_resplit=game_config.allow_resplit,
+                    split_by_value=game_config.split_by_value,
+                )
+                latency_ms = round((time.perf_counter() - t0) * 1000.0, 4)
+                chosen = advice.recommended_action.value
+                # Sanity check legality invariant
+                if chosen not in legal_action_values:
+                    raise RuntimeError("Rule baseline chose an illegal action.")
+                predictions.append(
+                    {
+                        "model_id": spec.model_id,
+                        "display_name": spec.display_name,
+                        "family": spec.family,
+                        "family_label": spec.family_label,
+                        "model_version": spec.model_version,
+                        "status": "ok",
+                        "error": None,
+                        "predicted_action": chosen,
+                        "legal_actions": legal_action_values,
+                        "agrees_with_oracle": (chosen == oracle_action) if oracle_action else None,
+                        "output_kind": spec.output_kind,
+                        "output_label_en": spec.output_label_en,
+                        "output_label_zh": spec.output_label_zh,
+                        "action_outputs": {},
+                        "latency_ms": latency_ms,
+                        "cached": True,
+                        "selection_note_en": spec.selection_note_en,
+                        "selection_note_zh": spec.selection_note_zh,
+                        "state_meta": {
+                            "ideal_action": advice.ideal_action.value,
+                            "fallback_applied": advice.ideal_action != advice.recommended_action,
+                        },
+                        "benchmark": benchmark,
+                    }
+                )
+                continue
+
+            agent, cached = _load_agent_cached(spec)
+            decision = agent.decide(obs)
+            chosen = decision.chosen_action.value
+            if chosen not in legal_action_values:
+                raise RuntimeError("Model selected an illegal action outside the public action mask.")
+
+            action_outputs: dict[str, float] = {}
+            state_meta: dict[str, Any] | None = None
+            if spec.family == "supervised_nn":
+                action_outputs = {k: round(float(v), 6) for k, v in decision.predicted_evs.items()}
+            elif spec.family == "deep_rl":
+                action_outputs = {k: round(float(v), 6) for k, v in decision.q_values.items()}
+                state_meta = {"double_dqn": bool(agent.config.use_double_dqn)}
+            elif spec.family == "tabular_rl":
+                action_outputs = {k: round(float(v), 6) for k, v in decision.q_values.items()}
+                state_key = agent.encode_obs_key(obs)
+                visits = int(agent.get_total_visits(state_key))
+                state_meta = {
+                    "key_mode": agent.config.key_mode,
+                    "state_visited": state_key in agent.q_table,
+                    "visit_count": visits,
+                    "default_policy": agent.config.default_action_strategy,
+                }
+
+            predictions.append(
+                {
+                    "model_id": spec.model_id,
+                    "display_name": spec.display_name,
+                    "family": spec.family,
+                    "family_label": spec.family_label,
+                    "model_version": spec.model_version,
+                    "status": "ok",
+                    "error": None,
+                    "predicted_action": chosen,
+                    "legal_actions": legal_action_values,
+                    "agrees_with_oracle": (chosen == oracle_action) if oracle_action else None,
+                    "output_kind": spec.output_kind,
+                    "output_label_en": spec.output_label_en,
+                    "output_label_zh": spec.output_label_zh,
+                    "action_outputs": action_outputs,
+                    "latency_ms": round(float(decision.latency_ms), 4),
+                    "cached": cached,
+                    "selection_note_en": spec.selection_note_en,
+                    "selection_note_zh": spec.selection_note_zh,
+                    "state_meta": state_meta,
+                    "benchmark": benchmark,
+                }
+            )
+        except FileNotFoundError:
+            predictions.append(
+                {
+                    "model_id": spec.model_id,
+                    "display_name": spec.display_name,
+                    "family": spec.family,
+                    "family_label": spec.family_label,
+                    "model_version": spec.model_version,
+                    "status": "unavailable",
+                    "error": "Checkpoint file is missing or unavailable.",
+                    "predicted_action": None,
+                    "legal_actions": legal_action_values,
+                    "agrees_with_oracle": None,
+                    "output_kind": spec.output_kind,
+                    "output_label_en": spec.output_label_en,
+                    "output_label_zh": spec.output_label_zh,
+                    "action_outputs": {},
+                    "latency_ms": None,
+                    "cached": False,
+                    "selection_note_en": spec.selection_note_en,
+                    "selection_note_zh": spec.selection_note_zh,
+                    "state_meta": None,
+                    "benchmark": benchmark,
+                }
+            )
+        except Exception as exc:
+            predictions.append(
+                {
+                    "model_id": spec.model_id,
+                    "display_name": spec.display_name,
+                    "family": spec.family,
+                    "family_label": spec.family_label,
+                    "model_version": spec.model_version,
+                    "status": "error",
+                    "error": f"Model inference failed ({type(exc).__name__}).",
+                    "predicted_action": None,
+                    "legal_actions": legal_action_values,
+                    "agrees_with_oracle": None,
+                    "output_kind": spec.output_kind,
+                    "output_label_en": spec.output_label_en,
+                    "output_label_zh": spec.output_label_zh,
+                    "action_outputs": {},
+                    "latency_ms": None,
+                    "cached": False,
+                    "selection_note_en": spec.selection_note_en,
+                    "selection_note_zh": spec.selection_note_zh,
+                    "state_meta": None,
+                    "benchmark": benchmark,
+                }
+            )
+
+    return {
+        "shared_public_state": {
+            "player_cards": [r.value for r in payload.player_cards],
+            "dealer_upcard": payload.dealer_upcard.value,
+            "dealer_hole_card_hidden": not public_state.dealer.hole_card_revealed,
+            "player_total": obs.hand_total,
+            "is_soft": obs.hand_is_soft,
+            "is_pair": obs.is_pair,
+            "is_bust": obs.hand_is_bust,
+            "is_split_hand": payload.is_split_hand,
+            "hand_category": hand_category,
+            "legal_actions": legal_action_values,
+            "num_decks": payload.num_decks,
+            "running_count": public_state.running_count,
+            "true_count": public_state.true_count,
+            "stand_on_soft_17": payload.rules.stand_on_soft_17,
+            "allow_double_after_split": payload.rules.allow_double_after_split,
+            "dealer_peek_for_blackjack": payload.rules.dealer_peek_for_blackjack,
+        },
+        "oracle": {
+            "model_id": "oracle_v1_1",
+            "display_name": "Blackjack 1.1 Oracle",
+            "model_version": oracle_raw.get("calculation_method") or "auto",
+            "calculation_method": oracle_raw.get("calculation_method"),
+            "recommended_action": oracle_action,
+            "action_evs": oracle_action_evs,
+            "latency_ms": oracle_latency_ms,
+            "legal_actions": legal_action_values,
+            "raw_analysis": oracle_raw,
+        },
+        "models": predictions,
+        "benchmark_suite": {
+            "available": bench_suite.get("available", False),
+            "suite_id": bench_suite.get("suite_id"),
+            "dataset_id": bench_suite.get("dataset_id"),
+            "dataset_split": bench_suite.get("dataset_split"),
+            "dataset_seed": bench_suite.get("dataset_seed"),
+            "eval_seed": bench_suite.get("eval_seed"),
+            "n_states": bench_suite.get("n_states"),
+            "exact_states": bench_suite.get("exact_states"),
+            "hybrid_states": bench_suite.get("hybrid_states"),
+        },
+    }

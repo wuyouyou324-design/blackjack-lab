@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.model_lab import router as model_lab_router
+from app.api.next_move_ai import router as next_move_ai_router
 from app.api.rooms import router as rooms_router
 from app.api.routes import router as api_router
 
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     application.include_router(api_router)
     application.include_router(rooms_router)
     application.include_router(model_lab_router)
+    application.include_router(next_move_ai_router)
     return application
 
 
