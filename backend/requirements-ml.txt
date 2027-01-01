@@ -1,0 +1,13 @@
+# Optional Machine Learning dependencies for Blackjack Lab (Phases 3-5).
+# Deliberately separated from backend/requirements.txt so standard FastAPI / Render
+# deployments remain lightweight and do not install heavy ML packages.
+#
+# Currently enabled for Phases 2-4 (NumPy + CPU PyTorch):
+# Recommended CPU-only PyTorch install:
+#   pip install -r backend/requirements-ml.txt --extra-index-url https://download.pytorch.org/whl/cpu
+numpy>=1.26,<3.0
+torch>=2.2.0
+
+# Optional / deferred (not required by Phases 3-4):
+# scikit-learn>=1.4.0
+

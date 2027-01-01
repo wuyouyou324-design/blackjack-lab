@@ -1,0 +1,56 @@
+{
+  "dataset_schema_version": "dataset_v1.1",
+  "purpose": "independent_unseen_evaluation_set",
+  "oracle_model": "Blackjack 1.1",
+  "oracle_mode": "auto",
+  "oracle_num_simulations": 2000,
+  "seed": 7777,
+  "split_seed": 7777,
+  "reference_dataset_dir": "ml_artifacts/datasets/formal_6d",
+  "group_overlap_with_reference": 0,
+  "skipped_overlapping_candidates": 759,
+  "env_config": {
+    "num_decks": 6,
+    "penetration": 0.75,
+    "stand_on_soft_17": true,
+    "blackjack_payout_ratio": 1.5,
+    "allow_double_after_split": true,
+    "split_by_value": true,
+    "dealer_peek_for_blackjack": true,
+    "auto_reshuffle_shoe": true,
+    "initial_bet": 1.0,
+    "max_steps_per_episode": 32,
+    "skip_immediate_terminal": true,
+    "deal_mode": "face_up",
+    "player_id": "agent"
+  },
+  "num_samples": 150,
+  "episodes_played": 651,
+  "generation_time_sec": 43.8242,
+  "split_counts": {
+    "unseen": 150
+  },
+  "calculation_method_counts": {
+    "hybrid_exact_and_monte_carlo": 77,
+    "exact_combinatorial": 73
+  },
+  "label_precision": {
+    "mean_mc_std_error_per_unit": 0.025862,
+    "max_mc_std_error_per_unit": 0.053881
+  },
+  "leakage_verification": {
+    "verified_zero_leakage": true,
+    "splits_present": [
+      "unseen"
+    ],
+    "unique_groups_per_split": {
+      "unseen": 109
+    },
+    "unique_fingerprints_per_split": {
+      "unseen": 150
+    },
+    "group_overlaps": {},
+    "fingerprint_overlaps": {},
+    "reference_group_overlap": 0
+  }
+}

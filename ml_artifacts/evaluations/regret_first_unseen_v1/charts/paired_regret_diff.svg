@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="496" viewBox="0 0 880 496" role="img" aria-label="Paired Per-Decision Regret Differences (model_a - model_b)">
+<rect width="880" height="496" fill="#ffffff" rx="8"/>
+<style>text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; fill: #111827; }</style>
+<text x="24" y="34" font-size="16" font-weight="700">Paired Per-Decision Regret Differences (model_a - model_b)</text>
+<text x="24" y="54" font-size="11" fill="#6b7280">Negative = model_a has lower regret. Zero crossed = insufficient evidence.</text>
+<line x1="290.0" y1="68" x2="290.0" y2="452" stroke="#e5e7eb" stroke-width="1.0"/>
+<text x="290.0" y="468" font-size="10" text-anchor="middle" fill="#6b7280">-0.418</text>
+<line x1="400.0" y1="68" x2="400.0" y2="452" stroke="#e5e7eb" stroke-width="1.0"/>
+<text x="400.0" y="468" font-size="10" text-anchor="middle" fill="#6b7280">-0.209</text>
+<line x1="510.0" y1="68" x2="510.0" y2="452" stroke="#374151" stroke-width="1.6" stroke-dasharray="4,3"/>
+<text x="510.0" y="468" font-size="10" text-anchor="middle" fill="#6b7280">+0.000</text>
+<line x1="620.0" y1="68" x2="620.0" y2="452" stroke="#e5e7eb" stroke-width="1.0"/>
+<text x="620.0" y="468" font-size="10" text-anchor="middle" fill="#6b7280">+0.209</text>
+<line x1="730.0" y1="68" x2="730.0" y2="452" stroke="#e5e7eb" stroke-width="1.0"/>
+<text x="730.0" y="468" font-size="10" text-anchor="middle" fill="#6b7280">+0.418</text>
+<text x="278" y="95.0" font-size="11" text-anchor="end">Supervised Neural AI − Random AI</text>
+<line x1="318.7" y1="91.0" x2="399.3" y2="91.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="359.0" cy="91.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="95.0" font-size="10" fill="#2563eb">-0.2872 (p=0)</text>
+<text x="278" y="129.0" font-size="11" text-anchor="end">Supervised Neural AI − Basic Strategy AI</text>
+<line x1="518.8" y1="125.0" x2="539.3" y2="125.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="529.0" cy="125.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="129.0" font-size="10" fill="#2563eb">+0.0362 (p=0.000331)</text>
+<text x="278" y="163.0" font-size="11" text-anchor="end">Supervised Neural AI − EV Maximizer AI (DP Approx)</text>
+<line x1="519.7" y1="159.0" x2="540.1" y2="159.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="529.9" cy="159.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="163.0" font-size="10" fill="#2563eb">+0.0379 (p=0.000176)</text>
+<text x="278" y="197.0" font-size="11" text-anchor="end">Supervised Neural AI − Tabular Q-Learning</text>
+<line x1="428.3" y1="193.0" x2="477.9" y2="193.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="453.1" cy="193.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="197.0" font-size="10" fill="#2563eb">-0.1082 (p=1.2e-05)</text>
+<text x="278" y="231.0" font-size="11" text-anchor="end">Supervised Neural AI − DQN AI</text>
+<line x1="461.3" y1="227.0" x2="493.0" y2="227.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="477.2" cy="227.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="231.0" font-size="10" fill="#2563eb">-0.0625 (p=7e-05)</text>
+<text x="278" y="265.0" font-size="11" text-anchor="end">Basic Strategy AI − EV Maximizer AI (DP Approx)</text>
+<line x1="510.1" y1="261.0" x2="511.7" y2="261.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="510.9" cy="261.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="265.0" font-size="10" fill="#2563eb">+0.0017 (p=0.0314)</text>
+<text x="278" y="299.0" font-size="11" text-anchor="end">Basic Strategy AI − DQN AI</text>
+<line x1="441.9" y1="295.0" x2="474.3" y2="295.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="458.1" cy="295.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="299.0" font-size="10" fill="#2563eb">-0.0987 (p=0)</text>
+<text x="278" y="333.0" font-size="11" text-anchor="end">Basic Strategy AI − Tabular Q-Learning</text>
+<line x1="409.1" y1="329.0" x2="459.0" y2="329.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="434.1" cy="329.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="333.0" font-size="10" fill="#2563eb">-0.1444 (p=0)</text>
+<text x="278" y="367.0" font-size="11" text-anchor="end">EV Maximizer AI (DP Approx) − DQN AI</text>
+<line x1="441.1" y1="363.0" x2="473.4" y2="363.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="457.2" cy="363.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="367.0" font-size="10" fill="#2563eb">-0.1003 (p=0)</text>
+<text x="278" y="401.0" font-size="11" text-anchor="end">EV Maximizer AI (DP Approx) − Tabular Q-Learning</text>
+<line x1="408.3" y1="397.0" x2="458.1" y2="397.0" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="433.2" cy="397.0" r="4.2" fill="#2563eb"/>
+<text x="740" y="401.0" font-size="10" fill="#2563eb">-0.1460 (p=0)</text>
+<text x="278" y="435.0" font-size="11" text-anchor="end">DQN AI − Tabular Q-Learning</text>
+<line x1="456.2" y1="431.0" x2="515.7" y2="431.0" stroke="#64748b" stroke-width="2.2"/>
+<circle cx="486.0" cy="431.0" r="4.2" fill="#64748b"/>
+<text x="740" y="435.0" font-size="10" fill="#64748b">-0.0457 (p=0.112)</text>
+</svg>

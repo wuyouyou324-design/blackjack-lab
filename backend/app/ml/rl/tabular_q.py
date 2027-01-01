@@ -1,0 +1,291 @@
+"""Tabular Q-Learning baseline for Blackjack Lab (explicitly separate from DQN).
+
+Uses the discrete, lossy `TabularStateKey` from `StateEncoder` and a dictionary Q-table
+mapping `state_key -> [Q_hit, Q_stand, Q_double, Q_split]`.
+
+Purpose:
+- Validate environment transitions, action masking, and reward conservation on a
+  simple, interpretable RL algorithm before scaling to neural function approximation (DQN).
+
+Limitations (always persisted in checkpoints):
+- `TabularStateKey` collapses remaining deck composition into a coarse Hi-Lo True Count
+  bucket and is NOT strictly Markov for finite-deck Blackjack.
+- Rule configuration is external to the key; maintain separate Q-tables per rule set.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import random
+import time
+from typing import Literal
+
+from app.engine.enums import PlayerAction
+from app.ml.rl.types import MODEL_FAMILY_TABULAR_RL, RLDecision
+from app.ml.state_encoder import (
+    TABULAR_SCHEMA_VERSION,
+    TABULAR_STATE_LIMITATIONS,
+    StateEncoder,
+)
+from app.ml.types import (
+    ACTION_ORDER,
+    ACTION_TO_INDEX,
+    INDEX_TO_ACTION,
+    NUM_ACTIONS,
+    EnvConfig,
+    EnvObservation,
+)
+
+TABULAR_Q_CHECKPOINT_VERSION: str = "tab_q_v1.0"
+
+
+@dataclass(frozen=True, slots=True)
+class TabularQConfig:
+    """Hyperparameters for Tabular Q-Learning."""
+
+    alpha: float = 0.05
+    gamma: float = 1.0
+    eps_start: float = 1.0
+    eps_end: float = 0.05
+    eps_decay_episodes: int = 10000
+    use_visit_decay_alpha: bool = True
+    min_alpha: float = 0.005
+    initial_q: float = 0.0
+    model_version: str = "tabular_q_v1.0"
+
+    def __post_init__(self) -> None:
+        if not (0.0 < self.alpha <= 1.0):
+            raise ValueError(f"alpha must be in (0, 1], got {self.alpha}.")
+        if not (0.0 <= self.gamma <= 1.0):
+            raise ValueError(f"gamma must be in [0, 1], got {self.gamma}.")
+        if not (0.0 <= self.eps_end <= self.eps_start <= 1.0):
+            raise ValueError("Epsilon values must satisfy 0 <= eps_end <= eps_start <= 1.")
+        if self.eps_decay_episodes < 1:
+            raise ValueError(f"eps_decay_episodes must be >= 1, got {self.eps_decay_episodes}.")
+        if not (0.0 < self.min_alpha <= self.alpha):
+            raise ValueError(f"min_alpha must be in (0, alpha], got {self.min_alpha}.")
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "alpha": self.alpha,
+            "gamma": self.gamma,
+            "eps_start": self.eps_start,
+            "eps_end": self.eps_end,
+            "eps_decay_episodes": self.eps_decay_episodes,
+            "use_visit_decay_alpha": self.use_visit_decay_alpha,
+            "min_alpha": self.min_alpha,
+            "initial_q": self.initial_q,
+            "model_version": self.model_version,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, object]) -> TabularQConfig:
+        return cls(
+            alpha=float(data.get("alpha", 0.05)),  # type: ignore[arg-type]
+            gamma=float(data.get("gamma", 1.0)),  # type: ignore[arg-type]
+            eps_start=float(data.get("eps_start", 1.0)),  # type: ignore[arg-type]
+            eps_end=float(data.get("eps_end", 0.05)),  # type: ignore[arg-type]
+            eps_decay_episodes=int(data.get("eps_decay_episodes", 10000)),  # type: ignore[arg-type]
+            use_visit_decay_alpha=bool(data.get("use_visit_decay_alpha", True)),
+            min_alpha=float(data.get("min_alpha", 0.005)),  # type: ignore[arg-type]
+            initial_q=float(data.get("initial_q", 0.0)),  # type: ignore[arg-type]
+            model_version=str(data.get("model_version", "tabular_q_v1.0")),
+        )
+
+
+class TabularQLearningAgent:
+    """Discrete Tabular Q-Learning agent with strict legal-action masking."""
+
+    model_family: Literal["tabular_rl"] = MODEL_FAMILY_TABULAR_RL
+
+    def __init__(
+        self,
+        config: TabularQConfig | None = None,
+        *,
+        encoder: StateEncoder | None = None,
+        rng: random.Random | None = None,
+        name: str = "Tabular Q-Learning",
+    ) -> None:
+        self.config: TabularQConfig = config if config is not None else TabularQConfig()
+        self.encoder: StateEncoder = encoder if encoder is not None else StateEncoder()
+        self._rng: random.Random = rng if rng is not None else random.Random(2026)
+        self.name: str = name
+        self.q_table: dict[str, list[float]] = {}
+        self.visit_counts: dict[str, list[int]] = {}
+        self.episodes_trained: int = 0
+        self.total_updates: int = 0
+        self.training_time_sec: float = 0.0
+        self.seed: int | None = None
+        self.env_config_meta: dict[str, object] | None = None
+
+    def _ensure_state(self, state_key: str) -> list[float]:
+        row = self.q_table.get(state_key)
+        if row is None:
+            row = [self.config.initial_q] * NUM_ACTIONS
+            self.q_table[state_key] = row
+            self.visit_counts[state_key] = [0] * NUM_ACTIONS
+        return row
+
+    def current_epsilon(self, episode_index: int | None = None) -> float:
+        ep = self.episodes_trained if episode_index is None else episode_index
+        frac = min(1.0, max(0.0, ep / float(self.config.eps_decay_episodes)))
+        return self.config.eps_start + frac * (self.config.eps_end - self.config.eps_start)
+
+    def get_q_values(self, state_key: str) -> tuple[float, float, float, float]:
+        row = self.q_table.get(state_key)
+        if row is None:
+            return (self.config.initial_q,) * NUM_ACTIONS  # type: ignore[return-value]
+        return tuple(row)  # type: ignore[return-value]
+
+    def select_action(
+        self,
+        obs: EnvObservation,
+        *,
+        explore: bool = False,
+        epsilon: float | None = None,
+    ) -> tuple[PlayerAction, bool, float]:
+        """Select a strictly legal action using epsilon-greedy over discrete Q-values."""
+        legal = obs.legal_actions
+        if not legal:
+            raise ValueError("No legal actions available for TabularQLearningAgent.")
+        state_key = self.encoder.encode_tabular_key(obs).to_string()
+        eps = (self.current_epsilon() if epsilon is None else epsilon) if explore else 0.0
+
+        if explore and self._rng.random() < eps:
+            return self._rng.choice(legal), True, eps
+
+        q_row = self.get_q_values(state_key)
+        best_val = max(q_row[ACTION_TO_INDEX[a]] for a in legal)
+        best_actions = [a for a in legal if q_row[ACTION_TO_INDEX[a]] == best_val]
+        chosen = best_actions[0] if len(best_actions) == 1 else self._rng.choice(best_actions)
+        return chosen, False, eps
+
+    def decide(self, obs: EnvObservation) -> RLDecision:
+        """Greedy decision wrapper returning structured `RLDecision`."""
+        t0 = time.perf_counter()
+        state_key = self.encoder.encode_tabular_key(obs).to_string()
+        chosen, exploratory, eps = self.select_action(obs, explore=False)
+        q_row = self.get_q_values(state_key)
+        q_map = {a.value: float(q_row[ACTION_TO_INDEX[a]]) for a in obs.legal_actions}
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        return RLDecision(
+            model_name=self.name,
+            model_family=self.model_family,
+            model_version=self.config.model_version,
+            chosen_action=chosen,
+            legal_actions=obs.legal_actions,
+            q_values=q_map,
+            epsilon_used=eps,
+            was_exploratory=exploratory,
+            latency_ms=latency_ms,
+        )
+
+    def update(
+        self,
+        *,
+        state_key: str,
+        action: PlayerAction | int,
+        reward: float,
+        next_state_key: str | None,
+        next_action_mask: tuple[bool, bool, bool, bool],
+        done: bool,
+    ) -> float:
+        """Perform one masked Tabular Q-Learning TD update; returns TD error."""
+        action_idx = ACTION_TO_INDEX[action] if isinstance(action, PlayerAction) else int(action)
+        q_row = self._ensure_state(state_key)
+        counts = self.visit_counts[state_key]
+        counts[action_idx] += 1
+
+        if done or next_state_key is None or not any(next_action_mask):
+            max_next_q = 0.0
+        else:
+            next_q_row = self.get_q_values(next_state_key)
+            max_next_q = max(
+                next_q_row[i] for i in range(NUM_ACTIONS) if next_action_mask[i]
+            )
+
+        target = float(reward) + self.config.gamma * max_next_q
+        td_error = target - q_row[action_idx]
+
+        if self.config.use_visit_decay_alpha:
+            step_alpha = max(self.config.min_alpha, self.config.alpha / (1.0 + 0.01 * counts[action_idx]))
+        else:
+            step_alpha = self.config.alpha
+
+        q_row[action_idx] += step_alpha * td_error
+        self.total_updates += 1
+        return td_error
+
+    def save(
+        self,
+        path: str | Path,
+        *,
+        env_config: EnvConfig | None = None,
+        extra_metadata: dict[str, object] | None = None,
+    ) -> str:
+        """Save Tabular Q-table and explicit schema/limitation metadata to JSON."""
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        payload: dict[str, object] = {
+            "model_family": MODEL_FAMILY_TABULAR_RL,
+            "model_version": self.config.model_version,
+            "checkpoint_schema_version": TABULAR_Q_CHECKPOINT_VERSION,
+            "tabular_schema_version": TABULAR_SCHEMA_VERSION,
+            "tabular_limitations": list(TABULAR_STATE_LIMITATIONS),
+            "action_order": [a.value for a in ACTION_ORDER],
+            "config": self.config.to_dict(),
+            "env_config": (
+                env_config.to_dict() if env_config is not None else self.env_config_meta
+            ),
+            "seed": self.seed,
+            "episodes_trained": self.episodes_trained,
+            "total_updates": self.total_updates,
+            "training_time_sec": round(self.training_time_sec, 4),
+            "num_states_visited": len(self.q_table),
+            "q_table": {
+                k: [round(float(v), 8) for v in vals] for k, vals in sorted(self.q_table.items())
+            },
+            "visit_counts": {k: list(vals) for k, vals in sorted(self.visit_counts.items())},
+        }
+        if extra_metadata:
+            payload["extra"] = dict(extra_metadata)
+        out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return str(out)
+
+    @classmethod
+    def load(
+        cls,
+        path: str | Path,
+        *,
+        rng: random.Random | None = None,
+        name: str = "Tabular Q-Learning",
+    ) -> tuple[TabularQLearningAgent, dict[str, object]]:
+        """Load a saved Tabular Q-Learning JSON checkpoint."""
+        in_path = Path(path)
+        if not in_path.exists():
+            raise FileNotFoundError(f"Tabular Q checkpoint not found: {in_path}")
+        payload = json.loads(in_path.read_text(encoding="utf-8"))
+        if payload.get("model_family") != MODEL_FAMILY_TABULAR_RL:
+            raise ValueError(
+                f"Expected model_family='{MODEL_FAMILY_TABULAR_RL}', got {payload.get('model_family')!r}."
+            )
+        if payload.get("tabular_schema_version") != TABULAR_SCHEMA_VERSION:
+            raise ValueError(
+                f"Tabular schema mismatch: checkpoint={payload.get('tabular_schema_version')!r}, "
+                f"runtime={TABULAR_SCHEMA_VERSION!r}."
+            )
+        cfg = TabularQConfig.from_dict(payload["config"])  # type: ignore[arg-type]
+        agent = cls(cfg, rng=rng, name=name)
+        raw_q = payload.get("q_table", {})
+        raw_c = payload.get("visit_counts", {})
+        for k, vals in raw_q.items():
+            agent.q_table[str(k)] = [float(v) for v in vals]
+            agent.visit_counts[str(k)] = [int(c) for c in raw_c.get(k, [0] * NUM_ACTIONS)]
+        agent.episodes_trained = int(payload.get("episodes_trained", 0))
+        agent.total_updates = int(payload.get("total_updates", 0))
+        agent.training_time_sec = float(payload.get("training_time_sec", 0.0))
+        agent.seed = payload.get("seed")  # type: ignore[assignment]
+        agent.env_config_meta = payload.get("env_config")  # type: ignore[assignment]
+        return agent, payload

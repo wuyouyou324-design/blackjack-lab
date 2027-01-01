@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="382" viewBox="0 0 820 382" role="img" aria-label="Error Share: Low-Regret (&lt;0.02) vs High-Regret (&gt;=0.10) Impact">
+<rect width="820" height="382" fill="#ffffff" rx="8"/>
+<style>text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; fill: #111827; }</style>
+<text x="24" y="34" font-size="16" font-weight="700">Error Share: Low-Regret (&lt;0.02) vs High-Regret (&gt;=0.10) Impact</text>
+<text x="24" y="54" font-size="11" fill="#6b7280">Fraction of total accumulated regret coming from minor close calls vs major blunders.</text>
+<rect x="520" y="22" width="12" height="10" fill="#0d9488" rx="2"/>
+<text x="536" y="31" font-size="10.5">Low (&lt;0.02)</text>
+<rect x="606" y="22" width="12" height="10" fill="#d97706" rx="2"/>
+<text x="622" y="31" font-size="10.5">Mid (0.02-0.10)</text>
+<rect x="710" y="22" width="12" height="10" fill="#dc2626" rx="2"/>
+<text x="726" y="31" font-size="10.5">High (&gt;=0.10)</text>
+<text x="188" y="98" font-size="12" font-weight="600" text-anchor="end">Random AI</text>
+<rect x="200.0" y="84" width="10.3" height="20" fill="#d97706"/>
+<rect x="210.3" y="84" width="553.3" height="20" fill="#dc2626"/>
+<text x="772" y="98" font-size="10.5" fill="#6b7280">98% hi</text>
+<text x="188" y="142" font-size="12" font-weight="600" text-anchor="end">Basic Strategy AI</text>
+<rect x="200.0" y="128" width="2.9" height="20" fill="#0d9488"/>
+<rect x="202.9" y="128" width="561.1" height="20" fill="#d97706"/>
+<text x="772" y="142" font-size="10.5" fill="#6b7280">0% hi</text>
+<text x="188" y="186" font-size="12" font-weight="600" text-anchor="end">EV Maximizer AI (DP Approx)</text>
+<rect x="200.0" y="172" width="564.0" height="20" fill="#d97706"/>
+<text x="772" y="186" font-size="10.5" fill="#6b7280">0% hi</text>
+<text x="188" y="230" font-size="12" font-weight="600" text-anchor="end">Supervised Neural AI</text>
+<rect x="200.0" y="216" width="3.0" height="20" fill="#0d9488"/>
+<rect x="203.0" y="216" width="84.7" height="20" fill="#d97706"/>
+<rect x="287.7" y="216" width="476.3" height="20" fill="#dc2626"/>
+<text x="772" y="230" font-size="10.5" fill="#6b7280">84% hi</text>
+<text x="188" y="274" font-size="12" font-weight="600" text-anchor="end">Tabular Q-Learning</text>
+<rect x="200.0" y="260" width="1.0" height="20" fill="#0d9488"/>
+<rect x="201.0" y="260" width="28.9" height="20" fill="#d97706"/>
+<rect x="229.9" y="260" width="534.1" height="20" fill="#dc2626"/>
+<text x="772" y="274" font-size="10.5" fill="#6b7280">95% hi</text>
+<text x="188" y="318" font-size="12" font-weight="600" text-anchor="end">DQN AI</text>
+<rect x="200.0" y="304" width="1.7" height="20" fill="#0d9488"/>
+<rect x="201.7" y="304" width="37.9" height="20" fill="#d97706"/>
+<rect x="239.6" y="304" width="524.4" height="20" fill="#dc2626"/>
+<text x="772" y="318" font-size="10.5" fill="#6b7280">93% hi</text>
+</svg>

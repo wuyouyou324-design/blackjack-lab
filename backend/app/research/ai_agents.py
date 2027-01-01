@@ -48,6 +48,7 @@ class AIObservation:
     blackjack_payout_ratio: float
     allow_double_after_split: bool
     dealer_peek_for_blackjack: bool
+    split_by_value: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -252,6 +253,7 @@ def build_ai_observation_from_public_state(
         blackjack_payout_ratio=config.blackjack_payout_ratio,
         allow_double_after_split=config.allow_double_after_split,
         dealer_peek_for_blackjack=config.dealer_peek_for_blackjack,
+        split_by_value=config.split_by_value,
     )
 
 
@@ -282,7 +284,7 @@ class BasicStrategyAI(BaseBlackjackAI):
             stand_on_soft_17=observation.stand_on_soft_17,
             allow_double_after_split=observation.allow_double_after_split,
             allow_resplit=False,
-            split_by_value=True,
+            split_by_value=observation.split_by_value,
         )
 
         chosen = decision.recommended_action

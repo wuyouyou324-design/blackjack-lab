@@ -1,0 +1,481 @@
+{
+  "schema_version": "registry_v1.0",
+  "entries": [
+    {
+      "run_id": "20270101T040552Z_supervised_nn_s2026",
+      "created_at_utc": "2027-01-01T04:05:52.446446+00:00",
+      "model_family": "supervised_nn",
+      "model_version": "sup_mlp_long_v1.0",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "best_weights": "ml_artifacts/long_runs/supervised/best/model.pt",
+        "latest_dir": "ml_artifacts/long_runs/supervised/latest"
+      },
+      "metrics": {
+        "model_name": "Supervised Neural AI",
+        "model_family": "supervised_nn",
+        "model_version": "sup_mlp_long_v1.0",
+        "checkpoint_path": "ml_artifacts/long_runs/supervised/best/model.pt",
+        "training_time_sec": 1.4767,
+        "eval_seed": 9001,
+        "eval_episodes": 2000,
+        "total_hands": 2014,
+        "avg_reward_units": -0.0455,
+        "ev_percent": -4.55,
+        "std_dev_units": 0.995955,
+        "std_error_units": 0.02227,
+        "ci_95_low_units": -0.08915,
+        "ci_95_high_units": -0.00185,
+        "win_rate": 0.437438,
+        "loss_rate": 0.481629,
+        "push_rate": 0.080933,
+        "bust_rate": 0.141509,
+        "blackjack_rate": 0.043694,
+        "decision_count": 2645,
+        "illegal_action_count": 0,
+        "avg_inference_latency_ms": 0.2071,
+        "p95_inference_latency_ms": 0.2751,
+        "eval_wall_time_sec": 3.284,
+        "dataset_split": "test",
+        "dataset_samples": 155,
+        "ev_mae": 0.151367,
+        "ev_rmse": 0.22715,
+        "oracle_agreement_rate": 0.864516,
+        "mean_ev_regret": 0.034939,
+        "extra": {
+          "feature_schema_version": "features_v1.0"
+        }
+      },
+      "training_time_sec": 1.4767,
+      "notes": "epoch 19 best (early stopped at 39), 1000-sample Blackjack 1.1 dataset"
+    },
+    {
+      "run_id": "20270101T040552Z_tabular_rl_s2026",
+      "created_at_utc": "2027-01-01T04:05:52.446870+00:00",
+      "model_family": "tabular_rl",
+      "model_version": "tabular_q_v1.0",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "best": "ml_artifacts/long_runs/tabular_q/best.json",
+        "latest": "ml_artifacts/long_runs/tabular_q/latest.json"
+      },
+      "metrics": {
+        "model_name": "Tabular Q-Learning",
+        "model_family": "tabular_rl",
+        "model_version": "tabular_q_v1.0",
+        "checkpoint_path": "ml_artifacts/long_runs/tabular_q/best.json",
+        "training_time_sec": 23.0934,
+        "eval_seed": 9001,
+        "eval_episodes": 2000,
+        "total_hands": 2045,
+        "avg_reward_units": -0.158,
+        "ev_percent": -15.8,
+        "std_dev_units": 1.150521,
+        "std_error_units": 0.025726,
+        "ci_95_low_units": -0.208424,
+        "ci_95_high_units": -0.107576,
+        "win_rate": 0.402934,
+        "loss_rate": 0.521271,
+        "push_rate": 0.075795,
+        "bust_rate": 0.187286,
+        "blackjack_rate": 0.04401,
+        "decision_count": 2508,
+        "illegal_action_count": 0,
+        "avg_inference_latency_ms": 0.0256,
+        "p95_inference_latency_ms": 0.0377,
+        "eval_wall_time_sec": 2.6872,
+        "dataset_split": "test",
+        "dataset_samples": 155,
+        "ev_mae": null,
+        "ev_rmse": null,
+        "oracle_agreement_rate": null,
+        "mean_ev_regret": null,
+        "extra": {
+          "num_states_visited": 3319,
+          "episodes_trained": 15000,
+          "tabular_schema_version": "tabular_v1.0"
+        }
+      },
+      "training_time_sec": 23.0934,
+      "notes": "15000 ep best out of 20000 ep"
+    },
+    {
+      "run_id": "20270101T040552Z_deep_rl_s2026",
+      "created_at_utc": "2027-01-01T04:05:52.447398+00:00",
+      "model_family": "deep_rl",
+      "model_version": "dqn_mlp_v1.0",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "best_dir": "ml_artifacts/long_runs/dqn/best",
+        "latest_dir": "ml_artifacts/long_runs/dqn/latest",
+        "replay_buffer": "ml_artifacts/long_runs/dqn/latest/replay_buffer.npz"
+      },
+      "metrics": {
+        "model_name": "DQN AI",
+        "model_family": "deep_rl",
+        "model_version": "dqn_mlp_v1.0",
+        "checkpoint_path": "ml_artifacts/long_runs/dqn/best/dqn.online.pt",
+        "training_time_sec": 50.5188,
+        "eval_seed": 9001,
+        "eval_episodes": 2000,
+        "total_hands": 2066,
+        "avg_reward_units": -0.134,
+        "ev_percent": -13.4,
+        "std_dev_units": 1.081494,
+        "std_error_units": 0.024183,
+        "ci_95_low_units": -0.181399,
+        "ci_95_high_units": -0.086601,
+        "win_rate": 0.406583,
+        "loss_rate": 0.519361,
+        "push_rate": 0.074056,
+        "bust_rate": 0.200871,
+        "blackjack_rate": 0.044046,
+        "decision_count": 2762,
+        "illegal_action_count": 0,
+        "avg_inference_latency_ms": 0.251,
+        "p95_inference_latency_ms": 0.3436,
+        "eval_wall_time_sec": 3.6308,
+        "dataset_split": "test",
+        "dataset_samples": 155,
+        "ev_mae": 0.399549,
+        "ev_rmse": 0.584229,
+        "oracle_agreement_rate": 0.774194,
+        "mean_ev_regret": 0.074331,
+        "extra": {
+          "episodes_trained": 7500,
+          "grad_steps": 9965,
+          "use_double_dqn": false
+        }
+      },
+      "training_time_sec": 50.5188,
+      "notes": "7500 ep best out of 10000 ep (13640 grad steps, replay saved)"
+    },
+    {
+      "run_id": "20270101T041654Z_supervised_nn_s2026",
+      "created_at_utc": "2027-01-01T04:16:54.593001+00:00",
+      "model_family": "supervised_nn",
+      "model_version": "sup_mlp_multiseed_v1.0",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": true,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "weights": "ml_artifacts/experiments/sup_multiseed/seed_2026/model.pt",
+        "metadata": "ml_artifacts/experiments/sup_multiseed/seed_2026/model.meta.json",
+        "history": "ml_artifacts/experiments/sup_multiseed/seed_2026/model.history.json"
+      },
+      "metrics": {
+        "train": {
+          "split": "train",
+          "num_samples": 660,
+          "total_loss": 0.170241,
+          "ev_mae": 0.101389,
+          "ev_rmse": 0.164219,
+          "oracle_agreement_rate": 0.924242,
+          "mean_ev_regret": 0.007121,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.0028
+        },
+        "val": {
+          "split": "val",
+          "num_samples": 185,
+          "total_loss": 0.34374,
+          "ev_mae": 0.14127,
+          "ev_rmse": 0.210834,
+          "oracle_agreement_rate": 0.821622,
+          "mean_ev_regret": 0.0285,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.004
+        },
+        "test": {
+          "split": "test",
+          "num_samples": 155,
+          "total_loss": 0.279481,
+          "ev_mae": 0.156051,
+          "ev_rmse": 0.230538,
+          "oracle_agreement_rate": 0.864516,
+          "mean_ev_regret": 0.034939,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.0034
+        }
+      },
+      "training_time_sec": 2.4499,
+      "notes": "dataset=ml_artifacts/datasets/formal_6d, best_epoch=19/39"
+    },
+    {
+      "run_id": "20270101T041656Z_supervised_nn_s2027",
+      "created_at_utc": "2027-01-01T04:16:56.723223+00:00",
+      "model_family": "supervised_nn",
+      "model_version": "sup_mlp_multiseed_v1.0",
+      "seed": 2027,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": true,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "weights": "ml_artifacts/experiments/sup_multiseed/seed_2027/model.pt",
+        "metadata": "ml_artifacts/experiments/sup_multiseed/seed_2027/model.meta.json",
+        "history": "ml_artifacts/experiments/sup_multiseed/seed_2027/model.history.json"
+      },
+      "metrics": {
+        "train": {
+          "split": "train",
+          "num_samples": 660,
+          "total_loss": 0.209673,
+          "ev_mae": 0.124964,
+          "ev_rmse": 0.191994,
+          "oracle_agreement_rate": 0.909091,
+          "mean_ev_regret": 0.010798,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.0041
+        },
+        "val": {
+          "split": "val",
+          "num_samples": 185,
+          "total_loss": 0.352346,
+          "ev_mae": 0.152565,
+          "ev_rmse": 0.22684,
+          "oracle_agreement_rate": 0.827027,
+          "mean_ev_regret": 0.029716,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.0044
+        },
+        "test": {
+          "split": "test",
+          "num_samples": 155,
+          "total_loss": 0.287368,
+          "ev_mae": 0.156659,
+          "ev_rmse": 0.245351,
+          "oracle_agreement_rate": 0.864516,
+          "mean_ev_regret": 0.039193,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.0058
+        }
+      },
+      "training_time_sec": 2.1146,
+      "notes": "dataset=ml_artifacts/datasets/formal_6d, best_epoch=16/36"
+    },
+    {
+      "run_id": "20270101T041659Z_supervised_nn_s2028",
+      "created_at_utc": "2027-01-01T04:16:59.008299+00:00",
+      "model_family": "supervised_nn",
+      "model_version": "sup_mlp_multiseed_v1.0",
+      "seed": 2028,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": true,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "weights": "ml_artifacts/experiments/sup_multiseed/seed_2028/model.pt",
+        "metadata": "ml_artifacts/experiments/sup_multiseed/seed_2028/model.meta.json",
+        "history": "ml_artifacts/experiments/sup_multiseed/seed_2028/model.history.json"
+      },
+      "metrics": {
+        "train": {
+          "split": "train",
+          "num_samples": 660,
+          "total_loss": 0.194616,
+          "ev_mae": 0.11114,
+          "ev_rmse": 0.179896,
+          "oracle_agreement_rate": 0.919697,
+          "mean_ev_regret": 0.007853,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.0021
+        },
+        "val": {
+          "split": "val",
+          "num_samples": 185,
+          "total_loss": 0.32069,
+          "ev_mae": 0.152875,
+          "ev_rmse": 0.216847,
+          "oracle_agreement_rate": 0.832432,
+          "mean_ev_regret": 0.026918,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.0036
+        },
+        "test": {
+          "split": "test",
+          "num_samples": 155,
+          "total_loss": 0.27902,
+          "ev_mae": 0.157996,
+          "ev_rmse": 0.239721,
+          "oracle_agreement_rate": 0.883871,
+          "mean_ev_regret": 0.024766,
+          "illegal_action_count": 0,
+          "inference_latency_ms": 0.0039
+        }
+      },
+      "training_time_sec": 2.2719,
+      "notes": "dataset=ml_artifacts/datasets/formal_6d, best_epoch=15/35"
+    },
+    {
+      "run_id": "regret_eval_formal_6d_test",
+      "created_at_utc": "2027-01-01T04:17:59.208234+00:00",
+      "model_family": "evaluation_suite",
+      "model_version": "regret_first_v1.0",
+      "seed": 9001,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "json": "ml_artifacts/evaluations/regret_first_formal_6d_test/regret_report.json",
+        "markdown": "ml_artifacts/evaluations/regret_first_formal_6d_test/regret_report.md",
+        "regret_comparison": "ml_artifacts/evaluations/regret_first_formal_6d_test/charts/regret_comparison.svg",
+        "exact_vs_hybrid_regret": "ml_artifacts/evaluations/regret_first_formal_6d_test/charts/exact_vs_hybrid_regret.svg",
+        "error_impact_breakdown": "ml_artifacts/evaluations/regret_first_formal_6d_test/charts/error_impact_breakdown.svg",
+        "paired_regret_diff": "ml_artifacts/evaluations/regret_first_formal_6d_test/charts/paired_regret_diff.svg",
+        "paired_reward_diff": "ml_artifacts/evaluations/regret_first_formal_6d_test/charts/paired_reward_diff.svg"
+      },
+      "metrics": {
+        "dataset_dir": "ml_artifacts/datasets/formal_6d",
+        "dataset_split": "test",
+        "n_states": 155,
+        "model_mean_regrets": {
+          "Random AI": 0.370491,
+          "Basic Strategy AI": 0.002158,
+          "Supervised Neural AI": 0.034939,
+          "Tabular Q-Learning": 0.066105,
+          "DQN AI": 0.074331
+        }
+      },
+      "training_time_sec": null,
+      "notes": "Regret-First evaluation upgrade with paired CI & error analysis"
+    },
+    {
+      "run_id": "regret_eval_unseen_v1",
+      "created_at_utc": "2027-01-01T04:17:59.215434+00:00",
+      "model_family": "evaluation_suite",
+      "model_version": "regret_first_v1.0",
+      "seed": 9001,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "json": "ml_artifacts/evaluations/regret_first_unseen_v1/regret_report.json",
+        "markdown": "ml_artifacts/evaluations/regret_first_unseen_v1/regret_report.md",
+        "regret_comparison": "ml_artifacts/evaluations/regret_first_unseen_v1/charts/regret_comparison.svg",
+        "exact_vs_hybrid_regret": "ml_artifacts/evaluations/regret_first_unseen_v1/charts/exact_vs_hybrid_regret.svg",
+        "error_impact_breakdown": "ml_artifacts/evaluations/regret_first_unseen_v1/charts/error_impact_breakdown.svg",
+        "paired_regret_diff": "ml_artifacts/evaluations/regret_first_unseen_v1/charts/paired_regret_diff.svg"
+      },
+      "metrics": {
+        "dataset_dir": "ml_artifacts/datasets/unseen_eval_v1",
+        "dataset_split": "unseen",
+        "n_states": 150,
+        "model_mean_regrets": {
+          "Random AI": 0.325384,
+          "Basic Strategy AI": 0.002012,
+          "EV Maximizer AI (DP Approx)": 0.000347,
+          "Supervised Neural AI": 0.038221,
+          "Tabular Q-Learning": 0.146393,
+          "DQN AI": 0.100683
+        }
+      },
+      "training_time_sec": null,
+      "notes": "Regret-First evaluation upgrade with paired CI & error analysis"
+    }
+  ]
+}

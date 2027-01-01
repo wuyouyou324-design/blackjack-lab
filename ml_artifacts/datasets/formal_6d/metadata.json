@@ -1,0 +1,138 @@
+{
+  "dataset_schema_version": "dataset_v1.0",
+  "env_schema_version": "env_v1.0",
+  "observation_schema_version": "obs_v1.0",
+  "feature_schema_version": "features_v1.0",
+  "feature_dim": 41,
+  "feature_names": [
+    "player_total_norm",
+    "is_soft",
+    "is_pair",
+    "pair_value_norm",
+    "hand_card_count_norm",
+    "is_split_hand",
+    "dealer_upcard_2",
+    "dealer_upcard_3",
+    "dealer_upcard_4",
+    "dealer_upcard_5",
+    "dealer_upcard_6",
+    "dealer_upcard_7",
+    "dealer_upcard_8",
+    "dealer_upcard_9",
+    "dealer_upcard_10",
+    "dealer_upcard_A",
+    "legal_hit",
+    "legal_stand",
+    "legal_double_down",
+    "legal_split",
+    "visible_rem_ratio_2",
+    "visible_rem_ratio_3",
+    "visible_rem_ratio_4",
+    "visible_rem_ratio_5",
+    "visible_rem_ratio_6",
+    "visible_rem_ratio_7",
+    "visible_rem_ratio_8",
+    "visible_rem_ratio_9",
+    "visible_rem_ratio_10",
+    "visible_rem_ratio_A",
+    "true_count_norm",
+    "deck_remaining_ratio",
+    "rule_stand_on_soft_17",
+    "rule_allow_double_after_split",
+    "rule_dealer_peek",
+    "rule_blackjack_payout_norm",
+    "rule_num_decks_norm",
+    "rule_split_by_value",
+    "is_terminal",
+    "hand_is_bust",
+    "hand_is_natural_blackjack"
+  ],
+  "action_order": [
+    "hit",
+    "stand",
+    "double_down",
+    "split"
+  ],
+  "oracle_model": "Blackjack 1.1",
+  "oracle_family": "math_oracle",
+  "oracle_mode": "auto",
+  "oracle_num_simulations": 500,
+  "seed": 2026,
+  "split_seed": 2026,
+  "collection_policy": "mixed",
+  "random_action_prob": 0.3,
+  "deduplicate_fingerprints": false,
+  "split_ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15,
+    "unseen": 0.0
+  },
+  "env_config": {
+    "num_decks": 6,
+    "penetration": 0.75,
+    "stand_on_soft_17": true,
+    "blackjack_payout_ratio": 1.5,
+    "allow_double_after_split": true,
+    "split_by_value": true,
+    "dealer_peek_for_blackjack": true,
+    "auto_reshuffle_shoe": true,
+    "initial_bet": 1.0,
+    "max_steps_per_episode": 32,
+    "skip_immediate_terminal": true,
+    "deal_mode": "face_up",
+    "player_id": "agent"
+  },
+  "num_samples": 1000,
+  "episodes_played": 699,
+  "generation_time_sec": 93.0834,
+  "split_counts": {
+    "val": 185,
+    "train": 660,
+    "test": 155
+  },
+  "calculation_method_counts": {
+    "exact_combinatorial": 751,
+    "hybrid_exact_and_monte_carlo": 249
+  },
+  "best_action_counts": {
+    "stand": 447,
+    "hit": 455,
+    "double_down": 82,
+    "split": 16
+  },
+  "label_precision": {
+    "exact_action_labels": 2575,
+    "monte_carlo_action_labels": 258,
+    "mean_mc_std_error_per_unit": 0.053732,
+    "max_mc_std_error_per_unit": 0.111242
+  },
+  "leakage_verification": {
+    "verified_zero_leakage": true,
+    "splits_present": [
+      "test",
+      "train",
+      "val"
+    ],
+    "unique_groups_per_split": {
+      "test": 50,
+      "train": 234,
+      "val": 57
+    },
+    "unique_fingerprints_per_split": {
+      "test": 155,
+      "train": 660,
+      "val": 184
+    },
+    "group_overlaps": {
+      "test_vs_train": 0,
+      "test_vs_val": 0,
+      "train_vs_val": 0
+    },
+    "fingerprint_overlaps": {
+      "test_vs_train": 0,
+      "test_vs_val": 0,
+      "train_vs_val": 0
+    }
+  }
+}

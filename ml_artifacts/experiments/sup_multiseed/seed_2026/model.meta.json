@@ -1,0 +1,486 @@
+{
+  "model_family": "supervised_nn",
+  "model_version": "sup_mlp_multiseed_v1.0",
+  "checkpoint_schema_version": "sup_ckpt_v1.0",
+  "feature_schema_version": "features_v1.0",
+  "feature_dim": 41,
+  "model_config": {
+    "input_dim": 41,
+    "hidden_dims": [
+      128,
+      128
+    ],
+    "num_actions": 4,
+    "dropout": 0.05,
+    "task_mode": "dual"
+  },
+  "train_config": {
+    "epochs": 80,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "policy_loss_weight": 0.5,
+    "se_weight_scale": 10.0,
+    "max_grad_norm": 1.0,
+    "early_stopping_patience": 20,
+    "hidden_dims": [
+      128,
+      128
+    ],
+    "dropout": 0.05,
+    "task_mode": "dual",
+    "seed": 2026,
+    "model_version": "sup_mlp_multiseed_v1.0",
+    "num_threads": 2
+  },
+  "epochs_completed": 39,
+  "best_epoch": 19,
+  "training_time_sec": 2.4499,
+  "split_metrics": {
+    "train": {
+      "split": "train",
+      "num_samples": 660,
+      "total_loss": 0.170241,
+      "ev_mae": 0.101389,
+      "ev_rmse": 0.164219,
+      "oracle_agreement_rate": 0.924242,
+      "mean_ev_regret": 0.007121,
+      "illegal_action_count": 0,
+      "inference_latency_ms": 0.0028
+    },
+    "val": {
+      "split": "val",
+      "num_samples": 185,
+      "total_loss": 0.34374,
+      "ev_mae": 0.14127,
+      "ev_rmse": 0.210834,
+      "oracle_agreement_rate": 0.821622,
+      "mean_ev_regret": 0.0285,
+      "illegal_action_count": 0,
+      "inference_latency_ms": 0.004
+    },
+    "test": {
+      "split": "test",
+      "num_samples": 155,
+      "total_loss": 0.279481,
+      "ev_mae": 0.156051,
+      "ev_rmse": 0.230538,
+      "oracle_agreement_rate": 0.864516,
+      "mean_ev_regret": 0.034939,
+      "illegal_action_count": 0,
+      "inference_latency_ms": 0.0034
+    }
+  },
+  "history": [
+    {
+      "epoch": 1.0,
+      "train_loss": 0.81644,
+      "train_ev_loss": 0.334086,
+      "train_policy_loss": 0.964708,
+      "val_loss": 0.638318,
+      "val_ev_mae": 0.244733,
+      "val_oracle_agreement": 0.454054
+    },
+    {
+      "epoch": 2.0,
+      "train_loss": 0.677048,
+      "train_ev_loss": 0.234618,
+      "train_policy_loss": 0.884861,
+      "val_loss": 0.569705,
+      "val_ev_mae": 0.189623,
+      "val_oracle_agreement": 0.545946
+    },
+    {
+      "epoch": 3.0,
+      "train_loss": 0.60175,
+      "train_ev_loss": 0.192334,
+      "train_policy_loss": 0.818832,
+      "val_loss": 0.507086,
+      "val_ev_mae": 0.166483,
+      "val_oracle_agreement": 0.691892
+    },
+    {
+      "epoch": 4.0,
+      "train_loss": 0.515205,
+      "train_ev_loss": 0.161723,
+      "train_policy_loss": 0.706965,
+      "val_loss": 0.477441,
+      "val_ev_mae": 0.161559,
+      "val_oracle_agreement": 0.654054
+    },
+    {
+      "epoch": 5.0,
+      "train_loss": 0.474821,
+      "train_ev_loss": 0.160549,
+      "train_policy_loss": 0.628545,
+      "val_loss": 0.44347,
+      "val_ev_mae": 0.163567,
+      "val_oracle_agreement": 0.713513
+    },
+    {
+      "epoch": 6.0,
+      "train_loss": 0.440279,
+      "train_ev_loss": 0.162398,
+      "train_policy_loss": 0.555763,
+      "val_loss": 0.421967,
+      "val_ev_mae": 0.162823,
+      "val_oracle_agreement": 0.72973
+    },
+    {
+      "epoch": 7.0,
+      "train_loss": 0.399172,
+      "train_ev_loss": 0.151183,
+      "train_policy_loss": 0.495978,
+      "val_loss": 0.401859,
+      "val_ev_mae": 0.163792,
+      "val_oracle_agreement": 0.767568
+    },
+    {
+      "epoch": 8.0,
+      "train_loss": 0.359169,
+      "train_ev_loss": 0.135286,
+      "train_policy_loss": 0.447767,
+      "val_loss": 0.393243,
+      "val_ev_mae": 0.168379,
+      "val_oracle_agreement": 0.789189
+    },
+    {
+      "epoch": 9.0,
+      "train_loss": 0.335969,
+      "train_ev_loss": 0.131847,
+      "train_policy_loss": 0.408245,
+      "val_loss": 0.400358,
+      "val_ev_mae": 0.164287,
+      "val_oracle_agreement": 0.772973
+    },
+    {
+      "epoch": 10.0,
+      "train_loss": 0.304009,
+      "train_ev_loss": 0.121798,
+      "train_policy_loss": 0.364421,
+      "val_loss": 0.384895,
+      "val_ev_mae": 0.180827,
+      "val_oracle_agreement": 0.783784
+    },
+    {
+      "epoch": 11.0,
+      "train_loss": 0.294601,
+      "train_ev_loss": 0.121798,
+      "train_policy_loss": 0.345607,
+      "val_loss": 0.385261,
+      "val_ev_mae": 0.174262,
+      "val_oracle_agreement": 0.778378
+    },
+    {
+      "epoch": 12.0,
+      "train_loss": 0.277408,
+      "train_ev_loss": 0.114446,
+      "train_policy_loss": 0.325925,
+      "val_loss": 0.353887,
+      "val_ev_mae": 0.15273,
+      "val_oracle_agreement": 0.772973
+    },
+    {
+      "epoch": 13.0,
+      "train_loss": 0.265225,
+      "train_ev_loss": 0.112476,
+      "train_policy_loss": 0.305499,
+      "val_loss": 0.379588,
+      "val_ev_mae": 0.165741,
+      "val_oracle_agreement": 0.789189
+    },
+    {
+      "epoch": 14.0,
+      "train_loss": 0.263464,
+      "train_ev_loss": 0.112451,
+      "train_policy_loss": 0.302026,
+      "val_loss": 0.351459,
+      "val_ev_mae": 0.149617,
+      "val_oracle_agreement": 0.789189
+    },
+    {
+      "epoch": 15.0,
+      "train_loss": 0.238702,
+      "train_ev_loss": 0.095756,
+      "train_policy_loss": 0.285893,
+      "val_loss": 0.354248,
+      "val_ev_mae": 0.146625,
+      "val_oracle_agreement": 0.789189
+    },
+    {
+      "epoch": 16.0,
+      "train_loss": 0.237134,
+      "train_ev_loss": 0.103005,
+      "train_policy_loss": 0.268258,
+      "val_loss": 0.358184,
+      "val_ev_mae": 0.149583,
+      "val_oracle_agreement": 0.794595
+    },
+    {
+      "epoch": 17.0,
+      "train_loss": 0.22479,
+      "train_ev_loss": 0.101854,
+      "train_policy_loss": 0.245872,
+      "val_loss": 0.358802,
+      "val_ev_mae": 0.157379,
+      "val_oracle_agreement": 0.8
+    },
+    {
+      "epoch": 18.0,
+      "train_loss": 0.209434,
+      "train_ev_loss": 0.095313,
+      "train_policy_loss": 0.228243,
+      "val_loss": 0.350566,
+      "val_ev_mae": 0.14512,
+      "val_oracle_agreement": 0.789189
+    },
+    {
+      "epoch": 19.0,
+      "train_loss": 0.232661,
+      "train_ev_loss": 0.103132,
+      "train_policy_loss": 0.259058,
+      "val_loss": 0.34374,
+      "val_ev_mae": 0.14127,
+      "val_oracle_agreement": 0.821622
+    },
+    {
+      "epoch": 20.0,
+      "train_loss": 0.226111,
+      "train_ev_loss": 0.09241,
+      "train_policy_loss": 0.267402,
+      "val_loss": 0.35974,
+      "val_ev_mae": 0.146069,
+      "val_oracle_agreement": 0.778378
+    },
+    {
+      "epoch": 21.0,
+      "train_loss": 0.204239,
+      "train_ev_loss": 0.089729,
+      "train_policy_loss": 0.229021,
+      "val_loss": 0.346572,
+      "val_ev_mae": 0.155855,
+      "val_oracle_agreement": 0.832432
+    },
+    {
+      "epoch": 22.0,
+      "train_loss": 0.20528,
+      "train_ev_loss": 0.087201,
+      "train_policy_loss": 0.236158,
+      "val_loss": 0.364716,
+      "val_ev_mae": 0.148887,
+      "val_oracle_agreement": 0.794595
+    },
+    {
+      "epoch": 23.0,
+      "train_loss": 0.202827,
+      "train_ev_loss": 0.086028,
+      "train_policy_loss": 0.233598,
+      "val_loss": 0.346141,
+      "val_ev_mae": 0.132873,
+      "val_oracle_agreement": 0.794595
+    },
+    {
+      "epoch": 24.0,
+      "train_loss": 0.202808,
+      "train_ev_loss": 0.08972,
+      "train_policy_loss": 0.226175,
+      "val_loss": 0.360509,
+      "val_ev_mae": 0.147046,
+      "val_oracle_agreement": 0.805405
+    },
+    {
+      "epoch": 25.0,
+      "train_loss": 0.190357,
+      "train_ev_loss": 0.085164,
+      "train_policy_loss": 0.210385,
+      "val_loss": 0.412101,
+      "val_ev_mae": 0.141683,
+      "val_oracle_agreement": 0.751351
+    },
+    {
+      "epoch": 26.0,
+      "train_loss": 0.188619,
+      "train_ev_loss": 0.082121,
+      "train_policy_loss": 0.212996,
+      "val_loss": 0.37676,
+      "val_ev_mae": 0.145696,
+      "val_oracle_agreement": 0.794595
+    },
+    {
+      "epoch": 27.0,
+      "train_loss": 0.182252,
+      "train_ev_loss": 0.083172,
+      "train_policy_loss": 0.198159,
+      "val_loss": 0.347985,
+      "val_ev_mae": 0.150726,
+      "val_oracle_agreement": 0.816216
+    },
+    {
+      "epoch": 28.0,
+      "train_loss": 0.175039,
+      "train_ev_loss": 0.078548,
+      "train_policy_loss": 0.192981,
+      "val_loss": 0.378879,
+      "val_ev_mae": 0.151721,
+      "val_oracle_agreement": 0.816216
+    },
+    {
+      "epoch": 29.0,
+      "train_loss": 0.180123,
+      "train_ev_loss": 0.076426,
+      "train_policy_loss": 0.207394,
+      "val_loss": 0.374334,
+      "val_ev_mae": 0.155837,
+      "val_oracle_agreement": 0.8
+    },
+    {
+      "epoch": 30.0,
+      "train_loss": 0.168652,
+      "train_ev_loss": 0.073429,
+      "train_policy_loss": 0.190445,
+      "val_loss": 0.379926,
+      "val_ev_mae": 0.158183,
+      "val_oracle_agreement": 0.827027
+    },
+    {
+      "epoch": 31.0,
+      "train_loss": 0.163177,
+      "train_ev_loss": 0.073419,
+      "train_policy_loss": 0.179518,
+      "val_loss": 0.356469,
+      "val_ev_mae": 0.140749,
+      "val_oracle_agreement": 0.805405
+    },
+    {
+      "epoch": 32.0,
+      "train_loss": 0.164535,
+      "train_ev_loss": 0.06962,
+      "train_policy_loss": 0.189831,
+      "val_loss": 0.373152,
+      "val_ev_mae": 0.14524,
+      "val_oracle_agreement": 0.816216
+    },
+    {
+      "epoch": 33.0,
+      "train_loss": 0.164127,
+      "train_ev_loss": 0.078208,
+      "train_policy_loss": 0.171838,
+      "val_loss": 0.388403,
+      "val_ev_mae": 0.154843,
+      "val_oracle_agreement": 0.783784
+    },
+    {
+      "epoch": 34.0,
+      "train_loss": 0.159397,
+      "train_ev_loss": 0.076498,
+      "train_policy_loss": 0.165799,
+      "val_loss": 0.38543,
+      "val_ev_mae": 0.139454,
+      "val_oracle_agreement": 0.751351
+    },
+    {
+      "epoch": 35.0,
+      "train_loss": 0.149885,
+      "train_ev_loss": 0.069069,
+      "train_policy_loss": 0.161633,
+      "val_loss": 0.380449,
+      "val_ev_mae": 0.141155,
+      "val_oracle_agreement": 0.778378
+    },
+    {
+      "epoch": 36.0,
+      "train_loss": 0.148763,
+      "train_ev_loss": 0.066542,
+      "train_policy_loss": 0.164441,
+      "val_loss": 0.367624,
+      "val_ev_mae": 0.142468,
+      "val_oracle_agreement": 0.778378
+    },
+    {
+      "epoch": 37.0,
+      "train_loss": 0.145845,
+      "train_ev_loss": 0.068833,
+      "train_policy_loss": 0.154023,
+      "val_loss": 0.361791,
+      "val_ev_mae": 0.139005,
+      "val_oracle_agreement": 0.810811
+    },
+    {
+      "epoch": 38.0,
+      "train_loss": 0.138355,
+      "train_ev_loss": 0.062848,
+      "train_policy_loss": 0.151013,
+      "val_loss": 0.38931,
+      "val_ev_mae": 0.154583,
+      "val_oracle_agreement": 0.816216
+    },
+    {
+      "epoch": 39.0,
+      "train_loss": 0.151685,
+      "train_ev_loss": 0.06599,
+      "train_policy_loss": 0.17139,
+      "val_loss": 0.393091,
+      "val_ev_mae": 0.151873,
+      "val_oracle_agreement": 0.827027
+    }
+  ],
+  "action_order": [
+    "hit",
+    "stand",
+    "double_down",
+    "split"
+  ],
+  "dataset_summary": {
+    "dataset_schema_version": "dataset_v1.0",
+    "oracle_model": "Blackjack 1.1",
+    "num_samples": 1000,
+    "split_counts": {
+      "val": 185,
+      "train": 660,
+      "test": 155
+    },
+    "env_config": {
+      "num_decks": 6,
+      "penetration": 0.75,
+      "stand_on_soft_17": true,
+      "blackjack_payout_ratio": 1.5,
+      "allow_double_after_split": true,
+      "split_by_value": true,
+      "dealer_peek_for_blackjack": true,
+      "auto_reshuffle_shoe": true,
+      "initial_bet": 1.0,
+      "max_steps_per_episode": 32,
+      "skip_immediate_terminal": true,
+      "deal_mode": "face_up",
+      "player_id": "agent"
+    },
+    "leakage_verification": {
+      "verified_zero_leakage": true,
+      "splits_present": [
+        "test",
+        "train",
+        "val"
+      ],
+      "unique_groups_per_split": {
+        "test": 50,
+        "train": 234,
+        "val": 57
+      },
+      "unique_fingerprints_per_split": {
+        "test": 155,
+        "train": 660,
+        "val": 184
+      },
+      "group_overlaps": {
+        "test_vs_train": 0,
+        "test_vs_val": 0,
+        "train_vs_val": 0
+      },
+      "fingerprint_overlaps": {
+        "test_vs_train": 0,
+        "test_vs_val": 0,
+        "train_vs_val": 0
+      }
+    }
+  }
+}
