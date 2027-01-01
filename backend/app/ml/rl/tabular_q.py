@@ -39,6 +39,57 @@ from app.ml.types import (
 )
 
 TABULAR_Q_CHECKPOINT_VERSION: str = "tab_q_v1.0"
+TabularDefaultStrategy = Literal["first_legal", "conservative_blackjack"]
+TabularKeyMode = Literal["v1_tc9", "v2_compact_split"]
+
+
+def bucket_true_count_compact(true_count: float) -> int:
+    """Compact 3-bucket True Count representation (`-1`, `0`, `+1`) to reduce state sparsity."""
+    if true_count <= -1.0:
+        return -1
+    if true_count >= 1.0:
+        return 1
+    return 0
+
+
+def normalize_pair_label(pair_label: str | None, *, is_pair: bool, player_total: int, is_soft: bool) -> str:
+    """Normalize pair rank labels so 10/J/Q/K pairs share a single `'10'` bucket."""
+    if not is_pair:
+        return "none"
+    tok = (pair_label or "").strip().upper()
+    if tok in ("10", "J", "Q", "K", "T"):
+        return "10"
+    if tok in ("A", "2", "3", "4", "5", "6", "7", "8", "9"):
+        return tok
+    if is_soft:
+        return "A"
+    pv = player_total // 2
+    if 2 <= pv <= 9:
+        return str(pv)
+    return "10"
+
+
+def format_v2_compact_split_key(
+    *,
+    player_total: int,
+    is_soft: bool,
+    can_double: bool,
+    can_split: bool,
+    is_split_hand: bool,
+    pair_label: str,
+    dealer_upcard: str,
+    true_count: float,
+) -> str:
+    """Build compact Tabular key separating split subhands and collapsing TC to 3 buckets."""
+    kind = "S" if is_soft else "H"
+    d_flag = "D1" if can_double else "D0"
+    p_flag = "P1" if can_split else "P0"
+    sp_flag = "SP1" if is_split_hand else "SP0"
+    up_tok = dealer_upcard.strip().upper()
+    if up_tok in ("J", "Q", "K", "T"):
+        up_tok = "10"
+    tc3 = bucket_true_count_compact(true_count)
+    return f"{kind}{player_total}|{d_flag}|{p_flag}|{sp_flag}|pair:{pair_label}|up:{up_tok}|tc3:{tc3:+d}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +104,8 @@ class TabularQConfig:
     use_visit_decay_alpha: bool = True
     min_alpha: float = 0.005
     initial_q: float = 0.0
+    default_action_strategy: TabularDefaultStrategy = "first_legal"
+    key_mode: TabularKeyMode = "v1_tc9"
     model_version: str = "tabular_q_v1.0"
 
     def __post_init__(self) -> None:
@@ -66,6 +119,10 @@ class TabularQConfig:
             raise ValueError(f"eps_decay_episodes must be >= 1, got {self.eps_decay_episodes}.")
         if not (0.0 < self.min_alpha <= self.alpha):
             raise ValueError(f"min_alpha must be in (0, alpha], got {self.min_alpha}.")
+        if self.default_action_strategy not in ("first_legal", "conservative_blackjack"):
+            raise ValueError(f"Invalid default_action_strategy: {self.default_action_strategy!r}.")
+        if self.key_mode not in ("v1_tc9", "v2_compact_split"):
+            raise ValueError(f"Invalid key_mode: {self.key_mode!r}.")
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -77,6 +134,8 @@ class TabularQConfig:
             "use_visit_decay_alpha": self.use_visit_decay_alpha,
             "min_alpha": self.min_alpha,
             "initial_q": self.initial_q,
+            "default_action_strategy": self.default_action_strategy,
+            "key_mode": self.key_mode,
             "model_version": self.model_version,
         }
 
@@ -91,6 +150,8 @@ class TabularQConfig:
             use_visit_decay_alpha=bool(data.get("use_visit_decay_alpha", True)),
             min_alpha=float(data.get("min_alpha", 0.005)),  # type: ignore[arg-type]
             initial_q=float(data.get("initial_q", 0.0)),  # type: ignore[arg-type]
+            default_action_strategy=str(data.get("default_action_strategy", "first_legal")),  # type: ignore[arg-type]
+            key_mode=str(data.get("key_mode", "v1_tc9")),  # type: ignore[arg-type]
             model_version=str(data.get("model_version", "tabular_q_v1.0")),
         )
 
@@ -139,6 +200,59 @@ class TabularQLearningAgent:
             return (self.config.initial_q,) * NUM_ACTIONS  # type: ignore[return-value]
         return tuple(row)  # type: ignore[return-value]
 
+    def encode_obs_key(self, obs: EnvObservation) -> str:
+        """Encode an observation using this agent's configured `key_mode`."""
+        if self.config.key_mode == "v2_compact_split":
+            can_hit, can_stand, can_double, can_split = obs.action_mask
+            _ = (can_hit, can_stand)
+            pair_label = normalize_pair_label(
+                obs.pair_rank_label,
+                is_pair=obs.is_pair,
+                player_total=obs.hand_total,
+                is_soft=obs.hand_is_soft,
+            )
+            up_label = (
+                str(obs.dealer_upcard_value)
+                if obs.dealer_upcard_value is not None
+                else "none"
+            )
+            return format_v2_compact_split_key(
+                player_total=obs.hand_total,
+                is_soft=obs.hand_is_soft,
+                can_double=can_double,
+                can_split=can_split,
+                is_split_hand=obs.hand_is_split_hand,
+                pair_label=pair_label,
+                dealer_upcard=up_label,
+                true_count=obs.true_count,
+            )
+        return self.encoder.encode_tabular_key(obs).to_string()
+
+    def choose_default_action(
+        self,
+        legal: tuple[PlayerAction, ...] | list[PlayerAction],
+        *,
+        player_total: int,
+        best_actions: list[PlayerAction] | None = None,
+    ) -> PlayerAction:
+        """Fallback strictly for unvisited states or exact Q-value ties."""
+        candidates = best_actions if best_actions else list(legal)
+        if self.config.default_action_strategy == "conservative_blackjack":
+            if player_total >= 17 and PlayerAction.STAND in candidates:
+                return PlayerAction.STAND
+            if player_total < 17 and PlayerAction.HIT in candidates:
+                return PlayerAction.HIT
+            if PlayerAction.STAND in candidates:
+                return PlayerAction.STAND
+            return candidates[0]
+        return candidates[0] if len(candidates) == 1 else self._rng.choice(candidates)
+
+    def get_total_visits(self, state_key: str) -> int:
+        counts = self.visit_counts.get(state_key)
+        if counts is None:
+            return 0
+        return int(sum(counts))
+
     def select_action(
         self,
         obs: EnvObservation,
@@ -150,22 +264,33 @@ class TabularQLearningAgent:
         legal = obs.legal_actions
         if not legal:
             raise ValueError("No legal actions available for TabularQLearningAgent.")
-        state_key = self.encoder.encode_tabular_key(obs).to_string()
+        state_key = self.encode_obs_key(obs)
         eps = (self.current_epsilon() if epsilon is None else epsilon) if explore else 0.0
 
         if explore and self._rng.random() < eps:
             return self._rng.choice(legal), True, eps
 
+        if state_key not in self.q_table:
+            chosen = self.choose_default_action(legal, player_total=obs.hand_total)
+            return chosen, False, eps
+
         q_row = self.get_q_values(state_key)
         best_val = max(q_row[ACTION_TO_INDEX[a]] for a in legal)
         best_actions = [a for a in legal if q_row[ACTION_TO_INDEX[a]] == best_val]
-        chosen = best_actions[0] if len(best_actions) == 1 else self._rng.choice(best_actions)
+        if len(best_actions) == 1:
+            chosen = best_actions[0]
+        else:
+            chosen = self.choose_default_action(
+                legal,
+                player_total=obs.hand_total,
+                best_actions=best_actions,
+            )
         return chosen, False, eps
 
     def decide(self, obs: EnvObservation) -> RLDecision:
         """Greedy decision wrapper returning structured `RLDecision`."""
         t0 = time.perf_counter()
-        state_key = self.encoder.encode_tabular_key(obs).to_string()
+        state_key = self.encode_obs_key(obs)
         chosen, exploratory, eps = self.select_action(obs, explore=False)
         q_row = self.get_q_values(state_key)
         q_map = {a.value: float(q_row[ACTION_TO_INDEX[a]]) for a in obs.legal_actions}
@@ -181,6 +306,45 @@ class TabularQLearningAgent:
             was_exploratory=exploratory,
             latency_ms=latency_ms,
         )
+
+    def coverage_report(self) -> dict[str, object]:
+        """Summarize Q-table state count, visit distribution, and slice coverage."""
+        n_states = len(self.q_table)
+        if n_states == 0:
+            return {
+                "key_mode": self.config.key_mode,
+                "default_action_strategy": self.config.default_action_strategy,
+                "num_states": 0,
+                "total_visits": 0,
+                "visits_mean": 0.0,
+                "visits_le_3_count": 0,
+                "visits_le_3_ratio": 0.0,
+                "visits_ge_11_count": 0,
+                "visits_ge_11_ratio": 0.0,
+                "pair_legal_states": 0,
+                "double_legal_states": 0,
+                "split_subhand_states": 0,
+            }
+        totals = [sum(self.visit_counts.get(k, ())) for k in self.q_table]
+        le3 = sum(1 for v in totals if v <= 3)
+        ge11 = sum(1 for v in totals if v >= 11)
+        pair_cnt = sum(1 for k in self.q_table if "|P1|" in k)
+        dbl_cnt = sum(1 for k in self.q_table if "|D1|" in k)
+        sp_cnt = sum(1 for k in self.q_table if "|SP1|" in k)
+        return {
+            "key_mode": self.config.key_mode,
+            "default_action_strategy": self.config.default_action_strategy,
+            "num_states": n_states,
+            "total_visits": int(sum(totals)),
+            "visits_mean": round(sum(totals) / float(n_states), 3),
+            "visits_le_3_count": le3,
+            "visits_le_3_ratio": round(le3 / float(n_states), 6),
+            "visits_ge_11_count": ge11,
+            "visits_ge_11_ratio": round(ge11 / float(n_states), 6),
+            "pair_legal_states": pair_cnt,
+            "double_legal_states": dbl_cnt,
+            "split_subhand_states": sp_cnt,
+        }
 
     def update(
         self,

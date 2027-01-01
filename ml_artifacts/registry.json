@@ -476,6 +476,206 @@
       },
       "training_time_sec": null,
       "notes": "Regret-First evaluation upgrade with paired CI & error analysis"
+    },
+    {
+      "run_id": "20270101T045041Z_supervised_nn_s2026",
+      "created_at_utc": "2027-01-01T04:50:41.567466+00:00",
+      "model_family": "supervised_nn",
+      "model_version": "sup_baseline_strat_v1",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "weights": "ml_artifacts/improvements/supervised/baseline/seed_2026/best.pt",
+        "metadata": "ml_artifacts/improvements/supervised/baseline/seed_2026/best.meta.json",
+        "dataset": "ml_artifacts/datasets/stratified_v1"
+      },
+      "metrics": {
+        "unseen_v1_mean_regret": 0.044286,
+        "unseen_v1_agree": 0.773333,
+        "live_avg_reward_units": -0.035
+      },
+      "training_time_sec": 5.4291,
+      "notes": "ML Improvement Phase (seed 2026 representative; full 3-seed in improvement_summary.json)"
+    },
+    {
+      "run_id": "20270101T045041Z_supervised_nn_s2026_1",
+      "created_at_utc": "2027-01-01T04:50:41.568916+00:00",
+      "model_family": "supervised_nn",
+      "model_version": "sup_regret_weighted_strat_v1",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "weights": "ml_artifacts/improvements/supervised/regret_weighted/seed_2026/best.pt",
+        "metadata": "ml_artifacts/improvements/supervised/regret_weighted/seed_2026/best.meta.json",
+        "dataset": "ml_artifacts/datasets/stratified_v1"
+      },
+      "metrics": {
+        "unseen_v1_mean_regret": 0.04128,
+        "unseen_v1_agree": 0.786667,
+        "live_avg_reward_units": -0.0305
+      },
+      "training_time_sec": 5.665,
+      "notes": "ML Improvement Phase (seed 2026 representative; full 3-seed in improvement_summary.json)"
+    },
+    {
+      "run_id": "20270101T045041Z_supervised_nn_s2026_2",
+      "created_at_utc": "2027-01-01T04:50:41.570078+00:00",
+      "model_family": "supervised_nn",
+      "model_version": "sup_ev_regret_combined_strat_v1",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "weights": "ml_artifacts/improvements/supervised/ev_regret_combined/seed_2026/best.pt",
+        "metadata": "ml_artifacts/improvements/supervised/ev_regret_combined/seed_2026/best.meta.json",
+        "dataset": "ml_artifacts/datasets/stratified_v1"
+      },
+      "metrics": {
+        "unseen_v1_mean_regret": 0.042643,
+        "unseen_v1_agree": 0.786667,
+        "live_avg_reward_units": -0.0435
+      },
+      "training_time_sec": 5.2197,
+      "notes": "ML Improvement Phase (seed 2026 representative; full 3-seed in improvement_summary.json)"
+    },
+    {
+      "run_id": "20270101T045041Z_deep_rl_s2026",
+      "created_at_utc": "2027-01-01T04:50:41.571350+00:00",
+      "model_family": "deep_rl",
+      "model_version": "double_dqn_v1.1",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "checkpoint_dir": "ml_artifacts/improvements/dqn/double_dqn/seed_2026",
+        "online_weights": "ml_artifacts/improvements/dqn/double_dqn/seed_2026/dqn.online.pt"
+      },
+      "metrics": {
+        "unseen_v1_mean_regret": 0.108026,
+        "unseen_v1_agree": 0.613333,
+        "live_avg_reward_units": -0.1185
+      },
+      "training_time_sec": 53.3334,
+      "notes": "ML Improvement Phase (seed 2026 representative; 2-seed stats in improvement_summary.json)"
+    },
+    {
+      "run_id": "20270101T045041Z_deep_rl_s2026_1",
+      "created_at_utc": "2027-01-01T04:50:41.573740+00:00",
+      "model_family": "deep_rl",
+      "model_version": "sup_init_double_dqn_v1.1",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "checkpoint_dir": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2026",
+        "online_weights": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2026/dqn.online.pt"
+      },
+      "metrics": {
+        "unseen_v1_mean_regret": 0.054549,
+        "unseen_v1_agree": 0.713333,
+        "live_avg_reward_units": -0.0935
+      },
+      "training_time_sec": 61.5335,
+      "notes": "ML Improvement Phase (seed 2026 representative; 2-seed stats in improvement_summary.json)"
+    },
+    {
+      "run_id": "20270101T045041Z_tabular_rl_s2026",
+      "created_at_utc": "2027-01-01T04:50:41.575094+00:00",
+      "model_family": "tabular_rl",
+      "model_version": "tabular_q_v2_compact_split",
+      "seed": 2026,
+      "env_config": {
+        "num_decks": 6,
+        "penetration": 0.75,
+        "stand_on_soft_17": true,
+        "blackjack_payout_ratio": 1.5,
+        "allow_double_after_split": true,
+        "split_by_value": true,
+        "dealer_peek_for_blackjack": true,
+        "auto_reshuffle_shoe": true,
+        "initial_bet": 1.0,
+        "max_steps_per_episode": 32,
+        "skip_immediate_terminal": false,
+        "deal_mode": "face_up",
+        "player_id": "agent"
+      },
+      "artifact_paths": {
+        "checkpoint": "ml_artifacts/improvements/tabular_q/tabular_q_v2_seed_2026.json"
+      },
+      "metrics": {
+        "unseen_v1_mean_regret": 0.1144,
+        "unseen_v1_agree": 0.58,
+        "live_avg_reward_units": -0.103
+      },
+      "training_time_sec": 41.5408,
+      "notes": "ML Improvement Phase: v2_compact_split + conservative_blackjack default (30k ep)"
     }
   ]
 }

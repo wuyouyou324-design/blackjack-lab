@@ -218,12 +218,15 @@ def _record_to_ai_obs(
     return obs, mode
 
 
-def _record_to_tabular_key(rec: dict[str, object]) -> tuple[str, str]:
-    """Reconstruct `TabularStateKey` string from a JSONL record."""
+def _record_to_tabular_key(rec: dict[str, object], *, key_mode: str = "v1_tc9") -> tuple[str, str]:
+    """Reconstruct `TabularStateKey` string from a JSONL record matching `key_mode`."""
+    from app.ml.rl.tabular_q import format_v2_compact_split_key, normalize_pair_label
+
     mask = [bool(x) for x in (rec.get("action_mask") or [True, True, False, False])]
     can_double = bool(mask[2]) if len(mask) > 2 else False
     can_split = bool(mask[3]) if len(mask) > 3 else False
     is_pair = bool(rec.get("is_pair", False))
+    is_split_hand = bool(rec.get("is_split_hand", False))
     total = int(rec.get("player_total", 12))  # type: ignore[arg-type]
     is_soft = bool(rec.get("is_soft", False))
     up_tok = str(rec.get("dealer_upcard", "10")).upper()
@@ -244,7 +247,25 @@ def _record_to_tabular_key(rec: dict[str, object]) -> tuple[str, str]:
             mode = "exact_except_ten_face_alias"
         else:
             pair_label = "none"
-    tc_bucket = bucket_true_count(float(rec.get("true_count", 0.0)))  # type: ignore[arg-type]
+    true_count = float(rec.get("true_count", 0.0))  # type: ignore[arg-type]
+    if key_mode == "v2_compact_split":
+        norm_pair = normalize_pair_label(
+            pair_label, is_pair=is_pair, player_total=total, is_soft=is_soft
+        )
+        return (
+            format_v2_compact_split_key(
+                player_total=total,
+                is_soft=is_soft,
+                can_double=can_double,
+                can_split=can_split,
+                is_split_hand=is_split_hand,
+                pair_label=norm_pair,
+                dealer_upcard=up_tok,
+                true_count=true_count,
+            ),
+            "exact" if mode == "exact" else mode,
+        )
+    tc_bucket = bucket_true_count(true_count)
     key = TabularStateKey(
         player_total=total,
         is_soft=is_soft,
@@ -394,11 +415,22 @@ def build_tabular_q_regret_competitor(
         legal = [PlayerAction(str(a)) for a in (rec.get("legal_actions") or [])]
         if not legal:
             return None, None, "no_legal_actions"
-        s_key, mode = _record_to_tabular_key(rec)
+        s_key, mode = _record_to_tabular_key(rec, key_mode=agent.config.key_mode)
+        total = int(rec.get("player_total", 12))  # type: ignore[arg-type]
         q_row = agent.get_q_values(s_key)
-        best_val = max(q_row[ACTION_TO_INDEX[a]] for a in legal)
-        best_actions = [a for a in legal if q_row[ACTION_TO_INDEX[a]] == best_val]
-        chosen = best_actions[0]
+        if s_key not in agent.q_table:
+            chosen = agent.choose_default_action(legal, player_total=total)
+        else:
+            best_val = max(q_row[ACTION_TO_INDEX[a]] for a in legal)
+            best_actions = [a for a in legal if q_row[ACTION_TO_INDEX[a]] == best_val]
+            if len(best_actions) == 1:
+                chosen = best_actions[0]
+            elif agent.config.default_action_strategy == "conservative_blackjack":
+                chosen = agent.choose_default_action(
+                    legal, player_total=total, best_actions=best_actions
+                )
+            else:
+                chosen = best_actions[0]
         q_map = {a.value: float(q_row[ACTION_TO_INDEX[a]]) for a in legal}
         return chosen, q_map, mode
 
@@ -414,6 +446,8 @@ def build_tabular_q_regret_competitor(
             "num_states_visited": len(agent.q_table),
             "episodes_trained": agent.episodes_trained,
             "tabular_schema_version": meta.get("tabular_schema_version"),
+            "key_mode": agent.config.key_mode,
+            "default_action_strategy": agent.config.default_action_strategy,
             "seed": meta.get("seed"),
         },
     )

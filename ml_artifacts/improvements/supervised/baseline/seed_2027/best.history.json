@@ -1,0 +1,422 @@
+{
+  "model_family": "supervised_nn",
+  "model_version": "sup_baseline_strat_v1",
+  "best_epoch": 34,
+  "epochs_completed": 46,
+  "history": [
+    {
+      "epoch": 1.0,
+      "train_loss": 0.679275,
+      "train_ev_loss": 0.264041,
+      "train_policy_loss": 0.830468,
+      "val_loss": 0.538598,
+      "val_ev_mae": 0.240637,
+      "val_oracle_agreement": 0.728353
+    },
+    {
+      "epoch": 2.0,
+      "train_loss": 0.410862,
+      "train_ev_loss": 0.167657,
+      "train_policy_loss": 0.48641,
+      "val_loss": 0.44874,
+      "val_ev_mae": 0.240453,
+      "val_oracle_agreement": 0.801358
+    },
+    {
+      "epoch": 3.0,
+      "train_loss": 0.31718,
+      "train_ev_loss": 0.130703,
+      "train_policy_loss": 0.372953,
+      "val_loss": 0.361294,
+      "val_ev_mae": 0.173169,
+      "val_oracle_agreement": 0.82343
+    },
+    {
+      "epoch": 4.0,
+      "train_loss": 0.288351,
+      "train_ev_loss": 0.114537,
+      "train_policy_loss": 0.347629,
+      "val_loss": 0.413873,
+      "val_ev_mae": 0.211768,
+      "val_oracle_agreement": 0.821732
+    },
+    {
+      "epoch": 5.0,
+      "train_loss": 0.257318,
+      "train_ev_loss": 0.105485,
+      "train_policy_loss": 0.303666,
+      "val_loss": 0.358166,
+      "val_ev_mae": 0.17683,
+      "val_oracle_agreement": 0.855688
+    },
+    {
+      "epoch": 6.0,
+      "train_loss": 0.234236,
+      "train_ev_loss": 0.094353,
+      "train_policy_loss": 0.279766,
+      "val_loss": 0.390831,
+      "val_ev_mae": 0.187992,
+      "val_oracle_agreement": 0.835314
+    },
+    {
+      "epoch": 7.0,
+      "train_loss": 0.214283,
+      "train_ev_loss": 0.087537,
+      "train_policy_loss": 0.253494,
+      "val_loss": 0.355886,
+      "val_ev_mae": 0.177662,
+      "val_oracle_agreement": 0.850594
+    },
+    {
+      "epoch": 8.0,
+      "train_loss": 0.200581,
+      "train_ev_loss": 0.078827,
+      "train_policy_loss": 0.243509,
+      "val_loss": 0.342035,
+      "val_ev_mae": 0.170899,
+      "val_oracle_agreement": 0.865874
+    },
+    {
+      "epoch": 9.0,
+      "train_loss": 0.186479,
+      "train_ev_loss": 0.074594,
+      "train_policy_loss": 0.223768,
+      "val_loss": 0.322321,
+      "val_ev_mae": 0.162813,
+      "val_oracle_agreement": 0.816638
+    },
+    {
+      "epoch": 10.0,
+      "train_loss": 0.173944,
+      "train_ev_loss": 0.07229,
+      "train_policy_loss": 0.203309,
+      "val_loss": 0.343622,
+      "val_ev_mae": 0.185979,
+      "val_oracle_agreement": 0.837012
+    },
+    {
+      "epoch": 11.0,
+      "train_loss": 0.163213,
+      "train_ev_loss": 0.069663,
+      "train_policy_loss": 0.187101,
+      "val_loss": 0.340351,
+      "val_ev_mae": 0.173384,
+      "val_oracle_agreement": 0.82343
+    },
+    {
+      "epoch": 12.0,
+      "train_loss": 0.151209,
+      "train_ev_loss": 0.064856,
+      "train_policy_loss": 0.172706,
+      "val_loss": 0.348059,
+      "val_ev_mae": 0.181402,
+      "val_oracle_agreement": 0.820034
+    },
+    {
+      "epoch": 13.0,
+      "train_loss": 0.144463,
+      "train_ev_loss": 0.061204,
+      "train_policy_loss": 0.166517,
+      "val_loss": 0.371319,
+      "val_ev_mae": 0.196949,
+      "val_oracle_agreement": 0.82343
+    },
+    {
+      "epoch": 14.0,
+      "train_loss": 0.133864,
+      "train_ev_loss": 0.056546,
+      "train_policy_loss": 0.154637,
+      "val_loss": 0.371464,
+      "val_ev_mae": 0.183673,
+      "val_oracle_agreement": 0.826825
+    },
+    {
+      "epoch": 15.0,
+      "train_loss": 0.133287,
+      "train_ev_loss": 0.057211,
+      "train_policy_loss": 0.152152,
+      "val_loss": 0.37819,
+      "val_ev_mae": 0.182463,
+      "val_oracle_agreement": 0.821732
+    },
+    {
+      "epoch": 16.0,
+      "train_loss": 0.128651,
+      "train_ev_loss": 0.056242,
+      "train_policy_loss": 0.144818,
+      "val_loss": 0.360885,
+      "val_ev_mae": 0.183014,
+      "val_oracle_agreement": 0.837012
+    },
+    {
+      "epoch": 17.0,
+      "train_loss": 0.128341,
+      "train_ev_loss": 0.055246,
+      "train_policy_loss": 0.146189,
+      "val_loss": 0.307497,
+      "val_ev_mae": 0.150203,
+      "val_oracle_agreement": 0.821732
+    },
+    {
+      "epoch": 18.0,
+      "train_loss": 0.116327,
+      "train_ev_loss": 0.049071,
+      "train_policy_loss": 0.134511,
+      "val_loss": 0.30689,
+      "val_ev_mae": 0.145404,
+      "val_oracle_agreement": 0.83871
+    },
+    {
+      "epoch": 19.0,
+      "train_loss": 0.117413,
+      "train_ev_loss": 0.0503,
+      "train_policy_loss": 0.134225,
+      "val_loss": 0.330926,
+      "val_ev_mae": 0.171808,
+      "val_oracle_agreement": 0.83871
+    },
+    {
+      "epoch": 20.0,
+      "train_loss": 0.118075,
+      "train_ev_loss": 0.052001,
+      "train_policy_loss": 0.132149,
+      "val_loss": 0.320564,
+      "val_ev_mae": 0.167685,
+      "val_oracle_agreement": 0.82343
+    },
+    {
+      "epoch": 21.0,
+      "train_loss": 0.118209,
+      "train_ev_loss": 0.050608,
+      "train_policy_loss": 0.135202,
+      "val_loss": 0.29615,
+      "val_ev_mae": 0.164178,
+      "val_oracle_agreement": 0.857385
+    },
+    {
+      "epoch": 22.0,
+      "train_loss": 0.118683,
+      "train_ev_loss": 0.051174,
+      "train_policy_loss": 0.135018,
+      "val_loss": 0.309305,
+      "val_ev_mae": 0.162903,
+      "val_oracle_agreement": 0.845501
+    },
+    {
+      "epoch": 23.0,
+      "train_loss": 0.108644,
+      "train_ev_loss": 0.04751,
+      "train_policy_loss": 0.122268,
+      "val_loss": 0.288662,
+      "val_ev_mae": 0.161355,
+      "val_oracle_agreement": 0.886248
+    },
+    {
+      "epoch": 24.0,
+      "train_loss": 0.108565,
+      "train_ev_loss": 0.047193,
+      "train_policy_loss": 0.122744,
+      "val_loss": 0.326355,
+      "val_ev_mae": 0.146581,
+      "val_oracle_agreement": 0.852292
+    },
+    {
+      "epoch": 25.0,
+      "train_loss": 0.103919,
+      "train_ev_loss": 0.047278,
+      "train_policy_loss": 0.113282,
+      "val_loss": 0.311056,
+      "val_ev_mae": 0.153184,
+      "val_oracle_agreement": 0.811545
+    },
+    {
+      "epoch": 26.0,
+      "train_loss": 0.101263,
+      "train_ev_loss": 0.045021,
+      "train_policy_loss": 0.112484,
+      "val_loss": 0.345553,
+      "val_ev_mae": 0.147002,
+      "val_oracle_agreement": 0.843803
+    },
+    {
+      "epoch": 27.0,
+      "train_loss": 0.102183,
+      "train_ev_loss": 0.044948,
+      "train_policy_loss": 0.114471,
+      "val_loss": 0.28061,
+      "val_ev_mae": 0.139532,
+      "val_oracle_agreement": 0.847199
+    },
+    {
+      "epoch": 28.0,
+      "train_loss": 0.101922,
+      "train_ev_loss": 0.045211,
+      "train_policy_loss": 0.113423,
+      "val_loss": 0.274397,
+      "val_ev_mae": 0.127004,
+      "val_oracle_agreement": 0.850594
+    },
+    {
+      "epoch": 29.0,
+      "train_loss": 0.095449,
+      "train_ev_loss": 0.041874,
+      "train_policy_loss": 0.10715,
+      "val_loss": 0.285129,
+      "val_ev_mae": 0.131489,
+      "val_oracle_agreement": 0.835314
+    },
+    {
+      "epoch": 30.0,
+      "train_loss": 0.096436,
+      "train_ev_loss": 0.041293,
+      "train_policy_loss": 0.110287,
+      "val_loss": 0.308585,
+      "val_ev_mae": 0.138393,
+      "val_oracle_agreement": 0.840407
+    },
+    {
+      "epoch": 31.0,
+      "train_loss": 0.090915,
+      "train_ev_loss": 0.039234,
+      "train_policy_loss": 0.103362,
+      "val_loss": 0.450533,
+      "val_ev_mae": 0.169208,
+      "val_oracle_agreement": 0.814941
+    },
+    {
+      "epoch": 32.0,
+      "train_loss": 0.099729,
+      "train_ev_loss": 0.045797,
+      "train_policy_loss": 0.107864,
+      "val_loss": 0.335067,
+      "val_ev_mae": 0.153333,
+      "val_oracle_agreement": 0.825127
+    },
+    {
+      "epoch": 33.0,
+      "train_loss": 0.090296,
+      "train_ev_loss": 0.041523,
+      "train_policy_loss": 0.097548,
+      "val_loss": 0.282922,
+      "val_ev_mae": 0.135588,
+      "val_oracle_agreement": 0.828523
+    },
+    {
+      "epoch": 34.0,
+      "train_loss": 0.091587,
+      "train_ev_loss": 0.040193,
+      "train_policy_loss": 0.102787,
+      "val_loss": 0.252909,
+      "val_ev_mae": 0.12616,
+      "val_oracle_agreement": 0.879457
+    },
+    {
+      "epoch": 35.0,
+      "train_loss": 0.093386,
+      "train_ev_loss": 0.039735,
+      "train_policy_loss": 0.107302,
+      "val_loss": 0.290819,
+      "val_ev_mae": 0.131328,
+      "val_oracle_agreement": 0.860781
+    },
+    {
+      "epoch": 36.0,
+      "train_loss": 0.092693,
+      "train_ev_loss": 0.04081,
+      "train_policy_loss": 0.103765,
+      "val_loss": 0.3039,
+      "val_ev_mae": 0.125771,
+      "val_oracle_agreement": 0.833616
+    },
+    {
+      "epoch": 37.0,
+      "train_loss": 0.088578,
+      "train_ev_loss": 0.040136,
+      "train_policy_loss": 0.096884,
+      "val_loss": 0.256963,
+      "val_ev_mae": 0.126592,
+      "val_oracle_agreement": 0.894737
+    },
+    {
+      "epoch": 38.0,
+      "train_loss": 0.08961,
+      "train_ev_loss": 0.042191,
+      "train_policy_loss": 0.094836,
+      "val_loss": 0.278767,
+      "val_ev_mae": 0.12589,
+      "val_oracle_agreement": 0.867572
+    },
+    {
+      "epoch": 39.0,
+      "train_loss": 0.086685,
+      "train_ev_loss": 0.039829,
+      "train_policy_loss": 0.093712,
+      "val_loss": 0.273078,
+      "val_ev_mae": 0.119493,
+      "val_oracle_agreement": 0.887946
+    },
+    {
+      "epoch": 40.0,
+      "train_loss": 0.093409,
+      "train_ev_loss": 0.03914,
+      "train_policy_loss": 0.108538,
+      "val_loss": 0.300429,
+      "val_ev_mae": 0.124205,
+      "val_oracle_agreement": 0.83871
+    },
+    {
+      "epoch": 41.0,
+      "train_loss": 0.080838,
+      "train_ev_loss": 0.038333,
+      "train_policy_loss": 0.08501,
+      "val_loss": 0.337519,
+      "val_ev_mae": 0.143004,
+      "val_oracle_agreement": 0.833616
+    },
+    {
+      "epoch": 42.0,
+      "train_loss": 0.077074,
+      "train_ev_loss": 0.03492,
+      "train_policy_loss": 0.084309,
+      "val_loss": 0.387013,
+      "val_ev_mae": 0.145726,
+      "val_oracle_agreement": 0.842105
+    },
+    {
+      "epoch": 43.0,
+      "train_loss": 0.084902,
+      "train_ev_loss": 0.038289,
+      "train_policy_loss": 0.093227,
+      "val_loss": 0.257851,
+      "val_ev_mae": 0.116459,
+      "val_oracle_agreement": 0.843803
+    },
+    {
+      "epoch": 44.0,
+      "train_loss": 0.08334,
+      "train_ev_loss": 0.037917,
+      "train_policy_loss": 0.090846,
+      "val_loss": 0.254628,
+      "val_ev_mae": 0.129446,
+      "val_oracle_agreement": 0.842105
+    },
+    {
+      "epoch": 45.0,
+      "train_loss": 0.082697,
+      "train_ev_loss": 0.037252,
+      "train_policy_loss": 0.090891,
+      "val_loss": 0.336495,
+      "val_ev_mae": 0.133807,
+      "val_oracle_agreement": 0.845501
+    },
+    {
+      "epoch": 46.0,
+      "train_loss": 0.077532,
+      "train_ev_loss": 0.036974,
+      "train_policy_loss": 0.081115,
+      "val_loss": 0.310477,
+      "val_ev_mae": 0.128786,
+      "val_oracle_agreement": 0.843803
+    }
+  ]
+}

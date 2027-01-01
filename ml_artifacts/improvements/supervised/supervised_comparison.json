@@ -1,0 +1,326 @@
+{
+  "dataset_dir": "ml_artifacts/datasets/stratified_v1",
+  "dataset_num_samples": 4000,
+  "dataset_mc_se_mean": 0.02724,
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "epochs": 60,
+  "variants": {
+    "baseline": {
+      "loss_variant": "baseline",
+      "val_regret_mean": 0.017894,
+      "val_regret_std": 0.003822,
+      "val_agree_mean": 0.889078,
+      "val_mae_mean": 0.127225,
+      "test_regret_mean": 0.040149,
+      "test_regret_std": 0.010725,
+      "test_agree_mean": 0.712175,
+      "runs": [
+        {
+          "seed": 2026,
+          "best_epoch": 22,
+          "epochs_completed": 34,
+          "training_time_sec": 5.4291,
+          "weights_path": "ml_artifacts/improvements/supervised/baseline/seed_2026/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/baseline/seed_2026/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.251889,
+            "ev_mae": 0.140133,
+            "ev_rmse": 0.200487,
+            "oracle_agreement_rate": 0.898132,
+            "mean_ev_regret": 0.013761,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0031
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.513877,
+            "ev_mae": 0.127066,
+            "ev_rmse": 0.198535,
+            "oracle_agreement_rate": 0.675532,
+            "mean_ev_regret": 0.051748,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0038
+          }
+        },
+        {
+          "seed": 2027,
+          "best_epoch": 34,
+          "epochs_completed": 46,
+          "training_time_sec": 6.8866,
+          "weights_path": "ml_artifacts/improvements/supervised/baseline/seed_2027/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/baseline/seed_2027/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.252909,
+            "ev_mae": 0.12616,
+            "ev_rmse": 0.185026,
+            "oracle_agreement_rate": 0.879457,
+            "mean_ev_regret": 0.018623,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.003
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.562998,
+            "ev_mae": 0.117439,
+            "ev_rmse": 0.188101,
+            "oracle_agreement_rate": 0.684397,
+            "mean_ev_regret": 0.038105,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0018
+          }
+        },
+        {
+          "seed": 2028,
+          "best_epoch": 47,
+          "epochs_completed": 59,
+          "training_time_sec": 9.2713,
+          "weights_path": "ml_artifacts/improvements/supervised/baseline/seed_2028/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/baseline/seed_2028/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.218479,
+            "ev_mae": 0.115382,
+            "ev_rmse": 0.173455,
+            "oracle_agreement_rate": 0.889643,
+            "mean_ev_regret": 0.021299,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0029
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.306058,
+            "ev_mae": 0.093943,
+            "ev_rmse": 0.160127,
+            "oracle_agreement_rate": 0.776596,
+            "mean_ev_regret": 0.030593,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0024
+          }
+        }
+      ]
+    },
+    "regret_weighted": {
+      "loss_variant": "regret_weighted",
+      "val_regret_mean": 0.015833,
+      "val_regret_std": 0.008458,
+      "val_agree_mean": 0.90266,
+      "val_mae_mean": 0.118643,
+      "test_regret_mean": 0.044185,
+      "test_regret_std": 0.008082,
+      "test_agree_mean": 0.716903,
+      "runs": [
+        {
+          "seed": 2026,
+          "best_epoch": 22,
+          "epochs_completed": 34,
+          "training_time_sec": 5.665,
+          "weights_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2026/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2026/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.258626,
+            "ev_mae": 0.129762,
+            "ev_rmse": 0.195677,
+            "oracle_agreement_rate": 0.89983,
+            "mean_ev_regret": 0.015813,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0024
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.499412,
+            "ev_mae": 0.11927,
+            "ev_rmse": 0.194156,
+            "oracle_agreement_rate": 0.687943,
+            "mean_ev_regret": 0.050163,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0026
+          }
+        },
+        {
+          "seed": 2027,
+          "best_epoch": 37,
+          "epochs_completed": 49,
+          "training_time_sec": 7.4987,
+          "weights_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2027/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2027/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.218494,
+            "ev_mae": 0.116562,
+            "ev_rmse": 0.17249,
+            "oracle_agreement_rate": 0.886248,
+            "mean_ev_regret": 0.024302,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0028
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.542233,
+            "ev_mae": 0.115705,
+            "ev_rmse": 0.190102,
+            "oracle_agreement_rate": 0.703901,
+            "mean_ev_regret": 0.047402,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0062
+          }
+        },
+        {
+          "seed": 2028,
+          "best_epoch": 47,
+          "epochs_completed": 59,
+          "training_time_sec": 8.4435,
+          "weights_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.197686,
+            "ev_mae": 0.109604,
+            "ev_rmse": 0.166812,
+            "oracle_agreement_rate": 0.921902,
+            "mean_ev_regret": 0.007386,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0019
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.302625,
+            "ev_mae": 0.084762,
+            "ev_rmse": 0.149595,
+            "oracle_agreement_rate": 0.758865,
+            "mean_ev_regret": 0.03499,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0026
+          }
+        }
+      ]
+    },
+    "ev_regret_combined": {
+      "loss_variant": "ev_regret_combined",
+      "val_regret_mean": 0.016641,
+      "val_regret_std": 0.001715,
+      "val_agree_mean": 0.895303,
+      "val_mae_mean": 0.128292,
+      "test_regret_mean": 0.042147,
+      "test_regret_std": 0.005925,
+      "test_agree_mean": 0.684397,
+      "runs": [
+        {
+          "seed": 2026,
+          "best_epoch": 22,
+          "epochs_completed": 34,
+          "training_time_sec": 5.2197,
+          "weights_path": "ml_artifacts/improvements/supervised/ev_regret_combined/seed_2026/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/ev_regret_combined/seed_2026/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.27326,
+            "ev_mae": 0.136001,
+            "ev_rmse": 0.198471,
+            "oracle_agreement_rate": 0.893039,
+            "mean_ev_regret": 0.016165,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0026
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.539702,
+            "ev_mae": 0.117887,
+            "ev_rmse": 0.194423,
+            "oracle_agreement_rate": 0.684397,
+            "mean_ev_regret": 0.048653,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0034
+          }
+        },
+        {
+          "seed": 2027,
+          "best_epoch": 34,
+          "epochs_completed": 46,
+          "training_time_sec": 7.0668,
+          "weights_path": "ml_artifacts/improvements/supervised/ev_regret_combined/seed_2027/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/ev_regret_combined/seed_2027/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.271173,
+            "ev_mae": 0.125086,
+            "ev_rmse": 0.185001,
+            "oracle_agreement_rate": 0.886248,
+            "mean_ev_regret": 0.015214,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0027
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.549529,
+            "ev_mae": 0.111367,
+            "ev_rmse": 0.177508,
+            "oracle_agreement_rate": 0.673759,
+            "mean_ev_regret": 0.040725,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0022
+          }
+        },
+        {
+          "seed": 2028,
+          "best_epoch": 25,
+          "epochs_completed": 37,
+          "training_time_sec": 5.5914,
+          "weights_path": "ml_artifacts/improvements/supervised/ev_regret_combined/seed_2028/best.pt",
+          "metadata_path": "ml_artifacts/improvements/supervised/ev_regret_combined/seed_2028/best.meta.json",
+          "val": {
+            "split": "val",
+            "num_samples": 589,
+            "total_loss": 0.236844,
+            "ev_mae": 0.123788,
+            "ev_rmse": 0.183692,
+            "oracle_agreement_rate": 0.906621,
+            "mean_ev_regret": 0.018544,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0029
+          },
+          "test": {
+            "split": "test",
+            "num_samples": 564,
+            "total_loss": 0.442296,
+            "ev_mae": 0.111202,
+            "ev_rmse": 0.176423,
+            "oracle_agreement_rate": 0.695035,
+            "mean_ev_regret": 0.037062,
+            "illegal_action_count": 0,
+            "inference_latency_ms": 0.0018
+          }
+        }
+      ]
+    }
+  },
+  "best_selected_by_val": {
+    "variant": "regret_weighted",
+    "seed": 2028,
+    "val_mean_regret": 0.007386,
+    "weights_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.pt",
+    "metadata_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.meta.json"
+  }
+}

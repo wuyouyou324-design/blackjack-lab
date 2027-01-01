@@ -1,0 +1,409 @@
+{
+  "supervised_init_source": {
+    "variant": "regret_weighted",
+    "seed": 2028,
+    "val_mean_regret": 0.007386,
+    "weights_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.pt",
+    "metadata_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.meta.json"
+  },
+  "dqn_episodes": 8000,
+  "dqn_results": {
+    "double_dqn": [
+      {
+        "seed": 2026,
+        "checkpoint_dir": "ml_artifacts/improvements/dqn/double_dqn/seed_2026",
+        "training_time_sec": 53.3334,
+        "episodes": 8000,
+        "env_steps": 11193,
+        "grad_steps": 10694,
+        "replay_coverage": {
+          "size": 11193,
+          "capacity": 30000,
+          "fill_ratio": 0.3731,
+          "reward_mean": -0.25096,
+          "reward_std": 1.077538,
+          "reward_min": -4.0,
+          "reward_max": 4.0,
+          "done_rate": 0.714732,
+          "actions": {
+            "hit": {
+              "count": 4381,
+              "ratio": 0.391405
+            },
+            "stand": {
+              "count": 4527,
+              "ratio": 0.404449
+            },
+            "double_down": {
+              "count": 1894,
+              "ratio": 0.169213
+            },
+            "split": {
+              "count": 391,
+              "ratio": 0.034933
+            }
+          },
+          "state_coverage": {
+            "is_soft": {
+              "count": 1024,
+              "ratio": 0.091486
+            },
+            "is_pair": {
+              "count": 1206,
+              "ratio": 0.107746
+            },
+            "is_split_hand": {
+              "count": 821,
+              "ratio": 0.073349
+            },
+            "legal_double_down": {
+              "count": 8719,
+              "ratio": 0.778969
+            },
+            "legal_split": {
+              "count": 1206,
+              "ratio": 0.107746
+            }
+          }
+        },
+        "eval_summary": {
+          "num_episodes": 1000,
+          "eval_seed": 2099978034626314761,
+          "avg_reward_units": -0.121,
+          "std_dev_units": 1.076809,
+          "std_error_units": 0.034052,
+          "ci_95_low_units": -0.187741,
+          "ci_95_high_units": -0.054259,
+          "win_rate": 0.41068,
+          "loss_rate": 0.513592,
+          "push_rate": 0.075728,
+          "bust_rate": 0.171845,
+          "total_hands": 1030,
+          "avg_inference_latency_ms": 0.2737,
+          "illegal_action_count": 0
+        },
+        "paths": {
+          "online_weights": "ml_artifacts/improvements/dqn/double_dqn/seed_2026/dqn.online.pt",
+          "target_weights": "ml_artifacts/improvements/dqn/double_dqn/seed_2026/dqn.target.pt",
+          "metadata": "ml_artifacts/improvements/dqn/double_dqn/seed_2026/dqn.meta.json"
+        }
+      },
+      {
+        "seed": 2027,
+        "checkpoint_dir": "ml_artifacts/improvements/dqn/double_dqn/seed_2027",
+        "training_time_sec": 54.8379,
+        "episodes": 8000,
+        "env_steps": 11072,
+        "grad_steps": 10573,
+        "replay_coverage": {
+          "size": 11072,
+          "capacity": 30000,
+          "fill_ratio": 0.369067,
+          "reward_mean": -0.220195,
+          "reward_std": 1.073322,
+          "reward_min": -4.0,
+          "reward_max": 4.0,
+          "done_rate": 0.722543,
+          "actions": {
+            "hit": {
+              "count": 4343,
+              "ratio": 0.392251
+            },
+            "stand": {
+              "count": 4580,
+              "ratio": 0.413656
+            },
+            "double_down": {
+              "count": 1805,
+              "ratio": 0.163024
+            },
+            "split": {
+              "count": 344,
+              "ratio": 0.031069
+            }
+          },
+          "state_coverage": {
+            "is_soft": {
+              "count": 1057,
+              "ratio": 0.095466
+            },
+            "is_pair": {
+              "count": 1202,
+              "ratio": 0.108562
+            },
+            "is_split_hand": {
+              "count": 741,
+              "ratio": 0.066926
+            },
+            "legal_double_down": {
+              "count": 8626,
+              "ratio": 0.779082
+            },
+            "legal_split": {
+              "count": 1202,
+              "ratio": 0.108562
+            }
+          }
+        },
+        "eval_summary": {
+          "num_episodes": 1000,
+          "eval_seed": 3473083159327010346,
+          "avg_reward_units": -0.13,
+          "std_dev_units": 1.02672,
+          "std_error_units": 0.032468,
+          "ci_95_low_units": -0.193637,
+          "ci_95_high_units": -0.066363,
+          "win_rate": 0.400971,
+          "loss_rate": 0.532039,
+          "push_rate": 0.06699,
+          "bust_rate": 0.179612,
+          "total_hands": 1030,
+          "avg_inference_latency_ms": 0.2739,
+          "illegal_action_count": 0
+        },
+        "paths": {
+          "online_weights": "ml_artifacts/improvements/dqn/double_dqn/seed_2027/dqn.online.pt",
+          "target_weights": "ml_artifacts/improvements/dqn/double_dqn/seed_2027/dqn.target.pt",
+          "metadata": "ml_artifacts/improvements/dqn/double_dqn/seed_2027/dqn.meta.json"
+        }
+      }
+    ],
+    "sup_init_double_dqn": [
+      {
+        "seed": 2026,
+        "checkpoint_dir": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2026",
+        "training_time_sec": 61.5335,
+        "episodes": 8000,
+        "env_steps": 12145,
+        "grad_steps": 11646,
+        "replay_coverage": {
+          "size": 12145,
+          "capacity": 30000,
+          "fill_ratio": 0.404833,
+          "reward_mean": -0.089831,
+          "reward_std": 0.911072,
+          "reward_min": -4.0,
+          "reward_max": 4.0,
+          "done_rate": 0.658707,
+          "actions": {
+            "hit": {
+              "count": 5835,
+              "ratio": 0.480445
+            },
+            "stand": {
+              "count": 5178,
+              "ratio": 0.426348
+            },
+            "double_down": {
+              "count": 819,
+              "ratio": 0.067435
+            },
+            "split": {
+              "count": 313,
+              "ratio": 0.025772
+            }
+          },
+          "state_coverage": {
+            "is_soft": {
+              "count": 1121,
+              "ratio": 0.092301
+            },
+            "is_pair": {
+              "count": 1227,
+              "ratio": 0.101029
+            },
+            "is_split_hand": {
+              "count": 799,
+              "ratio": 0.065788
+            },
+            "legal_double_down": {
+              "count": 8561,
+              "ratio": 0.704899
+            },
+            "legal_split": {
+              "count": 1227,
+              "ratio": 0.101029
+            }
+          }
+        },
+        "eval_summary": {
+          "num_episodes": 1000,
+          "eval_seed": 2099978034626314761,
+          "avg_reward_units": -0.039,
+          "std_dev_units": 1.072674,
+          "std_error_units": 0.033921,
+          "ci_95_low_units": -0.105485,
+          "ci_95_high_units": 0.027485,
+          "win_rate": 0.437137,
+          "loss_rate": 0.466151,
+          "push_rate": 0.096712,
+          "bust_rate": 0.147002,
+          "total_hands": 1034,
+          "avg_inference_latency_ms": 0.3174,
+          "illegal_action_count": 0
+        },
+        "paths": {
+          "online_weights": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2026/dqn.online.pt",
+          "target_weights": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2026/dqn.target.pt",
+          "metadata": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2026/dqn.meta.json"
+        }
+      },
+      {
+        "seed": 2027,
+        "checkpoint_dir": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2027",
+        "training_time_sec": 59.7086,
+        "episodes": 8000,
+        "env_steps": 12026,
+        "grad_steps": 11527,
+        "replay_coverage": {
+          "size": 12026,
+          "capacity": 30000,
+          "fill_ratio": 0.400867,
+          "reward_mean": -0.088475,
+          "reward_std": 0.955951,
+          "reward_min": -4.0,
+          "reward_max": 3.0,
+          "done_rate": 0.665225,
+          "actions": {
+            "hit": {
+              "count": 5392,
+              "ratio": 0.448362
+            },
+            "stand": {
+              "count": 5124,
+              "ratio": 0.426077
+            },
+            "double_down": {
+              "count": 1049,
+              "ratio": 0.087228
+            },
+            "split": {
+              "count": 461,
+              "ratio": 0.038334
+            }
+          },
+          "state_coverage": {
+            "is_soft": {
+              "count": 1122,
+              "ratio": 0.093298
+            },
+            "is_pair": {
+              "count": 1272,
+              "ratio": 0.105771
+            },
+            "is_split_hand": {
+              "count": 1069,
+              "ratio": 0.088891
+            },
+            "legal_double_down": {
+              "count": 8799,
+              "ratio": 0.731665
+            },
+            "legal_split": {
+              "count": 1272,
+              "ratio": 0.105771
+            }
+          }
+        },
+        "eval_summary": {
+          "num_episodes": 1000,
+          "eval_seed": 3473083159327010346,
+          "avg_reward_units": 0.002,
+          "std_dev_units": 1.136348,
+          "std_error_units": 0.035934,
+          "ci_95_low_units": -0.068432,
+          "ci_95_high_units": 0.072432,
+          "win_rate": 0.460439,
+          "loss_rate": 0.469018,
+          "push_rate": 0.070543,
+          "bust_rate": 0.161106,
+          "total_hands": 1049,
+          "avg_inference_latency_ms": 0.2796,
+          "illegal_action_count": 0
+        },
+        "paths": {
+          "online_weights": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2027/dqn.online.pt",
+          "target_weights": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2027/dqn.target.pt",
+          "metadata": "ml_artifacts/improvements/dqn/sup_init_double_dqn/seed_2027/dqn.meta.json"
+        }
+      }
+    ]
+  },
+  "tabular_episodes": 30000,
+  "tabular_v2_results": [
+    {
+      "seed": 2026,
+      "checkpoint_path": "ml_artifacts/improvements/tabular_q/tabular_q_v2_seed_2026.json",
+      "episodes": 30000,
+      "training_time_sec": 41.5408,
+      "total_updates": 40797,
+      "coverage_report": {
+        "key_mode": "v2_compact_split",
+        "default_action_strategy": "conservative_blackjack",
+        "num_states": 2112,
+        "total_visits": 40797,
+        "visits_mean": 19.317,
+        "visits_le_3_count": 703,
+        "visits_le_3_ratio": 0.33286,
+        "visits_ge_11_count": 877,
+        "visits_ge_11_ratio": 0.415246,
+        "pair_legal_states": 298,
+        "double_legal_states": 1376,
+        "split_subhand_states": 554
+      },
+      "eval_summary": {
+        "num_episodes": 1000,
+        "eval_seed": 964485136396603229,
+        "avg_reward_units": -0.059,
+        "std_dev_units": 1.041443,
+        "std_error_units": 0.032933,
+        "ci_95_low_units": -0.123549,
+        "ci_95_high_units": 0.005549,
+        "win_rate": 0.432353,
+        "loss_rate": 0.496078,
+        "push_rate": 0.071569,
+        "bust_rate": 0.141176,
+        "total_hands": 1020,
+        "avg_inference_latency_ms": 0.0149,
+        "illegal_action_count": 0
+      }
+    },
+    {
+      "seed": 2027,
+      "checkpoint_path": "ml_artifacts/improvements/tabular_q/tabular_q_v2_seed_2027.json",
+      "episodes": 30000,
+      "training_time_sec": 41.5895,
+      "total_updates": 40983,
+      "coverage_report": {
+        "key_mode": "v2_compact_split",
+        "default_action_strategy": "conservative_blackjack",
+        "num_states": 2114,
+        "total_visits": 40983,
+        "visits_mean": 19.386,
+        "visits_le_3_count": 676,
+        "visits_le_3_ratio": 0.319773,
+        "visits_ge_11_count": 862,
+        "visits_ge_11_ratio": 0.407758,
+        "pair_legal_states": 297,
+        "double_legal_states": 1363,
+        "split_subhand_states": 559
+      },
+      "eval_summary": {
+        "num_episodes": 1000,
+        "eval_seed": 5661195280261814533,
+        "avg_reward_units": -0.075,
+        "std_dev_units": 1.025879,
+        "std_error_units": 0.032441,
+        "ci_95_low_units": -0.138585,
+        "ci_95_high_units": -0.011415,
+        "win_rate": 0.43474,
+        "loss_rate": 0.487733,
+        "push_rate": 0.077527,
+        "bust_rate": 0.184495,
+        "total_hands": 1019,
+        "avg_inference_latency_ms": 0.0202,
+        "illegal_action_count": 0
+      }
+    }
+  ]
+}

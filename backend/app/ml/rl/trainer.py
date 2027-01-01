@@ -234,11 +234,11 @@ def train_tabular_q(
             eps = agent.current_epsilon(ep - 1)
 
             while not (terminated or truncated):
-                state_key = encoder.encode_tabular_key(obs).to_string()
+                state_key = agent.encode_obs_key(obs)
                 action, _, _ = agent.select_action(obs, explore=True, epsilon=eps)
                 next_obs, reward, terminated, truncated, _ = env.step(action)
                 done = terminated or truncated
-                next_key = None if done else encoder.encode_tabular_key(next_obs).to_string()
+                next_key = None if done else agent.encode_obs_key(next_obs)
                 agent.update(
                     state_key=state_key,
                     action=action,
@@ -323,6 +323,8 @@ def train_dqn(
     checkpoint_dir: str | Path | None = None,
     checkpoint_interval: int = 0,
     num_threads: int = 2,
+    supervised_init_weights: str | Path | None = None,
+    supervised_init_metadata: str | Path | None = None,
 ) -> DQNTrainResult:
     """Train a Deep Q-Network (DQN) agent on `BlackjackEnv`."""
     if episodes < 1:
@@ -363,6 +365,11 @@ def train_dqn(
     env = BlackjackEnv(train_env_cfg, seed=env_seed, encoder=encoder)
     agent = DQNAgent(resolved_dqn_cfg, encoder=encoder)
     agent.env_config_meta = cfg.to_dict()
+    if supervised_init_weights is not None:
+        agent.init_from_supervised_checkpoint(
+            supervised_init_weights,
+            supervised_init_metadata,
+        )
 
     history: list[dict[str, float]] = []
     window_rewards: list[float] = []

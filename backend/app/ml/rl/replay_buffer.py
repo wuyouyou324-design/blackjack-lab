@@ -105,6 +105,65 @@ class ReplayBuffer:
             + self._dones.nbytes
         )
 
+    def coverage_summary(self) -> dict[str, object]:
+        """Summarize action frequencies, key state slices, and reward statistics."""
+        n = self._size
+        if n == 0:
+            return {
+                "size": 0,
+                "capacity": self.capacity,
+                "fill_ratio": 0.0,
+                "reward_mean": 0.0,
+                "reward_std": 0.0,
+                "reward_min": 0.0,
+                "reward_max": 0.0,
+                "done_rate": 0.0,
+                "actions": {},
+                "state_coverage": {},
+            }
+
+        states = self._states[:n]
+        actions = self._actions[:n]
+        rewards = self._rewards[:n]
+        dones = self._dones[:n]
+
+        action_names = ("hit", "stand", "double_down", "split")
+        action_stats: dict[str, dict[str, float | int]] = {}
+        for idx, name in enumerate(action_names[: self.num_actions]):
+            cnt = int(np.sum(actions == idx))
+            action_stats[name] = {
+                "count": cnt,
+                "ratio": round(cnt / n, 6),
+            }
+
+        def _flag_stats(col_idx: int) -> dict[str, float | int]:
+            if col_idx >= self.state_dim:
+                return {"count": 0, "ratio": 0.0}
+            cnt = int(np.sum(states[:, col_idx] > 0.5))
+            return {"count": cnt, "ratio": round(cnt / n, 6)}
+
+        # Indices match StateEncoder `features_v1.0` layout
+        state_coverage = {
+            "is_soft": _flag_stats(1),
+            "is_pair": _flag_stats(2),
+            "is_split_hand": _flag_stats(5),
+            "legal_double_down": _flag_stats(18),
+            "legal_split": _flag_stats(19),
+        }
+
+        return {
+            "size": n,
+            "capacity": self.capacity,
+            "fill_ratio": round(n / float(self.capacity), 6),
+            "reward_mean": round(float(np.mean(rewards)), 6),
+            "reward_std": round(float(np.std(rewards)), 6),
+            "reward_min": round(float(np.min(rewards)), 6),
+            "reward_max": round(float(np.max(rewards)), 6),
+            "done_rate": round(float(np.mean(dones)), 6),
+            "actions": action_stats,
+            "state_coverage": state_coverage,
+        }
+
     def get_rng_state(self) -> dict[str, object]:
         """Export NumPy Generator state as JSON-serializable dict."""
         return self._rng.bit_generator.state

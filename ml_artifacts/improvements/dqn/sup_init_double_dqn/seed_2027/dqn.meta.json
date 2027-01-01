@@ -1,0 +1,147 @@
+{
+  "model_family": "deep_rl",
+  "model_version": "sup_init_double_dqn_v1.1",
+  "checkpoint_schema_version": "dqn_ckpt_v1.0",
+  "feature_schema_version": "features_v1.0",
+  "feature_dim": 41,
+  "action_order": [
+    "hit",
+    "stand",
+    "double_down",
+    "split"
+  ],
+  "dqn_config": {
+    "input_dim": 41,
+    "hidden_dims": [
+      128,
+      128
+    ],
+    "num_actions": 4,
+    "gamma": 1.0,
+    "learning_rate": 0.0001,
+    "batch_size": 64,
+    "replay_capacity": 30000,
+    "min_replay_size": 500,
+    "target_update_freq": 250,
+    "tau": 1.0,
+    "train_freq": 1,
+    "eps_start": 0.25,
+    "eps_end": 0.03,
+    "eps_decay_steps": 8800,
+    "max_grad_norm": 1.0,
+    "use_double_dqn": true,
+    "seed": 2027,
+    "model_version": "sup_init_double_dqn_v1.1"
+  },
+  "env_config": {
+    "num_decks": 6,
+    "penetration": 0.75,
+    "stand_on_soft_17": true,
+    "blackjack_payout_ratio": 1.5,
+    "allow_double_after_split": true,
+    "split_by_value": true,
+    "dealer_peek_for_blackjack": true,
+    "auto_reshuffle_shoe": true,
+    "initial_bet": 1.0,
+    "max_steps_per_episode": 32,
+    "skip_immediate_terminal": false,
+    "deal_mode": "face_up",
+    "player_id": "agent"
+  },
+  "seed": 2027,
+  "env_steps": 12026,
+  "grad_steps": 11527,
+  "target_sync_count": 48,
+  "episodes_trained": 8000,
+  "epsilon": 0.03,
+  "training_time_sec": 59.7086,
+  "weights_files": {
+    "online": "dqn.online.pt",
+    "target": "dqn.target.pt"
+  },
+  "initialized_from": {
+    "weights_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.pt",
+    "metadata_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.meta.json",
+    "copied_layers": 5,
+    "copied_tensors": 10,
+    "head_source": "ev_head",
+    "supervised_model_version": "sup_regret_weighted_strat_v1",
+    "supervised_seed": 2028
+  },
+  "extra": {
+    "variant": "sup_init_double_dqn",
+    "supervised_init": {
+      "variant": "regret_weighted",
+      "seed": 2028,
+      "val_mean_regret": 0.007386,
+      "weights_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.pt",
+      "metadata_path": "ml_artifacts/improvements/supervised/regret_weighted/seed_2028/best.meta.json"
+    },
+    "replay_coverage": {
+      "size": 12026,
+      "capacity": 30000,
+      "fill_ratio": 0.400867,
+      "reward_mean": -0.088475,
+      "reward_std": 0.955951,
+      "reward_min": -4.0,
+      "reward_max": 3.0,
+      "done_rate": 0.665225,
+      "actions": {
+        "hit": {
+          "count": 5392,
+          "ratio": 0.448362
+        },
+        "stand": {
+          "count": 5124,
+          "ratio": 0.426077
+        },
+        "double_down": {
+          "count": 1049,
+          "ratio": 0.087228
+        },
+        "split": {
+          "count": 461,
+          "ratio": 0.038334
+        }
+      },
+      "state_coverage": {
+        "is_soft": {
+          "count": 1122,
+          "ratio": 0.093298
+        },
+        "is_pair": {
+          "count": 1272,
+          "ratio": 0.105771
+        },
+        "is_split_hand": {
+          "count": 1069,
+          "ratio": 0.088891
+        },
+        "legal_double_down": {
+          "count": 8799,
+          "ratio": 0.731665
+        },
+        "legal_split": {
+          "count": 1272,
+          "ratio": 0.105771
+        }
+      }
+    },
+    "eval_summary": {
+      "num_episodes": 1000,
+      "eval_seed": 3473083159327010346,
+      "avg_reward_units": 0.002,
+      "std_dev_units": 1.136348,
+      "std_error_units": 0.035934,
+      "ci_95_low_units": -0.068432,
+      "ci_95_high_units": 0.072432,
+      "win_rate": 0.460439,
+      "loss_rate": 0.469018,
+      "push_rate": 0.070543,
+      "bust_rate": 0.161106,
+      "total_hands": 1049,
+      "avg_inference_latency_ms": 0.2796,
+      "illegal_action_count": 0
+    }
+  }
+}

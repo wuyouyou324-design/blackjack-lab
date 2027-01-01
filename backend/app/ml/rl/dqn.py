@@ -197,6 +197,7 @@ class DQNAgent:
         self.episodes_trained: int = 0
         self.training_time_sec: float = 0.0
         self.env_config_meta: dict[str, object] | None = None
+        self.initialized_from: dict[str, object] | None = None
 
         self.sync_target_network(force_hard=True)
         self.target_net.eval()
@@ -230,6 +231,114 @@ class DQNAgent:
                 ):
                     t_param.data.mul_(1.0 - tau).add_(o_param.data, alpha=tau)
         self.target_sync_count += 1
+
+    def init_from_supervised_checkpoint(
+        self,
+        weights_path: str | Path,
+        metadata_path: str | Path | None = None,
+    ) -> dict[str, object]:
+        """Warm-start online and target Q-networks from a Supervised NN EV head.
+
+        Maps `BlackjackSupervisedNet.trunk` (Linear/LayerNorm pairs, skipping Dropout)
+        and `ev_head` directly onto `QNetwork.net`, verifying exact tensor shapes
+        and finiteness before copying.
+        """
+        from app.ml.supervised.model import BlackjackSupervisedNet, SupervisedModelConfig
+
+        w_path = Path(weights_path)
+        if not w_path.exists():
+            raise FileNotFoundError(f"Supervised weights not found: {w_path}")
+
+        meta_data: dict[str, object] | None = None
+        if metadata_path is not None:
+            m_path = Path(metadata_path)
+            if not m_path.exists():
+                raise FileNotFoundError(f"Supervised metadata not found: {m_path}")
+            meta_data = json.loads(m_path.read_text(encoding="utf-8"))
+        else:
+            candidate = w_path.with_suffix(".meta.json")
+            if candidate.exists():
+                meta_data = json.loads(candidate.read_text(encoding="utf-8"))
+
+        sup_state = torch.load(w_path, map_location="cpu", weights_only=True)
+        if meta_data is not None and "model_config" in meta_data:
+            sup_cfg = SupervisedModelConfig.from_dict(meta_data["model_config"])  # type: ignore[arg-type]
+        else:
+            sup_cfg = SupervisedModelConfig(
+                input_dim=self.config.input_dim,
+                hidden_dims=self.config.hidden_dims,
+                num_actions=self.config.num_actions,
+            )
+
+        if (
+            sup_cfg.input_dim != self.config.input_dim
+            or sup_cfg.hidden_dims != self.config.hidden_dims
+            or sup_cfg.num_actions != self.config.num_actions
+        ):
+            raise ValueError(
+                "Supervised checkpoint architecture does not match DQNConfig: "
+                f"sup=({sup_cfg.input_dim}, {sup_cfg.hidden_dims}, {sup_cfg.num_actions}) vs "
+                f"dqn=({self.config.input_dim}, {self.config.hidden_dims}, {self.config.num_actions})."
+            )
+
+        sup_net = BlackjackSupervisedNet(sup_cfg)
+        sup_net.load_state_dict(sup_state)
+        sup_net.eval()
+
+        # Collect parameter-bearing layers from trunk (Linear, LayerNorm), skipping Dropout/ReLU
+        sup_layers: list[nn.Module] = [
+            m for m in sup_net.trunk if isinstance(m, (nn.Linear, nn.LayerNorm))
+        ]
+        sup_layers.append(sup_net.ev_head)
+
+        dqn_layers: list[nn.Module] = [
+            m for m in self.online_net.net if isinstance(m, (nn.Linear, nn.LayerNorm))
+        ]
+        if len(sup_layers) != len(dqn_layers):
+            raise RuntimeError(
+                f"Layer count mismatch during warm-start: sup={len(sup_layers)} vs dqn={len(dqn_layers)}."
+            )
+
+        copied_tensors = 0
+        with torch.no_grad():
+            for src, dst in zip(sup_layers, dqn_layers):
+                src_sd = src.state_dict()
+                dst_sd = dst.state_dict()
+                if set(src_sd.keys()) != set(dst_sd.keys()):
+                    raise ValueError(
+                        f"Layer state dict keys mismatch: {list(src_sd.keys())} vs {list(dst_sd.keys())}."
+                    )
+                for key, tensor in src_sd.items():
+                    if tensor.shape != dst_sd[key].shape:
+                        raise ValueError(
+                            f"Shape mismatch for '{key}': {tuple(tensor.shape)} vs {tuple(dst_sd[key].shape)}."
+                        )
+                    if not torch.isfinite(tensor).all():
+                        raise ValueError(f"Non-finite weights detected in supervised tensor '{key}'.")
+                    dst_sd[key].copy_(tensor)
+                    copied_tensors += 1
+                dst.load_state_dict(dst_sd)
+
+        self.sync_target_network(force_hard=True)
+        # Re-initialize Adam optimizer states cleanly for the warm-started weights
+        self.optimizer = torch.optim.Adam(
+            self.online_net.parameters(), lr=self.config.learning_rate
+        )
+        info: dict[str, object] = {
+            "weights_path": str(w_path),
+            "metadata_path": str(metadata_path) if metadata_path is not None else None,
+            "copied_layers": len(sup_layers),
+            "copied_tensors": copied_tensors,
+            "head_source": "ev_head",
+            "supervised_model_version": meta_data.get("model_version") if meta_data else None,
+            "supervised_seed": (
+                (meta_data.get("train_config") or {}).get("seed")  # type: ignore[union-attr]
+                if meta_data
+                else None
+            ),
+        }
+        self.initialized_from = info
+        return info
 
     @torch.no_grad()
     def select_action(
@@ -403,6 +512,8 @@ class DQNAgent:
                 "target": target_path.name,
             },
         }
+        if self.initialized_from is not None:
+            payload["initialized_from"] = dict(self.initialized_from)
         if extra_metadata:
             payload["extra"] = dict(extra_metadata)
         meta_path.write_text(
@@ -462,4 +573,5 @@ class DQNAgent:
         agent.episodes_trained = int(metadata.get("episodes_trained", 0))
         agent.training_time_sec = float(metadata.get("training_time_sec", 0.0))
         agent.env_config_meta = metadata.get("env_config")  # type: ignore[assignment]
+        agent.initialized_from = metadata.get("initialized_from")  # type: ignore[assignment]
         return agent, metadata

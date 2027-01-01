@@ -27,6 +27,9 @@ MODEL_FAMILY_SUPERVISED: Literal["supervised_nn"] = "supervised_nn"
 SUPERVISED_CHECKPOINT_VERSION: str = "sup_ckpt_v1.0"
 
 
+SupervisedLossVariant = Literal["baseline", "regret_weighted", "ev_regret_combined"]
+
+
 @dataclass(frozen=True, slots=True)
 class SupervisedTrainConfig:
     """Hyperparameters for supervised training on Blackjack 1.1 Oracle labels."""
@@ -42,6 +45,11 @@ class SupervisedTrainConfig:
     hidden_dims: tuple[int, ...] = (128, 128)
     dropout: float = 0.05
     task_mode: SupervisedTaskMode = "dual"
+    loss_variant: SupervisedLossVariant = "baseline"
+    regret_weight_alpha: float = 4.0
+    regret_weight_max: float = 4.0
+    soft_regret_weight: float = 0.75
+    soft_regret_temperature: float = 0.5
     seed: int = DEFAULT_MASTER_SEED
     model_version: str = "sup_mlp_v1.0"
     num_threads: int = 2
@@ -59,6 +67,11 @@ class SupervisedTrainConfig:
             "hidden_dims": list(self.hidden_dims),
             "dropout": self.dropout,
             "task_mode": self.task_mode,
+            "loss_variant": self.loss_variant,
+            "regret_weight_alpha": self.regret_weight_alpha,
+            "regret_weight_max": self.regret_weight_max,
+            "soft_regret_weight": self.soft_regret_weight,
+            "soft_regret_temperature": self.soft_regret_temperature,
             "seed": self.seed,
             "model_version": self.model_version,
             "num_threads": self.num_threads,
@@ -132,23 +145,66 @@ def _compute_masked_loss(
     std_errors: torch.Tensor,
     config: SupervisedTrainConfig,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Compute masked EV regression loss (precision-weighted) and masked CE policy loss."""
-    mask_f = action_mask.to(dtype=pred_evs.dtype)
+    """Compute masked EV regression loss + policy / regret-aware loss with bounded normalized weights."""
+    mask_bool = action_mask.to(dtype=torch.bool, device=pred_evs.device)
+    mask_f = mask_bool.to(dtype=pred_evs.dtype)
+
     # Down-weight noisy MC action labels relative to exact labels (std_error = 0 -> weight = 1.0)
     precision_weights = mask_f / (1.0 + config.se_weight_scale * torch.clamp(std_errors, min=0.0))
     ev_elem_loss = F.smooth_l1_loss(pred_evs, target_evs, beta=0.1, reduction="none")
     weight_sum = torch.clamp(precision_weights.sum(), min=1.0)
     ev_loss = (ev_elem_loss * precision_weights).sum() / weight_sum
 
-    masked_logits = mask_action_scores(policy_logits, action_mask)
-    policy_loss = F.cross_entropy(masked_logits, target_best_idx)
+    masked_logits = mask_action_scores(policy_logits, mask_bool)
+    ce_per_sample = F.cross_entropy(masked_logits, target_best_idx, reduction="none")
+
+    if config.loss_variant == "baseline":
+        policy_loss = ce_per_sample.mean()
+        soft_regret_loss = torch.zeros((), dtype=pred_evs.dtype, device=pred_evs.device)
+    else:
+        # Compute legal action regret vector: r(s, a) = max(0, EV*(s) - EV(s, a))
+        masked_target_ev = target_evs.masked_fill(~mask_bool, -1e9)
+        best_ev = masked_target_ev.max(dim=-1, keepdim=True).values
+        regret_vec = torch.clamp(best_ev - target_evs, min=0.0) * mask_f
+
+        # Max legal regret (best minus worst legal action) bounds sample importance strictly in [1.0, regret_weight_max]
+        num_legal = mask_bool.sum(dim=-1)
+        max_regret_per_state = regret_vec.max(dim=-1).values
+        raw_weights = torch.where(
+            num_legal > 1,
+            torch.clamp(
+                1.0 + config.regret_weight_alpha * max_regret_per_state,
+                min=1.0,
+                max=config.regret_weight_max,
+            ),
+            torch.ones_like(max_regret_per_state),
+        )
+        # Normalize mean sample weight to 1.0 so gradient scale stays comparable across variants
+        sample_weights = raw_weights / torch.clamp(raw_weights.mean(), min=1e-6)
+        policy_loss = (ce_per_sample * sample_weights).mean()
+
+        if config.loss_variant == "ev_regret_combined":
+            # Differentiable expected-regret surrogate via masked softmax over predicted logits
+            temp = max(0.05, float(config.soft_regret_temperature))
+            probs = F.softmax(masked_logits / temp, dim=-1) * mask_f
+            # Precision-damp noisy MC states inside expected-regret surrogate
+            state_se = std_errors.gather(1, target_best_idx.unsqueeze(1)).squeeze(1)
+            state_prec = 1.0 / (1.0 + config.se_weight_scale * torch.clamp(state_se, min=0.0))
+            exp_regret = (probs * regret_vec).sum(dim=-1)
+            soft_regret_loss = (exp_regret * state_prec).sum() / torch.clamp(state_prec.sum(), min=1e-6)
+        else:
+            soft_regret_loss = torch.zeros((), dtype=pred_evs.dtype, device=pred_evs.device)
 
     if config.task_mode == "ev_regression":
         total = ev_loss
     elif config.task_mode == "classification":
-        total = policy_loss
+        total = policy_loss + config.soft_regret_weight * soft_regret_loss
     else:
-        total = ev_loss + config.policy_loss_weight * policy_loss
+        total = (
+            ev_loss
+            + config.policy_loss_weight * policy_loss
+            + config.soft_regret_weight * soft_regret_loss
+        )
     return total, ev_loss, policy_loss
 
 
