@@ -105,3 +105,10 @@ M1 核心引擎的設計目標為：
 
 - 任何被隱藏的牌在 `CardView` 物件與 `to_dict()` JSON 輸出中，**僅包含 `{"hidden": True}`**，完全不包含 `rank`、`suit` 或推導點數（`total`、`is_soft`、`is_natural_blackjack` 均為 `None`）。
 - 即使未來在 M2 加上 FastAPI 層，Route Handler 只需要將驗證後的使用者身分傳入 `game.get_public_state(viewer_id=current_user_id)` 並回傳 `PublicGameState`，即可從架構根本杜絕暗牌洩漏。
+
+---
+
+## 5. Model Lab（模型研究中心）
+
+ML 研究產物之唯讀檢視架構、API 端點、安全防護（Allowlist、Path Confinement、`weights_only=True`）與前端模組說明請參閱 [`docs/model_lab.md`](./model_lab.md)。
+

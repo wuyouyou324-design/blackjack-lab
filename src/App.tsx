@@ -5,6 +5,7 @@ import {
   Bot,
   Calculator,
   Compass,
+  FlaskConical,
   Grid3X3,
   Lock,
   Menu,
@@ -19,6 +20,7 @@ import { AIComparisonView } from './components/AIComparisonView';
 import { DecisionModelView } from './components/DecisionModelView';
 import { GameTableView } from './components/GameTableView';
 import { MonteCarloView } from './components/MonteCarloView';
+import { ModelLabView } from './components/modelLab/ModelLabView';
 import {
   hasSavedMultiplayerSession,
   MP_SESSION_STORAGE_KEY,
@@ -40,13 +42,15 @@ type LabTab =
   | 'montecarlo'
   | 'spot'
   | 'strategy'
-  | 'aiBenchmark';
+  | 'aiBenchmark'
+  | 'modelLab';
 
 const DRAWER_SECONDARY_TABS: readonly LabTab[] = [
   'decisionModel',
   'montecarlo',
   'spot',
   'aiBenchmark',
+  'modelLab',
 ];
 
 const ACTIVE_TAB_STORAGE_KEY = 'blackjack_lab_active_tab_v1';
@@ -60,6 +64,7 @@ const VALID_LAB_TABS: readonly LabTab[] = [
   'spot',
   'strategy',
   'aiBenchmark',
+  'modelLab',
 ];
 
 function loadInitialActiveTab(): LabTab {
@@ -93,6 +98,7 @@ function AppShell() {
   const [runMcSignal, setRunMcSignal] = useState<number>(0);
   const [runSpotSignal, setRunSpotSignal] = useState<number>(0);
   const [runAiBenchSignal, setRunAiBenchSignal] = useState<number>(0);
+  const [refreshModelLabSignal, setRefreshModelLabSignal] = useState<number>(0);
   const [spotPreset, setSpotPreset] = useState<SpotPreset | null>(null);
 
   useEffect(() => {
@@ -192,6 +198,12 @@ function AppShell() {
       desc: t.app.toolbar.sectionDescriptions.aiBenchmark,
       icon: Bot,
     },
+    {
+      id: 'modelLab',
+      label: t.app.nav.modelLab,
+      desc: t.app.toolbar.sectionDescriptions.modelLab,
+      icon: FlaskConical,
+    },
   ];
 
   const mobilePrimaryTabs: Array<{ id: LabTab; label: string; icon: typeof Spade }> = [
@@ -227,6 +239,8 @@ function AppShell() {
       setRunSpotSignal((n) => n + 1);
     } else if (activeTab === 'aiBenchmark') {
       setRunAiBenchSignal((n) => n + 1);
+    } else if (activeTab === 'modelLab') {
+      setRefreshModelLabSignal((n) => n + 1);
     } else if (activeTab === 'multiplayer') {
       setActiveTab('play');
     } else {
@@ -259,7 +273,9 @@ function AppShell() {
                   ? t.app.cta.spot
                   : activeTab === 'aiBenchmark'
                     ? t.app.cta.aiBenchmark
-                    : t.app.cta.strategy;
+                    : activeTab === 'modelLab'
+                      ? t.app.cta.modelLab
+                      : t.app.cta.strategy;
 
   const isDrawerSecondaryActive = DRAWER_SECONDARY_TABS.includes(activeTab);
 
@@ -398,6 +414,7 @@ function AppShell() {
         {activeTab === 'spot' && <SpotAnalyzerView runSignal={runSpotSignal} preset={spotPreset} />}
         {activeTab === 'strategy' && <StrategyMatrixView />}
         {activeTab === 'aiBenchmark' && <AIComparisonView runSignal={runAiBenchSignal} />}
+        {activeTab === 'modelLab' && <ModelLabView refreshSignal={refreshModelLabSignal} />}
       </main>
 
       <footer className="mt-10 border-t border-[#DDD5C4] bg-[#FBF9F4] pt-5 pb-24 transition-colors dark:border-[#1E352B] dark:bg-[#0D1A15] lg:mt-12 lg:pb-5">

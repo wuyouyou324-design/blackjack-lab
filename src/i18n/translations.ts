@@ -107,6 +107,7 @@ export const translations = {
         spot: '單局期望值分析',
         strategy: '基本策略表',
         aiBenchmark: 'AI 策略比較',
+        modelLab: 'Model Lab 模型研究中心',
       },
       mobileNav: {
         play: '牌桌',
@@ -129,6 +130,7 @@ export const translations = {
         spot: '分析此局面',
         strategy: '前往牌桌測試',
         aiBenchmark: '執行 AI 對照',
+        modelLab: '重新整理模型資料',
       },
       toolbar: {
         sectionDescriptions: {
@@ -141,6 +143,7 @@ export const translations = {
           spot: '指定手牌與莊家明牌之條件期望值（Hit / Stand / Double / Split）比較',
           strategy: '依 S17 / H17 與分牌後加倍規則動態切換的完整基本策略決策矩陣',
           aiBenchmark: '在相同牌靴與規則下成對比較三種本地 AI 之平均期望值、勝率與標準差',
+          modelLab: '探索真實訓練之 Supervised NN、DQN、Tabular Q 與參考模型的架構、權重統計、訓練配置、檢查點與評估比較',
         },
         languageLabel: '語言',
         switchToLight: '淺色模式',
@@ -794,6 +797,7 @@ export const translations = {
         spot: 'Spot Analyzer',
         strategy: 'Strategy Matrix',
         aiBenchmark: 'AI Benchmark',
+        modelLab: 'Model Lab',
       },
       mobileNav: {
         play: 'Table',
@@ -816,6 +820,7 @@ export const translations = {
         spot: 'Analyze Spot',
         strategy: 'Test on Table',
         aiBenchmark: 'Compare AIs',
+        modelLab: 'Refresh Models',
       },
       toolbar: {
         sectionDescriptions: {
@@ -828,6 +833,7 @@ export const translations = {
           spot: 'Conditional EV comparison (Hit / Stand / Double / Split) for any starting spot',
           strategy: 'Optimal decision matrix synchronized with S17 / H17 and DAS rule toggles',
           aiBenchmark: 'Paired-shoe benchmark comparing Basic Strategy AI, EV Maximizer AI, and Random AI',
+          modelLab: 'Inspect real trained Supervised NN, DQN, Tabular Q, and reference models — architecture, weight stats, configs, checkpoints & evaluations',
         },
         languageLabel: 'Language',
         switchToLight: 'Light Mode',
