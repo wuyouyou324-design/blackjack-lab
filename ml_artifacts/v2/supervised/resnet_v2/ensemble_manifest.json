@@ -1,0 +1,87 @@
+{
+  "model_family": "supervised_nn_ensemble",
+  "model_version": "resnet_v2_ensemble_5seed",
+  "feature_schema_version": "features_v2.0",
+  "feature_dim": 75,
+  "model_config": {
+    "input_dim": 75,
+    "hidden_dim": 192,
+    "num_blocks": 3,
+    "num_actions": 4,
+    "dropout": 0.05
+  },
+  "best_single_seed": 2029,
+  "members": [
+    {
+      "seed": 2026,
+      "weights_file": "seed_2026/best.pt",
+      "meta_file": "seed_2026/best.meta.json",
+      "val_mean_regret": 0.000385,
+      "val_ev_mae": 0.027425,
+      "val_agreement": 0.986857,
+      "test_mean_regret": 0.000461,
+      "test_ev_mae": 0.028334,
+      "test_agreement": 0.983685
+    },
+    {
+      "seed": 2027,
+      "weights_file": "seed_2027/best.pt",
+      "meta_file": "seed_2027/best.meta.json",
+      "val_mean_regret": 0.000374,
+      "val_ev_mae": 0.031735,
+      "val_agreement": 0.985714,
+      "test_mean_regret": 0.000558,
+      "test_ev_mae": 0.032324,
+      "test_agreement": 0.981766
+    },
+    {
+      "seed": 2028,
+      "weights_file": "seed_2028/best.pt",
+      "meta_file": "seed_2028/best.meta.json",
+      "val_mean_regret": 0.000424,
+      "val_ev_mae": 0.030694,
+      "val_agreement": 0.984571,
+      "test_mean_regret": 0.000546,
+      "test_ev_mae": 0.032095,
+      "test_agreement": 0.979846
+    },
+    {
+      "seed": 2029,
+      "weights_file": "seed_2029/best.pt",
+      "meta_file": "seed_2029/best.meta.json",
+      "val_mean_regret": 0.000351,
+      "val_ev_mae": 0.028034,
+      "val_agreement": 0.987429,
+      "test_mean_regret": 0.000449,
+      "test_ev_mae": 0.028958,
+      "test_agreement": 0.983685
+    },
+    {
+      "seed": 2030,
+      "weights_file": "seed_2030/best.pt",
+      "meta_file": "seed_2030/best.meta.json",
+      "val_mean_regret": 0.00039,
+      "val_ev_mae": 0.033097,
+      "val_agreement": 0.984,
+      "test_mean_regret": 0.000486,
+      "test_ev_mae": 0.034141,
+      "test_agreement": 0.979846
+    }
+  ],
+  "ensemble_metrics": {
+    "val": {
+      "n": 1750,
+      "mean_regret": 0.000355,
+      "p95_regret": 0.0,
+      "oracle_agreement_rate": 0.987429,
+      "ev_mae": 0.028765
+    },
+    "test": {
+      "n": 1042,
+      "mean_regret": 0.000384,
+      "p95_regret": 0.0,
+      "oracle_agreement_rate": 0.983685,
+      "ev_mae": 0.029943
+    }
+  }
+}

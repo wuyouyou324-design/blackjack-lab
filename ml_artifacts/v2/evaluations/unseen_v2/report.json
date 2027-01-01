@@ -1,0 +1,1478 @@
+{
+  "benchmark": "unseen_v2",
+  "n_evaluated": 920,
+  "n_exact": 572,
+  "n_hybrid_mc": 348,
+  "models": [
+    {
+      "model_name": "Oracle v1.1 (2000 sims)",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.000305,
+        "median_regret": 0.0,
+        "p95_regret": 0.0,
+        "max_regret": 0.1196,
+        "ci_95_low": 3.9e-05,
+        "ci_95_high": 0.000688,
+        "agreement_rate": 0.994565,
+        "high_regret_rate": 0.001087,
+        "ev_mae": 0.001332,
+        "ev_rmse": 0.008003,
+        "mean_latency_ms": 0.001
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": 0.0,
+          "ev_rmse": 0.0,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.000806,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.1196,
+          "ci_95_low": 0.000102,
+          "ci_95_high": 0.001785,
+          "agreement_rate": 0.985632,
+          "high_regret_rate": 0.002874,
+          "ev_mae": 0.003224,
+          "ev_rmse": 0.01245,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.003506,
+          "median_regret": 0.0,
+          "p95_regret": 0.017285,
+          "max_regret": 0.1196,
+          "ci_95_low": 0.000496,
+          "ci_95_high": 0.007779,
+          "agreement_rate": 0.9375,
+          "high_regret_rate": 0.0125,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.0,
+        "overall_ci95": [
+          0.0,
+          0.0
+        ],
+        "hybrid_mean_diff": 0.0,
+        "hybrid_ci95": [
+          0.0,
+          0.0
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "EV Maximizer (DP Approx)",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.000324,
+        "median_regret": 0.0,
+        "p95_regret": 0.0,
+        "max_regret": 0.107574,
+        "ci_95_low": 7.1e-05,
+        "ci_95_high": 0.000669,
+        "agreement_rate": 0.98913,
+        "high_regret_rate": 0.001087,
+        "ev_mae": 0.005176,
+        "ev_rmse": 0.022334,
+        "mean_latency_ms": 1.4301
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": 0.000906,
+          "ev_rmse": 0.001558,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.000855,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.107574,
+          "ci_95_low": 0.000147,
+          "ci_95_high": 0.00176,
+          "agreement_rate": 0.971264,
+          "high_regret_rate": 0.002874,
+          "ev_mae": 0.011241,
+          "ev_rmse": 0.034696,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.000139,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.01134,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.000327,
+          "agreement_rate": 0.983333,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.000896,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.054,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.002467,
+          "agreement_rate": 0.975,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.001074,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.107574,
+          "ci_95_low": 2.4e-05,
+          "ci_95_high": 0.002672,
+          "agreement_rate": 0.977778,
+          "high_regret_rate": 0.005556,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 4.8e-05,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.007671,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.000144,
+          "agreement_rate": 0.99375,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 1.9e-05,
+        "overall_ci95": [
+          -0.000433,
+          0.000469
+        ],
+        "hybrid_mean_diff": 4.9e-05,
+        "hybrid_ci95": [
+          -0.001134,
+          0.001242
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "ResNetV2 Ensemble (5-seed)",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.000748,
+        "median_regret": 0.0,
+        "p95_regret": 0.0,
+        "max_regret": 0.107574,
+        "ci_95_low": 0.000397,
+        "ci_95_high": 0.001179,
+        "agreement_rate": 0.969565,
+        "high_regret_rate": 0.001087,
+        "ev_mae": 0.033621,
+        "ev_rmse": 0.048781,
+        "mean_latency_ms": 0.0057
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.000368,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.058439,
+          "ci_95_low": 0.000138,
+          "ci_95_high": 0.000679,
+          "agreement_rate": 0.977273,
+          "high_regret_rate": 0.0,
+          "ev_mae": 0.030719,
+          "ev_rmse": 0.041994,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.001371,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.107574,
+          "ci_95_low": 0.000517,
+          "ci_95_high": 0.002353,
+          "agreement_rate": 0.956897,
+          "high_regret_rate": 0.002874,
+          "ev_mae": 0.037743,
+          "ev_rmse": 0.05705,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.000803,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.058439,
+          "ci_95_low": 0.000176,
+          "ci_95_high": 0.001659,
+          "agreement_rate": 0.955556,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.000537,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.022,
+          "ci_95_low": 0.000167,
+          "ci_95_high": 0.001013,
+          "agreement_rate": 0.961111,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.001958,
+          "median_regret": 0.0,
+          "p95_regret": 0.017033,
+          "max_regret": 0.054,
+          "ci_95_low": 0.000433,
+          "ci_95_high": 0.003945,
+          "agreement_rate": 0.9375,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.001544,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.107574,
+          "ci_95_low": 0.000219,
+          "ci_95_high": 0.003289,
+          "agreement_rate": 0.966667,
+          "high_regret_rate": 0.005556,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 7.6e-05,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.007671,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0002,
+          "agreement_rate": 0.9875,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.000443,
+        "overall_ci95": [
+          -5.5e-05,
+          0.000936
+        ],
+        "hybrid_mean_diff": 0.000565,
+        "hybrid_ci95": [
+          -0.000655,
+          0.001799
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "ResNetV2 Single (seed 2029)",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.000866,
+        "median_regret": 0.0,
+        "p95_regret": 0.0,
+        "max_regret": 0.107574,
+        "ci_95_low": 0.000466,
+        "ci_95_high": 0.00136,
+        "agreement_rate": 0.969565,
+        "high_regret_rate": 0.001087,
+        "ev_mae": 0.03337,
+        "ev_rmse": 0.048793,
+        "mean_latency_ms": 0.0056
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.000433,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.071949,
+          "ci_95_low": 0.000144,
+          "ci_95_high": 0.000833,
+          "agreement_rate": 0.979021,
+          "high_regret_rate": 0.0,
+          "ev_mae": 0.030707,
+          "ev_rmse": 0.042379,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.00158,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.107574,
+          "ci_95_low": 0.000672,
+          "ci_95_high": 0.00262,
+          "agreement_rate": 0.954023,
+          "high_regret_rate": 0.002874,
+          "ev_mae": 0.037153,
+          "ev_rmse": 0.056669,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.001202,
+          "median_regret": 0.0,
+          "p95_regret": 0.000115,
+          "max_regret": 0.071949,
+          "ci_95_low": 0.000294,
+          "ci_95_high": 0.002428,
+          "agreement_rate": 0.95,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.0,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.0,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.0,
+          "agreement_rate": 1.0,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.000537,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.022,
+          "ci_95_low": 0.000167,
+          "ci_95_high": 0.001013,
+          "agreement_rate": 0.961111,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.001958,
+          "median_regret": 0.0,
+          "p95_regret": 0.017033,
+          "max_regret": 0.054,
+          "ci_95_low": 0.000433,
+          "ci_95_high": 0.003945,
+          "agreement_rate": 0.9375,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.001777,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.107574,
+          "ci_95_low": 0.00031,
+          "ci_95_high": 0.003728,
+          "agreement_rate": 0.966667,
+          "high_regret_rate": 0.005556,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 4.8e-05,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.007671,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.000144,
+          "agreement_rate": 0.99375,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.000562,
+        "overall_ci95": [
+          2.4e-05,
+          0.001126
+        ],
+        "hybrid_mean_diff": 0.000774,
+        "hybrid_ci95": [
+          -0.000509,
+          0.002039
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "Dueling Double DQN v2 (Sup-Init)",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.003242,
+        "median_regret": 0.0,
+        "p95_regret": 0.007704,
+        "max_regret": 0.187271,
+        "ci_95_low": 0.002137,
+        "ci_95_high": 0.004464,
+        "agreement_rate": 0.944565,
+        "high_regret_rate": 0.01087,
+        "ev_mae": 0.047844,
+        "ev_rmse": 0.074889,
+        "mean_latency_ms": 0.0063
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.003776,
+          "median_regret": 0.0,
+          "p95_regret": 0.008424,
+          "max_regret": 0.187271,
+          "ci_95_low": 0.002217,
+          "ci_95_high": 0.0056,
+          "agreement_rate": 0.944056,
+          "high_regret_rate": 0.012238,
+          "ev_mae": 0.056416,
+          "ev_rmse": 0.086029,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.002366,
+          "median_regret": 0.0,
+          "p95_regret": 0.006489,
+          "max_regret": 0.1132,
+          "ci_95_low": 0.001114,
+          "ci_95_high": 0.0039,
+          "agreement_rate": 0.945402,
+          "high_regret_rate": 0.008621,
+          "ev_mae": 0.03567,
+          "ev_rmse": 0.055339,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.010079,
+          "median_regret": 0.0,
+          "p95_regret": 0.073549,
+          "max_regret": 0.187271,
+          "ci_95_low": 0.005354,
+          "ci_95_high": 0.01533,
+          "agreement_rate": 0.872222,
+          "high_regret_rate": 0.038889,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.000645,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.090311,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.001935,
+          "agreement_rate": 0.992857,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.001401,
+          "median_regret": 0.0,
+          "p95_regret": 0.000189,
+          "max_regret": 0.105193,
+          "ci_95_low": 0.000329,
+          "ci_95_high": 0.003025,
+          "agreement_rate": 0.95,
+          "high_regret_rate": 0.005556,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.004454,
+          "median_regret": 0.0,
+          "p95_regret": 0.032647,
+          "max_regret": 0.1132,
+          "ci_95_low": 0.001294,
+          "ci_95_high": 0.008745,
+          "agreement_rate": 0.9125,
+          "high_regret_rate": 0.0125,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.002118,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.107574,
+          "ci_95_low": 0.000521,
+          "ci_95_high": 0.00416,
+          "agreement_rate": 0.955556,
+          "high_regret_rate": 0.005556,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 0.000554,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.062334,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.001499,
+          "agreement_rate": 0.98125,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.002937,
+        "overall_ci95": [
+          0.001789,
+          0.004237
+        ],
+        "hybrid_mean_diff": 0.00156,
+        "hybrid_ci95": [
+          -1.1e-05,
+          0.003273
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "Basic Strategy AI",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.015646,
+        "median_regret": 0.0,
+        "p95_regret": 0.099307,
+        "max_regret": 0.624704,
+        "ci_95_low": 0.011683,
+        "ci_95_high": 0.019987,
+        "agreement_rate": 0.893478,
+        "high_regret_rate": 0.05,
+        "ev_mae": null,
+        "ev_rmse": null,
+        "mean_latency_ms": 0.0252
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.012044,
+          "median_regret": 0.0,
+          "p95_regret": 0.066067,
+          "max_regret": 0.444457,
+          "ci_95_low": 0.008047,
+          "ci_95_high": 0.016389,
+          "agreement_rate": 0.905594,
+          "high_regret_rate": 0.04021,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.021567,
+          "median_regret": 0.0,
+          "p95_regret": 0.183456,
+          "max_regret": 0.624704,
+          "ci_95_low": 0.014067,
+          "ci_95_high": 0.030073,
+          "agreement_rate": 0.873563,
+          "high_regret_rate": 0.066092,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.015251,
+          "median_regret": 0.0,
+          "p95_regret": 0.099307,
+          "max_regret": 0.444457,
+          "ci_95_low": 0.008386,
+          "ci_95_high": 0.0238,
+          "agreement_rate": 0.838889,
+          "high_regret_rate": 0.05,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.001904,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.228964,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.005444,
+          "agreement_rate": 0.985714,
+          "high_regret_rate": 0.007143,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.034138,
+          "median_regret": 0.0,
+          "p95_regret": 0.293475,
+          "max_regret": 0.444606,
+          "ci_95_low": 0.021574,
+          "ci_95_high": 0.048378,
+          "agreement_rate": 0.805556,
+          "high_regret_rate": 0.122222,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.009886,
+          "median_regret": 0.0,
+          "p95_regret": 0.032647,
+          "max_regret": 0.460135,
+          "ci_95_low": 0.000886,
+          "ci_95_high": 0.024548,
+          "agreement_rate": 0.925,
+          "high_regret_rate": 0.025,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.019355,
+          "median_regret": 0.0,
+          "p95_regret": 0.099871,
+          "max_regret": 0.624704,
+          "ci_95_low": 0.009094,
+          "ci_95_high": 0.031368,
+          "agreement_rate": 0.905556,
+          "high_regret_rate": 0.05,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 0.006019,
+          "median_regret": 0.0,
+          "p95_regret": 0.005812,
+          "max_regret": 0.338803,
+          "ci_95_low": 0.00154,
+          "ci_95_high": 0.012203,
+          "agreement_rate": 0.94375,
+          "high_regret_rate": 0.01875,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.015341,
+        "overall_ci95": [
+          0.011414,
+          0.019683
+        ],
+        "hybrid_mean_diff": 0.020761,
+        "hybrid_ci95": [
+          0.013283,
+          0.02934
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "v1 SupNN Regret-W (seed 2028)",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.010601,
+        "median_regret": 0.0,
+        "p95_regret": 0.058262,
+        "max_regret": 0.922604,
+        "ci_95_low": 0.007305,
+        "ci_95_high": 0.014457,
+        "agreement_rate": 0.911957,
+        "high_regret_rate": 0.032609,
+        "ev_mae": 0.115122,
+        "ev_rmse": 0.181362,
+        "mean_latency_ms": 0.0057
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.007147,
+          "median_regret": 0.0,
+          "p95_regret": 0.02654,
+          "max_regret": 0.34324,
+          "ci_95_low": 0.004266,
+          "ci_95_high": 0.010535,
+          "agreement_rate": 0.931818,
+          "high_regret_rate": 0.024476,
+          "ev_mae": 0.108271,
+          "ev_rmse": 0.16899,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.016279,
+          "median_regret": 0.0,
+          "p95_regret": 0.088447,
+          "max_regret": 0.922604,
+          "ci_95_low": 0.009368,
+          "ci_95_high": 0.025068,
+          "agreement_rate": 0.87931,
+          "high_regret_rate": 0.045977,
+          "ev_mae": 0.124853,
+          "ev_rmse": 0.197608,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.004847,
+          "median_regret": 0.0,
+          "p95_regret": 0.012542,
+          "max_regret": 0.29712,
+          "ci_95_low": 0.001556,
+          "ci_95_high": 0.009353,
+          "agreement_rate": 0.922222,
+          "high_regret_rate": 0.011111,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.000758,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.061339,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.001954,
+          "agreement_rate": 0.985714,
+          "high_regret_rate": 0.0,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.010809,
+          "median_regret": 0.0,
+          "p95_regret": 0.089621,
+          "max_regret": 0.312378,
+          "ci_95_low": 0.005444,
+          "ci_95_high": 0.017664,
+          "agreement_rate": 0.877778,
+          "high_regret_rate": 0.05,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.051687,
+          "median_regret": 0.0,
+          "p95_regret": 0.393633,
+          "max_regret": 0.922604,
+          "ci_95_low": 0.023618,
+          "ci_95_high": 0.085316,
+          "agreement_rate": 0.7625,
+          "high_regret_rate": 0.15,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.011494,
+          "median_regret": 0.0,
+          "p95_regret": 0.063162,
+          "max_regret": 0.34324,
+          "ci_95_low": 0.004688,
+          "ci_95_high": 0.019606,
+          "agreement_rate": 0.894444,
+          "high_regret_rate": 0.027778,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 0.003905,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.314022,
+          "ci_95_low": 0.000533,
+          "ci_95_high": 0.008813,
+          "agreement_rate": 0.96875,
+          "high_regret_rate": 0.0125,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.010296,
+        "overall_ci95": [
+          0.007002,
+          0.014154
+        ],
+        "hybrid_mean_diff": 0.015473,
+        "hybrid_ci95": [
+          0.008434,
+          0.024284
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "v1 SupNN Regret-W (seed 2026)",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.016349,
+        "median_regret": 0.0,
+        "p95_regret": 0.10982,
+        "max_regret": 0.922604,
+        "ci_95_low": 0.0119,
+        "ci_95_high": 0.021188,
+        "agreement_rate": 0.882609,
+        "high_regret_rate": 0.057609,
+        "ev_mae": 0.14073,
+        "ev_rmse": 0.208427,
+        "mean_latency_ms": 0.0055
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.011122,
+          "median_regret": 0.0,
+          "p95_regret": 0.083612,
+          "max_regret": 0.787688,
+          "ci_95_low": 0.007529,
+          "ci_95_high": 0.015577,
+          "agreement_rate": 0.903846,
+          "high_regret_rate": 0.04021,
+          "ev_mae": 0.130911,
+          "ev_rmse": 0.198607,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.02494,
+          "median_regret": 0.0,
+          "p95_regret": 0.139397,
+          "max_regret": 0.922604,
+          "ci_95_low": 0.015842,
+          "ci_95_high": 0.035752,
+          "agreement_rate": 0.847701,
+          "high_regret_rate": 0.086207,
+          "ev_mae": 0.154675,
+          "ev_rmse": 0.221627,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.00999,
+          "median_regret": 0.0,
+          "p95_regret": 0.068399,
+          "max_regret": 0.311207,
+          "ci_95_low": 0.004847,
+          "ci_95_high": 0.016394,
+          "agreement_rate": 0.877778,
+          "high_regret_rate": 0.022222,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.001904,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.228964,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.005444,
+          "agreement_rate": 0.985714,
+          "high_regret_rate": 0.007143,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.019513,
+          "median_regret": 0.0,
+          "p95_regret": 0.121866,
+          "max_regret": 0.787688,
+          "ci_95_low": 0.010425,
+          "ci_95_high": 0.032207,
+          "agreement_rate": 0.85,
+          "high_regret_rate": 0.083333,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.067122,
+          "median_regret": 0.0,
+          "p95_regret": 0.393736,
+          "max_regret": 0.922604,
+          "ci_95_low": 0.0337,
+          "ci_95_high": 0.106029,
+          "agreement_rate": 0.7,
+          "high_regret_rate": 0.2125,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.014318,
+          "median_regret": 0.0,
+          "p95_regret": 0.106101,
+          "max_regret": 0.324365,
+          "ci_95_low": 0.007682,
+          "ci_95_high": 0.022602,
+          "agreement_rate": 0.877778,
+          "high_regret_rate": 0.055556,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 0.009479,
+          "median_regret": 0.0,
+          "p95_regret": 0.075545,
+          "max_regret": 0.454706,
+          "ci_95_low": 0.003636,
+          "ci_95_high": 0.016932,
+          "agreement_rate": 0.93125,
+          "high_regret_rate": 0.0375,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.016044,
+        "overall_ci95": [
+          0.011592,
+          0.020829
+        ],
+        "hybrid_mean_diff": 0.024134,
+        "hybrid_ci95": [
+          0.015056,
+          0.034964
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "v1 Sup-Init Double DQN",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.057494,
+        "median_regret": 0.0,
+        "p95_regret": 0.356605,
+        "max_regret": 1.286452,
+        "ci_95_low": 0.048538,
+        "ci_95_high": 0.066563,
+        "agreement_rate": 0.740217,
+        "high_regret_rate": 0.177174,
+        "ev_mae": 0.4077,
+        "ev_rmse": 0.556977,
+        "mean_latency_ms": 0.0057
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.055955,
+          "median_regret": 0.0,
+          "p95_regret": 0.340242,
+          "max_regret": 1.286452,
+          "ci_95_low": 0.045547,
+          "ci_95_high": 0.067236,
+          "agreement_rate": 0.751748,
+          "high_regret_rate": 0.174825,
+          "ev_mae": 0.398092,
+          "ev_rmse": 0.539698,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.060022,
+          "median_regret": 0.0,
+          "p95_regret": 0.381669,
+          "max_regret": 0.881964,
+          "ci_95_low": 0.045264,
+          "ci_95_high": 0.075775,
+          "agreement_rate": 0.721264,
+          "high_regret_rate": 0.181034,
+          "ev_mae": 0.421347,
+          "ev_rmse": 0.580638,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.047774,
+          "median_regret": 0.0,
+          "p95_regret": 0.223099,
+          "max_regret": 0.616852,
+          "ci_95_low": 0.032338,
+          "ci_95_high": 0.065222,
+          "agreement_rate": 0.722222,
+          "high_regret_rate": 0.166667,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.007377,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.454042,
+          "ci_95_low": 0.001323,
+          "ci_95_high": 0.01654,
+          "agreement_rate": 0.964286,
+          "high_regret_rate": 0.028571,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.076185,
+          "median_regret": 0.0,
+          "p95_regret": 0.391257,
+          "max_regret": 0.881964,
+          "ci_95_low": 0.056647,
+          "ci_95_high": 0.098305,
+          "agreement_rate": 0.644444,
+          "high_regret_rate": 0.238889,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.080516,
+          "median_regret": 0.0,
+          "p95_regret": 0.460291,
+          "max_regret": 0.859858,
+          "ci_95_low": 0.046479,
+          "ci_95_high": 0.11889,
+          "agreement_rate": 0.6,
+          "high_regret_rate": 0.2625,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.043672,
+          "median_regret": 0.0,
+          "p95_regret": 0.316458,
+          "max_regret": 0.678379,
+          "ci_95_low": 0.028484,
+          "ci_95_high": 0.060955,
+          "agreement_rate": 0.766667,
+          "high_regret_rate": 0.133333,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 0.095291,
+          "median_regret": 0.0,
+          "p95_regret": 0.53051,
+          "max_regret": 1.286452,
+          "ci_95_low": 0.066851,
+          "ci_95_high": 0.126638,
+          "agreement_rate": 0.7125,
+          "high_regret_rate": 0.25625,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.057189,
+        "overall_ci95": [
+          0.048283,
+          0.066256
+        ],
+        "hybrid_mean_diff": 0.059217,
+        "hybrid_ci95": [
+          0.044422,
+          0.075088
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    },
+    {
+      "model_name": "Tabular Q v3 Dense (180k ep)",
+      "overall": {
+        "n": 920,
+        "mean_regret": 0.104776,
+        "median_regret": 0.0,
+        "p95_regret": 0.522958,
+        "max_regret": 1.952125,
+        "ci_95_low": 0.091731,
+        "ci_95_high": 0.118119,
+        "agreement_rate": 0.63913,
+        "high_regret_rate": 0.273913,
+        "ev_mae": 0.268068,
+        "ev_rmse": 0.360082,
+        "mean_latency_ms": 0.0163
+      },
+      "by_method": {
+        "exact_combinatorial": {
+          "n": 572,
+          "mean_regret": 0.092027,
+          "median_regret": 0.0,
+          "p95_regret": 0.513117,
+          "max_regret": 1.952125,
+          "ci_95_low": 0.074251,
+          "ci_95_high": 0.111,
+          "agreement_rate": 0.706294,
+          "high_regret_rate": 0.20979,
+          "ev_mae": 0.254649,
+          "ev_rmse": 0.344913,
+          "mean_latency_ms": null
+        },
+        "hybrid_or_mc": {
+          "n": 348,
+          "mean_regret": 0.125731,
+          "median_regret": 0.0,
+          "p95_regret": 0.521357,
+          "max_regret": 0.802056,
+          "ci_95_low": 0.106846,
+          "ci_95_high": 0.145902,
+          "agreement_rate": 0.528736,
+          "high_regret_rate": 0.37931,
+          "ev_mae": 0.28729,
+          "ev_rmse": 0.380758,
+          "mean_latency_ms": null
+        }
+      },
+      "by_category": {
+        "hard_12_16": {
+          "n": 180,
+          "mean_regret": 0.051738,
+          "median_regret": 0.0,
+          "p95_regret": 0.293912,
+          "max_regret": 0.817545,
+          "ci_95_low": 0.035488,
+          "ci_95_high": 0.069757,
+          "agreement_rate": 0.694444,
+          "high_regret_rate": 0.155556,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_17_21": {
+          "n": 140,
+          "mean_regret": 0.011266,
+          "median_regret": 0.0,
+          "p95_regret": 0.0,
+          "max_regret": 0.47339,
+          "ci_95_low": 0.00194,
+          "ci_95_high": 0.022912,
+          "agreement_rate": 0.964286,
+          "high_regret_rate": 0.035714,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "hard_4_11": {
+          "n": 180,
+          "mean_regret": 0.097932,
+          "median_regret": 0.0,
+          "p95_regret": 0.419241,
+          "max_regret": 0.709383,
+          "ci_95_low": 0.077206,
+          "ci_95_high": 0.12202,
+          "agreement_rate": 0.555556,
+          "high_regret_rate": 0.327778,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "pair": {
+          "n": 80,
+          "mean_regret": 0.232315,
+          "median_regret": 0.148755,
+          "p95_regret": 0.68902,
+          "max_regret": 0.802056,
+          "ci_95_low": 0.17908,
+          "ci_95_high": 0.291465,
+          "agreement_rate": 0.325,
+          "high_regret_rate": 0.5875,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "soft": {
+          "n": 180,
+          "mean_regret": 0.084166,
+          "median_regret": 0.0,
+          "p95_regret": 0.445076,
+          "max_regret": 0.657416,
+          "ci_95_low": 0.06338,
+          "ci_95_high": 0.107814,
+          "agreement_rate": 0.633333,
+          "high_regret_rate": 0.255556,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        },
+        "split_subhand": {
+          "n": 160,
+          "mean_regret": 0.21338,
+          "median_regret": 0.0,
+          "p95_regret": 0.825744,
+          "max_regret": 1.952125,
+          "ci_95_low": 0.158557,
+          "ci_95_high": 0.271225,
+          "agreement_rate": 0.55,
+          "high_regret_rate": 0.41875,
+          "ev_mae": null,
+          "ev_rmse": null,
+          "mean_latency_ms": null
+        }
+      },
+      "vs_oracle_v1_1": {
+        "overall_mean_diff": 0.104471,
+        "overall_ci95": [
+          0.091364,
+          0.117659
+        ],
+        "hybrid_mean_diff": 0.124925,
+        "hybrid_ci95": [
+          0.105857,
+          0.145068
+        ],
+        "beats_oracle_overall_point": false,
+        "beats_oracle_hybrid_point": false
+      }
+    }
+  ]
+}

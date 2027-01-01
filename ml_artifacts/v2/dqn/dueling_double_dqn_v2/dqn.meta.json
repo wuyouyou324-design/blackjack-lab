@@ -1,0 +1,32 @@
+{
+  "model_family": "deep_rl",
+  "model_version": "sup_init_dueling_double_dqn_v2",
+  "feature_schema_version": "features_v2.0",
+  "feature_dim": 75,
+  "model_config": {
+    "input_dim": 75,
+    "hidden_dim": 192,
+    "num_blocks": 3,
+    "num_actions": 4,
+    "dropout": 0.05
+  },
+  "seed": 2026,
+  "episodes_trained": 25000,
+  "env_steps": 32111,
+  "grad_steps": 7653,
+  "target_syncs": 19,
+  "replay_capacity": 60000,
+  "replay_fill": 32111,
+  "action_counts": {
+    "hit": 13275,
+    "stand": 15170,
+    "double_down": 2994,
+    "split": 672
+  },
+  "learning_rate": 3e-05,
+  "anchor_weight": 0.75,
+  "eps_start": 0.08,
+  "eps_end": 0.015,
+  "training_time_sec": 220.65,
+  "weights_file": "dqn.online.pt"
+}

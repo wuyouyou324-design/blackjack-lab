@@ -1,0 +1,27 @@
+{
+  "dataset_id": "coverage_v2",
+  "schema_version": "dataset_v2.0",
+  "feature_schema_version": "features_v2.0",
+  "feature_dim": 75,
+  "seed": 20260701,
+  "num_decks": 6,
+  "num_samples": 10890,
+  "unique_cells": 1100,
+  "cells_missing_from_train": 0,
+  "split_strategy": "within_cell_stratified_by_shoe_composition",
+  "split_counts": {
+    "train": 8098,
+    "val": 1750,
+    "test": 1042
+  },
+  "category_counts": {
+    "hard_12_16": 1260,
+    "hard_17_21": 480,
+    "hard_4_11": 2100,
+    "pair": 1200,
+    "soft": 1290,
+    "split_subhand": 4560
+  },
+  "teacher": "composition_weighted_finite_deck_dp (compute_action_evs)",
+  "generation_time_sec": 23.9
+}
