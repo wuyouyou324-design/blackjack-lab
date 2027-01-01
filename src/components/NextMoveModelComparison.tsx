@@ -57,10 +57,10 @@ export function NextMoveModelComparison({
   return (
     <div className="space-y-6">
       {/* Live Synchronized Model Predictions */}
-      <section className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 transition-colors dark:border-[#1E352B] dark:bg-[#0B1612] sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E8E1D3] pb-3.5 dark:border-[#1E352B]">
+      <section className="rounded-xl border border-mc-border bg-mc-ivory p-4 transition-colors dark:border-mc-border-dark dark:bg-[#0B1612] sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-mc-linen pb-3.5 dark:border-mc-border-dark">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.sectionTitle}
             </h3>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#5F564B] dark:text-[#9CB0A6]">
@@ -68,7 +68,7 @@ export function NextMoveModelComparison({
             </p>
           </div>
           {data?.shared_public_state.dealer_hole_card_hidden && (
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0B3D2E] dark:text-[#6EE7B7]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-mc-pine dark:text-[#6EE7B7]">
               <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{copy.publicMaskVerified}</span>
             </div>
@@ -76,13 +76,13 @@ export function NextMoveModelComparison({
         </div>
 
         {loading && !data ? (
-          <div role="status" className="py-8 text-center text-xs text-[#5F564B] dark:text-[#9CB0A6]">
+          <div role="status" aria-live="polite" className="py-8 text-center text-xs text-[#5F564B] dark:text-[#9CB0A6]">
             {copy.loading}
           </div>
         ) : error && !data ? (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2 rounded-lg border border-[#C81E2B]/35 bg-[#C81E2B]/8 px-4 py-3 text-xs text-[#7F141C] dark:border-[#F43F5E]/40 dark:bg-[#C81E2B]/15 dark:text-[#FECDD3]"
+            className="mt-4 flex items-start gap-2 rounded-lg border border-mc-crimson/35 bg-mc-crimson/8 px-4 py-3 text-xs text-[#7F141C] dark:border-[#F43F5E]/40 dark:bg-mc-crimson/15 dark:text-[#FECDD3]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
@@ -94,13 +94,13 @@ export function NextMoveModelComparison({
           <>
             <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
               {/* Oracle Reference Card */}
-              <article className="flex flex-col rounded-xl border border-[#D4AF37]/65 bg-[#D4AF37]/8 p-4 dark:border-[#EAD07A]/45 dark:bg-[#D4AF37]/10">
+              <article className="flex flex-col rounded-xl border border-mc-gold/65 bg-mc-gold/8 p-4 dark:border-mc-gold-bright/45 dark:bg-mc-gold/10">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-semibold tracking-wide text-[#967518] dark:text-[#EAD07A]">
+                    <div className="text-[11px] font-semibold tracking-wide text-mc-gold-deep dark:text-mc-gold-bright">
                       {copy.oracleRole}
                     </div>
-                    <h4 className="mt-0.5 truncate font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                    <h4 className="mt-0.5 truncate font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
                       {data.oracle.display_name}
                     </h4>
                     <div className="font-mono text-[11px] text-[#5F564B] dark:text-[#9CB0A6]">
@@ -113,19 +113,19 @@ export function NextMoveModelComparison({
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-[#D4AF37]/25 pt-3">
-                  <span className="font-display text-xl font-bold text-[#0B3D2E] dark:text-[#EAD07A]">
+                <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-mc-gold/25 pt-3">
+                  <span className="font-display text-xl font-bold text-mc-pine dark:text-mc-gold-bright">
                     {data.oracle.recommended_action
                       ? formatActionName(data.oracle.recommended_action, locale)
                       : copy.noActionLabel}
                   </span>
-                  <span className="text-[11px] font-medium text-[#6F550F] dark:text-[#EAD07A]">
+                  <span className="text-[11px] font-medium text-[#6F550F] dark:text-mc-gold-bright">
                     Benchmark
                   </span>
                 </div>
 
                 {Object.keys(data.oracle.action_evs).length > 0 && (
-                  <div className="mt-3 border-t border-[#D4AF37]/20 pt-2.5">
+                  <div className="mt-3 border-t border-mc-gold/20 pt-2.5">
                     <div className="mb-1.5 text-[11px] font-medium text-[#5F564B] dark:text-[#9CB0A6]">
                       {copy.outputHeader.oracle_ev}
                     </div>
@@ -137,7 +137,7 @@ export function NextMoveModelComparison({
                             <span className="text-[#3A332B] dark:text-[#C7D3CC]">
                               {formatActionName(action, locale)}
                             </span>
-                            <span className="font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                            <span className="font-semibold text-mc-ink dark:text-mc-ivory">
                               {formatSigned(val, 4)}
                             </span>
                           </div>
@@ -161,12 +161,12 @@ export function NextMoveModelComparison({
                     key={m.model_id}
                     className={`flex flex-col rounded-xl border p-4 transition-colors ${
                       !isOk
-                        ? 'border-[#DDD5C4] bg-[#F3EFE6]/60 dark:border-[#1E352B] dark:bg-[#09130F]/60'
+                        ? 'border-mc-border bg-mc-canvas/60 dark:border-mc-border-dark dark:bg-mc-obsidian/60'
                         : agrees === true
-                          ? 'border-[#0B3D2E]/30 bg-[#0B3D2E]/4 dark:border-[#2D9E7A]/40 dark:bg-[#135A44]/15'
+                          ? 'border-mc-pine/30 bg-mc-pine/4 dark:border-[#2D9E7A]/40 dark:bg-mc-pine-light/15'
                           : agrees === false
-                            ? 'border-[#C81E2B]/35 bg-[#C81E2B]/4 dark:border-[#F43F5E]/35 dark:bg-[#C81E2B]/10'
-                            : 'border-[#DDD5C4] bg-[#F3EFE6]/40 dark:border-[#1E352B] dark:bg-[#0D1A15]'
+                            ? 'border-mc-crimson/35 bg-mc-crimson/4 dark:border-[#F43F5E]/35 dark:bg-mc-crimson/10'
+                            : 'border-mc-border bg-mc-canvas/40 dark:border-mc-border-dark dark:bg-[#0D1A15]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -174,7 +174,7 @@ export function NextMoveModelComparison({
                         <div className="text-[11px] font-medium text-[#695F53] dark:text-[#8FA59A]">
                           {m.family_label}
                         </div>
-                        <h4 className="mt-0.5 truncate font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                        <h4 className="mt-0.5 truncate font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
                           {m.display_name}
                         </h4>
                         <div className="truncate font-mono text-[11px] text-[#5F564B] dark:text-[#9CB0A6]">
@@ -189,9 +189,9 @@ export function NextMoveModelComparison({
                       )}
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E1D3] pt-3 dark:border-[#1E352B]">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-mc-linen pt-3 dark:border-mc-border-dark">
                       {isOk && m.predicted_action ? (
-                        <span className="font-display text-xl font-bold text-[#1A1714] dark:text-[#FBF9F4]">
+                        <span className="font-display text-xl font-bold text-mc-ink dark:text-mc-ivory">
                           {formatActionName(m.predicted_action, locale)}
                         </span>
                       ) : m.status === 'no_legal_action' ? (
@@ -199,7 +199,7 @@ export function NextMoveModelComparison({
                           {copy.noActionLabel}
                         </span>
                       ) : (
-                        <span className="text-sm font-medium text-[#C81E2B] dark:text-[#FDA4AF]">
+                        <span className="text-sm font-medium text-mc-crimson dark:text-[#FDA4AF]">
                           {copy.unavailableLabel}
                         </span>
                       )}
@@ -208,8 +208,8 @@ export function NextMoveModelComparison({
                         <span
                           className={`inline-flex items-center gap-1 text-xs font-semibold ${
                             agrees
-                              ? 'text-[#0B3D2E] dark:text-[#6EE7B7]'
-                              : 'text-[#C81E2B] dark:text-[#FDA4AF]'
+                              ? 'text-mc-pine dark:text-[#6EE7B7]'
+                              : 'text-mc-crimson dark:text-[#FDA4AF]'
                           }`}
                         >
                           {agrees ? (
@@ -223,12 +223,12 @@ export function NextMoveModelComparison({
                     </div>
 
                     {m.error && (
-                      <p className="mt-2 text-xs text-[#C81E2B] dark:text-[#FDA4AF]">{m.error}</p>
+                      <p className="mt-2 text-xs text-mc-crimson dark:text-[#FDA4AF]">{m.error}</p>
                     )}
 
                     {/* Output values ONLY when genuinely provided by this model */}
                     {isOk && (
-                      <div className="mt-3 border-t border-[#E8E1D3]/80 pt-2.5 dark:border-[#1E352B]/80">
+                      <div className="mt-3 border-t border-mc-linen/80 pt-2.5 dark:border-mc-border-dark/80">
                         <div className="mb-1.5 text-[11px] font-medium text-[#695F53] dark:text-[#8FA59A]">
                           {copy.outputHeader[m.output_kind]}
                         </div>
@@ -239,7 +239,7 @@ export function NextMoveModelComparison({
                                 <span
                                   className={
                                     action === m.predicted_action
-                                      ? 'font-semibold text-[#0B3D2E] dark:text-[#EAD07A]'
+                                      ? 'font-semibold text-mc-pine dark:text-mc-gold-bright'
                                       : 'text-[#3A332B] dark:text-[#C7D3CC]'
                                   }
                                 >
@@ -248,7 +248,7 @@ export function NextMoveModelComparison({
                                 <span
                                   className={
                                     action === m.predicted_action
-                                      ? 'font-bold text-[#1A1714] dark:text-[#FBF9F4]'
+                                      ? 'font-bold text-mc-ink dark:text-mc-ivory'
                                       : 'text-[#5F564B] dark:text-[#9CB0A6]'
                                   }
                                 >
@@ -268,7 +268,7 @@ export function NextMoveModelComparison({
                     {/* Model-specific context footnotes */}
                     <div className="mt-auto pt-3 text-[11px] leading-relaxed text-[#695F53] dark:text-[#8FA59A]">
                       {isTabular && stateMeta && typeof stateMeta.state_visited === 'boolean' && (
-                        <div className="mb-1 font-medium text-[#967518] dark:text-[#EAD07A]">
+                        <div className="mb-1 font-medium text-mc-gold-deep dark:text-mc-gold-bright">
                           {copy.tabularVisited(
                             Boolean(stateMeta.state_visited),
                             Number(stateMeta.visit_count ?? 0),
@@ -276,7 +276,7 @@ export function NextMoveModelComparison({
                         </div>
                       )}
                       {isBasic && stateMeta && stateMeta.fallback_applied === true && (
-                        <div className="mb-1 font-medium text-[#967518] dark:text-[#EAD07A]">
+                        <div className="mb-1 font-medium text-mc-gold-deep dark:text-mc-gold-bright">
                           {copy.basicFallback(
                             formatActionName(String(stateMeta.ideal_action ?? ''), locale),
                           )}
@@ -289,8 +289,8 @@ export function NextMoveModelComparison({
               })}
             </div>
 
-            <div className="mt-4 flex items-start gap-2 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6]/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#5F564B] dark:border-[#1E352B] dark:bg-[#09130F]/60 dark:text-[#9CB0A6]">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#967518] dark:text-[#EAD07A]" aria-hidden="true" />
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-mc-border bg-mc-canvas/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#5F564B] dark:border-mc-border-dark dark:bg-mc-obsidian/60 dark:text-[#9CB0A6]">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-mc-gold-deep dark:text-mc-gold-bright" aria-hidden="true" />
               <span>{copy.scaleWarning}</span>
             </div>
           </>
@@ -299,30 +299,42 @@ export function NextMoveModelComparison({
 
       {/* Offline Held-Out Evaluation Benchmark Summary */}
       {data?.benchmark_suite.available && (
-        <section className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 transition-colors dark:border-[#1E352B] dark:bg-[#0B1612] sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E8E1D3] pb-3.5 dark:border-[#1E352B]">
+        <section className="rounded-xl border border-mc-border bg-mc-ivory p-4 transition-colors dark:border-mc-border-dark dark:bg-[#0B1612] sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-mc-linen pb-3.5 dark:border-mc-border-dark">
             <div>
-              <h3 className="font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+              <h3 className="font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
                 {copy.evalSectionTitle}
               </h3>
               <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#5F564B] dark:text-[#9CB0A6]">
                 {copy.evalSectionSubtitle}
               </p>
             </div>
-            <div className="font-mono text-[11px] text-[#695F53] dark:text-[#8FA59A]">
-              {copy.suiteMeta(
-                data.benchmark_suite.dataset_id ?? 'unseen_eval_v1',
-                data.benchmark_suite.n_states ?? 150,
-                data.benchmark_suite.exact_states,
-                data.benchmark_suite.hybrid_states,
+            <div className="space-y-0.5 text-right font-mono text-[11px] text-[#695F53] dark:text-[#8FA59A]">
+              {data.v2_benchmark_suite?.available && (
+                <div className="font-semibold text-mc-pine dark:text-mc-gold-bright">
+                  {copy.suiteMeta(
+                    data.v2_benchmark_suite.dataset_id ?? 'unseen_v2',
+                    data.v2_benchmark_suite.n_states ?? 920,
+                    data.v2_benchmark_suite.exact_states,
+                    data.v2_benchmark_suite.hybrid_states,
+                  )}
+                </div>
               )}
+              <div>
+                {copy.suiteMeta(
+                  data.benchmark_suite.dataset_id ?? 'unseen_eval_v1',
+                  data.benchmark_suite.n_states ?? 150,
+                  data.benchmark_suite.exact_states,
+                  data.benchmark_suite.hybrid_states,
+                )}
+              </div>
             </div>
           </div>
 
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#DDD5C4] text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+                <tr className="border-b border-mc-border text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
                   <th className="py-2.5 pr-4 font-semibold">{copy.colModel}</th>
                   <th className="py-2.5 pr-3 text-right font-semibold">{copy.colAgree}</th>
                   <th className="py-2.5 pr-3 text-right font-semibold">{copy.colMeanRegret}</th>
@@ -332,17 +344,18 @@ export function NextMoveModelComparison({
                   <th className="py-2.5 text-right font-semibold">{copy.colMaeRmse}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8E1D3] dark:divide-[#1E352B]/70">
+              <tbody className="divide-y divide-mc-linen dark:divide-mc-border-dark/70">
                 {data.models.map((m) => {
                   const b = m.benchmark;
                   return (
                     <tr key={`bench-${m.model_id}`}>
                       <td className="py-2.5 pr-4">
-                        <div className="font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                        <div className="font-medium text-mc-ink dark:text-mc-ivory">
                           {m.display_name}
                         </div>
                         <div className="font-mono text-[11px] text-[#695F53] dark:text-[#8FA59A]">
                           {m.model_version}
+                          {b?.suite_id ? ` · ${b.suite_id}` : ''}
                         </div>
                       </td>
                       <td className="py-2.5 pr-3 text-right font-mono font-semibold tabular-nums">
@@ -373,9 +386,9 @@ export function NextMoveModelComparison({
           </div>
 
           {availableCategories.length > 0 && (
-            <div className="mt-6 border-t border-[#E8E1D3] pt-4 dark:border-[#1E352B]">
+            <div className="mt-6 border-t border-mc-linen pt-4 dark:border-mc-border-dark">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                <h4 className="text-sm font-semibold text-mc-ink dark:text-mc-ivory">
                   {copy.handCatTitle}
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
@@ -387,10 +400,10 @@ export function NextMoveModelComparison({
                         key={cat}
                         type="button"
                         onClick={() => setSelectedCategory(cat)}
-                        className={`min-h-[32px] rounded-md border px-2.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                        className={`min-h-[40px] rounded-md border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                           isActive
-                            ? 'border-[#0B3D2E] bg-[#0B3D2E] text-[#FBF9F4] dark:border-[#EAD07A] dark:bg-[#135A44] dark:text-[#EAD07A]'
-                            : 'border-[#DDD5C4] bg-[#F3EFE6] text-[#3A332B] hover:bg-[#E8E1D3] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#C7D3CC]'
+                            ? 'border-mc-pine bg-mc-pine text-mc-ivory dark:border-mc-gold-bright dark:bg-mc-pine-light dark:text-mc-gold-bright'
+                            : 'border-mc-border bg-mc-canvas text-[#3A332B] hover:bg-mc-linen dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-[#C7D3CC]'
                         }`}
                       >
                         {copy.handCatLabels[cat] ?? cat}
@@ -404,7 +417,7 @@ export function NextMoveModelComparison({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#DDD5C4] text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+                    <tr className="border-b border-mc-border text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
                       <th className="py-2 pr-4 font-semibold">{copy.colModel}</th>
                       <th className="py-2 pr-3 text-right font-semibold">{copy.handCatCount}</th>
                       <th className="py-2 pr-3 text-right font-semibold">{copy.handCatAgree}</th>
@@ -412,12 +425,12 @@ export function NextMoveModelComparison({
                       <th className="py-2 text-right font-semibold">{copy.colP95Regret}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8E1D3] dark:divide-[#1E352B]/70">
+                  <tbody className="divide-y divide-mc-linen dark:divide-mc-border-dark/70">
                     {data.models.map((m) => {
                       const catStats = m.benchmark?.hand_categories?.[activeCategory];
                       return (
                         <tr key={`cat-${m.model_id}`}>
-                          <td className="py-2 pr-4 font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                          <td className="py-2 pr-4 font-medium text-mc-ink dark:text-mc-ivory">
                             {m.display_name}
                           </td>
                           <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#5F564B] dark:text-[#9CB0A6]">

@@ -507,18 +507,18 @@ export function DeckStack({
         <div className="h-[3px] w-full overflow-hidden rounded-full bg-black/45">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              needsReshuffle ? 'bg-[#C81E2B]' : canDraw ? 'bg-[#D4AF37]' : 'bg-[#D4AF37]/60'
+              needsReshuffle ? 'bg-mc-crimson' : canDraw ? 'bg-mc-gold' : 'bg-mc-gold/60'
             }`}
             style={{ width: `${pct}%` }}
           />
         </div>
-        <p className="font-mono text-[11px] font-semibold tabular-nums text-[#FBF9F4]/90">
-          <span className="text-[#EAD07A]">{t.multiplayer.deckShoeTitle}</span>
-          <span aria-hidden="true" className="mx-1 text-[#D4AF37]/45">·</span>
+        <p className="font-mono text-[11px] font-semibold tabular-nums text-mc-ivory/90">
+          <span className="text-mc-gold-bright">{t.multiplayer.deckShoeTitle}</span>
+          <span aria-hidden="true" className="mx-1 text-mc-gold/45">·</span>
           <span>{t.multiplayer.deckRemainingOf(deckRemaining, safeTotal)}</span>
         </p>
         {canDraw && hasCards ? (
-          <p className="text-[11px] font-bold text-[#EAD07A]">
+          <p className="text-[11px] font-bold text-mc-gold-bright">
             {t.multiplayer.deckClickToHit}
           </p>
         ) : needsReshuffle ? (

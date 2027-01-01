@@ -61,7 +61,7 @@ export function ModelExplorerPanel({
     <PanelSurface>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.explorer.heading}
           </h3>
           <p className="mt-0.5 text-xs text-[#695F53] dark:text-[#8FA59A]">
@@ -73,7 +73,7 @@ export function ModelExplorerPanel({
           <button
             type="button"
             onClick={onClearFilters}
-            className="min-h-[40px] rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3.5 py-2 text-xs font-semibold text-[#1A1714] transition-colors hover:bg-[#E8E1D3] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#F3EFE6] dark:hover:bg-[#162B22] whitespace-nowrap shrink-0"
+            className="min-h-[40px] rounded-lg border border-mc-border bg-mc-canvas px-3.5 py-2 text-xs font-semibold text-mc-ink transition-colors hover:bg-mc-linen dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-mc-canvas dark:hover:bg-[#162B22] whitespace-nowrap shrink-0"
           >
             {copy.explorer.clearFilters}
           </button>
@@ -88,7 +88,7 @@ export function ModelExplorerPanel({
           <select
             value={familyFilter}
             onChange={(e) => onFamilyChange(e.target.value)}
-            className="min-h-[40px] w-full rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-2 text-xs font-medium text-[#1A1714] focus-visible:outline-2 focus-visible:outline-[#0B3D2E] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#F3EFE6] dark:focus-visible:outline-[#D4AF37]"
+            className="min-h-[40px] w-full rounded-lg border border-mc-border bg-mc-canvas px-3 py-2 text-xs font-medium text-mc-ink focus-visible:outline-2 focus-visible:outline-mc-pine dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-mc-canvas dark:focus-visible:outline-mc-gold"
           >
             <option value="">{copy.explorer.allFamilies}</option>
             {overview.families.map((fam) => (
@@ -106,7 +106,7 @@ export function ModelExplorerPanel({
           <select
             value={versionFilter}
             onChange={(e) => onVersionChange(e.target.value)}
-            className="min-h-[40px] w-full rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-2 text-xs font-medium text-[#1A1714] focus-visible:outline-2 focus-visible:outline-[#0B3D2E] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#F3EFE6] dark:focus-visible:outline-[#D4AF37]"
+            className="min-h-[40px] w-full rounded-lg border border-mc-border bg-mc-canvas px-3 py-2 text-xs font-medium text-mc-ink focus-visible:outline-2 focus-visible:outline-mc-pine dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-mc-canvas dark:focus-visible:outline-mc-gold"
           >
             <option value="">{copy.explorer.allVersions}</option>
             {overview.versions.map((ver) => (
@@ -124,7 +124,7 @@ export function ModelExplorerPanel({
           <select
             value={seedFilter}
             onChange={(e) => onSeedChange(e.target.value)}
-            className="min-h-[40px] w-full rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-2 text-xs font-medium text-[#1A1714] focus-visible:outline-2 focus-visible:outline-[#0B3D2E] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#F3EFE6] dark:focus-visible:outline-[#D4AF37]"
+            className="min-h-[40px] w-full rounded-lg border border-mc-border bg-mc-canvas px-3 py-2 text-xs font-medium text-mc-ink focus-visible:outline-2 focus-visible:outline-mc-pine dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-mc-canvas dark:focus-visible:outline-mc-gold"
           >
             <option value="">{copy.explorer.allSeeds}</option>
             {overview.seeds.map((s) => (
@@ -137,7 +137,7 @@ export function ModelExplorerPanel({
 
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-[#5F564B] dark:text-[#9CB0A6]">
-            {locale === 'zh-TW' ? '搜尋' : 'Search'}
+            {copy.extras.searchLabel}
           </span>
           <div className="relative">
             <Search
@@ -149,18 +149,18 @@ export function ModelExplorerPanel({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={copy.explorer.searchPlaceholder}
-              className="min-h-[40px] w-full rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] py-2 pr-3 pl-8 text-xs text-[#1A1714] placeholder:text-[#8A8073] focus-visible:outline-2 focus-visible:outline-[#0B3D2E] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#F3EFE6] dark:placeholder:text-[#667B71] dark:focus-visible:outline-[#D4AF37]"
+              className="min-h-[40px] w-full rounded-lg border border-mc-border bg-mc-canvas py-2 pr-3 pl-8 text-xs text-mc-ink placeholder:text-[#8A8073] focus-visible:outline-2 focus-visible:outline-mc-pine dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-mc-canvas dark:placeholder:text-[#667B71] dark:focus-visible:outline-mc-gold"
             />
           </div>
         </label>
       </div>
 
-      <label className="mt-3 inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[#5F564B] dark:text-[#9CB0A6]">
+      <label className="mt-3 inline-flex min-h-[40px] cursor-pointer items-center gap-2 text-xs text-[#5F564B] dark:text-[#9CB0A6]">
         <input
           type="checkbox"
           checked={includeReference}
           onChange={(e) => onIncludeReferenceChange(e.target.checked)}
-          className="h-4 w-4 rounded border-[#DDD5C4] accent-[#0B3D2E] dark:accent-[#D4AF37]"
+          className="h-4 w-4 rounded border-mc-border accent-[#0B3D2E] dark:accent-[#D4AF37]"
         />
         <span>{copy.explorer.includeReference}</span>
       </label>
@@ -169,7 +169,7 @@ export function ModelExplorerPanel({
         {loading ? (
           <div className="space-y-2 py-4">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-10 rounded bg-[#E8E1D3]/70 dark:bg-[#162B22]/70" />
+              <div key={i} className="h-10 rounded bg-mc-linen/70 dark:bg-[#162B22]/70" />
             ))}
           </div>
         ) : modelsPage.items.length === 0 ? (
@@ -178,7 +178,7 @@ export function ModelExplorerPanel({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#DDD5C4] text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+                <tr className="border-b border-mc-border text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
                   <th className="py-2.5 pr-4 font-semibold">{copy.explorer.colModel}</th>
                   <th className="py-2.5 pr-4 font-semibold">{copy.explorer.colFamily}</th>
                   <th className="py-2.5 pr-4 text-right font-semibold">{copy.explorer.colSeed}</th>
@@ -189,7 +189,7 @@ export function ModelExplorerPanel({
                   <th className="py-2.5 text-right font-semibold">{copy.explorer.colAction}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8E1D3] dark:divide-[#1E352B]/70">
+              <tbody className="divide-y divide-mc-linen dark:divide-mc-border-dark/70">
                 {modelsPage.items.map((m) => {
                   const isSelected = m.model_id === selectedModelId;
                   return (
@@ -198,12 +198,12 @@ export function ModelExplorerPanel({
                       onClick={() => onSelectModel(m.model_id)}
                       className={`cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-[#0B3D2E]/8 dark:bg-[#135A44]/25'
-                          : 'hover:bg-[#F3EFE6]/80 dark:hover:bg-[#101F19]/80'
+                          ? 'bg-mc-pine/8 dark:bg-mc-pine-light/25'
+                          : 'hover:bg-mc-canvas/80 dark:hover:bg-mc-surface-dark/80'
                       }`}
                     >
                       <td className="py-3 pr-4">
-                        <div className="font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                        <div className="font-semibold text-mc-ink dark:text-mc-ivory">
                           {m.display_name}
                         </div>
                         <div className="mt-0.5 font-mono text-[11px] text-[#695F53] dark:text-[#8FA59A]">
@@ -220,10 +220,10 @@ export function ModelExplorerPanel({
                       <td className="py-3 pr-4 font-mono text-[11px] text-[#3A332B] dark:text-[#C7D3CC]">
                         {m.dataset_id ?? copy.notProvided}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#1A1714] dark:text-[#FBF9F4]">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-mc-ink dark:text-mc-ivory">
                         {formatNum(m.eval_preview?.mean_regret, 4, copy.notProvided)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#1A1714] dark:text-[#FBF9F4]">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-mc-ink dark:text-mc-ivory">
                         {formatPct(m.eval_preview?.oracle_agreement_rate, 1, copy.notProvided)}
                       </td>
                       <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#3A332B] dark:text-[#C7D3CC]">
@@ -236,10 +236,10 @@ export function ModelExplorerPanel({
                             e.stopPropagation();
                             onSelectModel(m.model_id, true);
                           }}
-                          className={`min-h-[34px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                          className={`min-h-[40px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                             isSelected
-                              ? 'bg-[#0B3D2E] text-[#FBF9F4] dark:bg-[#135A44] dark:text-[#EAD07A]'
-                              : 'border border-[#DDD5C4] bg-[#FBF9F4] text-[#1A1714] hover:bg-[#E8E1D3] dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#F3EFE6] dark:hover:bg-[#162B22]'
+                              ? 'bg-mc-pine text-mc-ivory dark:bg-mc-pine-light dark:text-mc-gold-bright'
+                              : 'border border-mc-border bg-mc-ivory text-mc-ink hover:bg-mc-linen dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-mc-canvas dark:hover:bg-[#162B22]'
                           }`}
                         >
                           {isSelected ? copy.explorer.selected : copy.explorer.inspect}
@@ -255,7 +255,7 @@ export function ModelExplorerPanel({
       </div>
 
       {modelsPage.total > modelsPage.page_size && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E1D3] pt-3.5 text-xs text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-mc-linen pt-3.5 text-xs text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
           <span className="tabular-nums">
             {copy.explorer.pageInfo(page, totalPages, modelsPage.total)}
           </span>
@@ -264,7 +264,7 @@ export function ModelExplorerPanel({
               type="button"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
-              className="min-h-[36px] rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-1.5 text-xs font-semibold text-[#1A1714] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#F3EFE6]"
+              className="min-h-[40px] rounded-lg border border-mc-border bg-mc-canvas px-3 py-1.5 text-xs font-semibold text-mc-ink disabled:cursor-not-allowed disabled:opacity-45 dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-mc-canvas"
             >
               {copy.explorer.prev}
             </button>
@@ -272,7 +272,7 @@ export function ModelExplorerPanel({
               type="button"
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
-              className="min-h-[36px] rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-1.5 text-xs font-semibold text-[#1A1714] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#1E352B] dark:bg-[#101F19] dark:text-[#F3EFE6]"
+              className="min-h-[40px] rounded-lg border border-mc-border bg-mc-canvas px-3 py-1.5 text-xs font-semibold text-mc-ink disabled:cursor-not-allowed disabled:opacity-45 dark:border-mc-border-dark dark:bg-mc-surface-dark dark:text-mc-canvas"
             >
               {copy.explorer.next}
             </button>

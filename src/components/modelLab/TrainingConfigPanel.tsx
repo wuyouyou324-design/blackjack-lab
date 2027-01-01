@@ -131,7 +131,7 @@ export function TrainingConfigPanel({ detail }: TrainingConfigPanelProps) {
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <PanelSurface>
-          <h3 className="mb-3 font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h3 className="mb-3 font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.training.datasetSection}
           </h3>
           <dl>
@@ -171,7 +171,7 @@ export function TrainingConfigPanel({ detail }: TrainingConfigPanelProps) {
         </PanelSurface>
 
         <PanelSurface>
-          <h3 className="mb-3 font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h3 className="mb-3 font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.training.datasetDetailsTitle}
           </h3>
           {detail.dataset ? (
@@ -212,7 +212,7 @@ export function TrainingConfigPanel({ detail }: TrainingConfigPanelProps) {
       </div>
 
       <PanelSurface>
-        <h3 className="mb-3 font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+        <h3 className="mb-3 font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
           {copy.training.hyperparamsSection}
         </h3>
         <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
@@ -287,7 +287,7 @@ export function TrainingConfigPanel({ detail }: TrainingConfigPanelProps) {
       </PanelSurface>
 
       <PanelSurface>
-        <h3 className="mb-4 font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+        <h3 className="mb-4 font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
           {copy.training.curveTitle}
         </h3>
         {curveMeta ? (

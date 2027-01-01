@@ -32,7 +32,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
     return (
       <PanelSurface>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.architecture.refTitle}
           </h3>
           <span className="font-mono text-xs text-[#695F53] dark:text-[#8FA59A]">
@@ -45,13 +45,13 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div>
-            <h4 className="mb-3 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h4 className="mb-3 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.architecture.refSteps}
             </h4>
             <ol className="space-y-2.5 text-sm text-[#3A332B] dark:text-[#C7D3CC]">
               {arch.algorithm_steps.map((step, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="font-mono text-xs font-semibold tabular-nums text-[#967518] dark:text-[#EAD07A]">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-mc-gold-deep dark:text-mc-gold-bright">
                     {String(i + 1).padStart(2, '0')}.
                   </span>
                   <span className="leading-relaxed">{step}</span>
@@ -62,7 +62,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
 
           <div className="space-y-5">
             <div>
-              <h4 className="mb-2 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+              <h4 className="mb-2 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
                 {copy.architecture.refComplexity}
               </h4>
               <p className="text-sm leading-relaxed text-[#3A332B] dark:text-[#C7D3CC]">
@@ -70,7 +70,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
               </p>
             </div>
             <div>
-              <h4 className="mb-2 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+              <h4 className="mb-2 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
                 {copy.architecture.refLimitations}
               </h4>
               <ul className="space-y-1.5 text-sm text-[#3A332B] dark:text-[#C7D3CC]">
@@ -102,7 +102,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
       <div className="space-y-6">
         <PanelSurface>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.architecture.tabularTitle}
             </h3>
             <span className="font-mono text-xs text-[#695F53] dark:text-[#8FA59A]">
@@ -110,7 +110,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
             </span>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#E8E1D3] pt-5 dark:border-[#1E352B] sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-4 border-t border-mc-linen pt-5 dark:border-mc-border-dark sm:grid-cols-4">
             <MetricCell
               label={copy.architecture.visitedStates}
               value={arch.num_states_visited?.toLocaleString() ?? copy.notProvided}
@@ -135,15 +135,15 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
               value={arch.default_action_strategy ?? copy.notProvided}
             />
             <KeyValueRow
-              label={locale === 'zh-TW' ? '對子合法狀態數' : 'Pair-legal states'}
+              label={copy.extras.pairLegalStates}
               value={arch.pair_legal_states?.toLocaleString() ?? copy.notProvided}
             />
             <KeyValueRow
-              label={locale === 'zh-TW' ? '加倍合法狀態數' : 'Double-legal states'}
+              label={copy.extras.doubleLegalStates}
               value={arch.double_legal_states?.toLocaleString() ?? copy.notProvided}
             />
             <KeyValueRow
-              label={locale === 'zh-TW' ? '分牌後子手牌狀態數' : 'Split subhand states'}
+              label={copy.extras.splitSubhandStates}
               value={arch.split_subhand_states?.toLocaleString() ?? copy.notProvided}
             />
           </dl>
@@ -155,7 +155,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <PanelSurface>
-            <h4 className="mb-4 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h4 className="mb-4 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.architecture.visitDistChart}
             </h4>
             <div className="h-64 w-full">
@@ -167,7 +167,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
                   <Tooltip contentStyle={chart.tooltipStyle} />
                   <Bar
                     dataKey="count"
-                    name={locale === 'zh-TW' ? '狀態數' : 'States'}
+                    name={copy.extras.statesSeries}
                     fill={chart.pine}
                     radius={[4, 4, 0, 0]}
                   />
@@ -177,24 +177,24 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
           </PanelSurface>
 
           <PanelSurface>
-            <h4 className="mb-4 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h4 className="mb-4 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.architecture.evalVisitBucketsTitle}
             </h4>
             {evalBuckets.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#DDD5C4] text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+                    <tr className="border-b border-mc-border text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
                       <th className="py-2 pr-3 font-semibold">Bucket</th>
                       <th className="py-2 pr-3 text-right font-semibold">n</th>
                       <th className="py-2 pr-3 text-right font-semibold">Error Rate</th>
                       <th className="py-2 text-right font-semibold">Mean Regret</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8E1D3] dark:divide-[#1E352B]/70">
+                  <tbody className="divide-y divide-mc-linen dark:divide-mc-border-dark/70">
                     {evalBuckets.map((row) => (
                       <tr key={row.bucket}>
-                        <td className="py-2.5 pr-3 font-mono text-[#1A1714] dark:text-[#F3EFE6]">
+                        <td className="py-2.5 pr-3 font-mono text-mc-ink dark:text-mc-canvas">
                           {row.bucket}
                         </td>
                         <td className="py-2.5 pr-3 text-right font-mono tabular-nums">{row.n}</td>
@@ -217,7 +217,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
 
         {arch.tabular_limitations.length > 0 && (
           <PanelSurface>
-            <h4 className="mb-3 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h4 className="mb-3 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.architecture.limitationsTitle}
             </h4>
             <ul className="space-y-1.5 text-xs leading-relaxed text-[#3A332B] dark:text-[#C7D3CC]">
@@ -241,7 +241,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
     <div className="space-y-6">
       <PanelSurface>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.architecture.heading}
           </h3>
           <span className="font-mono text-xs text-[#695F53] dark:text-[#8FA59A]">
@@ -249,7 +249,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
           </span>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#E8E1D3] pt-5 dark:border-[#1E352B] sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-mc-linen pt-5 dark:border-mc-border-dark sm:grid-cols-3 lg:grid-cols-6">
           <MetricCell label={copy.architecture.inputDim} value={arch.input_dim} />
           <MetricCell
             label={copy.architecture.hiddenDims}
@@ -280,15 +280,15 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
             </>
           )}
           <KeyValueRow
-            label={locale === 'zh-TW' ? '輸出動作順序' : 'Action Order'}
+            label={copy.extras.actionOrder}
             value={arch.action_order.join(' / ')}
           />
         </dl>
 
         {/* Compact visual flow diagram */}
-        <div className="mt-6 flex flex-wrap items-center gap-2 overflow-x-auto border-t border-[#E8E1D3] pt-5 dark:border-[#1E352B]">
-          <div className="rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-2 text-xs dark:border-[#1E352B] dark:bg-[#101F19] shrink-0">
-            <div className="font-semibold text-[#1A1714] dark:text-[#FBF9F4]">Input</div>
+        <div className="mt-6 flex flex-wrap items-center gap-2 overflow-x-auto border-t border-mc-linen pt-5 dark:border-mc-border-dark">
+          <div className="rounded-lg border border-mc-border bg-mc-canvas px-3 py-2 text-xs dark:border-mc-border-dark dark:bg-mc-surface-dark shrink-0">
+            <div className="font-semibold text-mc-ink dark:text-mc-ivory">Input</div>
             <div className="font-mono text-[11px] text-[#695F53] dark:text-[#8FA59A]">
               dim={arch.input_dim}
             </div>
@@ -298,8 +298,8 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
               <span className="text-xs text-[#695F53] dark:text-[#8FA59A]" aria-hidden="true">
                 →
               </span>
-              <div className="rounded-lg border border-[#0B3D2E]/30 bg-[#0B3D2E]/6 px-3 py-2 text-xs dark:border-[#2D9E7A]/40 dark:bg-[#135A44]/20">
-                <div className="font-semibold text-[#0B3D2E] dark:text-[#EAD07A]">
+              <div className="rounded-lg border border-mc-pine/30 bg-mc-pine/6 px-3 py-2 text-xs dark:border-[#2D9E7A]/40 dark:bg-mc-pine-light/20">
+                <div className="font-semibold text-mc-pine dark:text-mc-gold-bright">
                   Hidden {i + 1}
                 </div>
                 <div className="font-mono text-[11px] text-[#3A332B] dark:text-[#C7D3CC]">
@@ -311,8 +311,8 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
           <span className="text-xs text-[#695F53] dark:text-[#8FA59A]" aria-hidden="true">
             →
           </span>
-          <div className="rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-3 py-2 text-xs shrink-0">
-            <div className="font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <div className="rounded-lg border border-mc-gold/50 bg-mc-gold/10 px-3 py-2 text-xs shrink-0">
+            <div className="font-semibold text-mc-ink dark:text-mc-ivory">
               {isDqn ? 'Q-Head' : 'Dual Heads'}
             </div>
             <div className="font-mono text-[11px] text-[#5F564B] dark:text-[#C7D3CC]">
@@ -324,7 +324,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
 
       {isDqn && (
         <PanelSurface>
-          <h4 className="mb-3 font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h4 className="mb-3 font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.architecture.dqnTitle}
           </h4>
           <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
@@ -361,8 +361,8 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
           </dl>
 
           {arch.initialized_from && (
-            <div className="mt-4 border-t border-[#E8E1D3] pt-4 dark:border-[#1E352B]">
-              <div className="mb-1.5 text-xs font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <div className="mt-4 border-t border-mc-linen pt-4 dark:border-mc-border-dark">
+              <div className="mb-1.5 text-xs font-semibold text-mc-ink dark:text-mc-ivory">
                 {copy.architecture.warmStartTitle}
               </div>
               <div className="font-mono text-xs text-[#5F564B] dark:text-[#9CB0A6]">
@@ -377,13 +377,13 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
       )}
 
       <PanelSurface>
-        <h4 className="mb-3 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+        <h4 className="mb-3 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
           {copy.architecture.layerTableTitle}
         </h4>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#DDD5C4] text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+              <tr className="border-b border-mc-border text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
                 <th className="py-2.5 pr-4 font-semibold">{copy.architecture.colLayer}</th>
                 <th className="py-2.5 pr-4 font-semibold">{copy.architecture.colType}</th>
                 <th className="py-2.5 pr-4 text-right font-semibold">{copy.architecture.colDims}</th>
@@ -393,10 +393,10 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
                 <th className="py-2.5 text-right font-semibold">{copy.architecture.colTrainable}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8E1D3] dark:divide-[#1E352B]/70">
+            <tbody className="divide-y divide-mc-linen dark:divide-mc-border-dark/70">
               {arch.layers.map((layer, idx) => (
                 <tr key={idx}>
-                  <td className="py-2.5 pr-4 font-mono text-[#1A1714] dark:text-[#FBF9F4]">
+                  <td className="py-2.5 pr-4 font-mono text-mc-ink dark:text-mc-ivory">
                     {layer.name}
                   </td>
                   <td className="py-2.5 pr-4 text-[#3A332B] dark:text-[#C7D3CC]">
@@ -412,7 +412,7 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
                     {layer.weight_shape ? `W${formatShape(layer.weight_shape)}` : '—'}
                     {layer.bias_shape ? ` · b${formatShape(layer.bias_shape)}` : ''}
                   </td>
-                  <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-[#1A1714] dark:text-[#FBF9F4]">
+                  <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-mc-ink dark:text-mc-ivory">
                     {layer.parameters.toLocaleString()}
                   </td>
                   <td className="py-2.5 text-right text-[#3A332B] dark:text-[#C7D3CC]">
@@ -425,9 +425,10 @@ export function ArchitectureExplorerPanel({ detail }: ArchitectureExplorerPanelP
         </div>
         {isDqn && (
           <p className="mt-3 text-xs text-[#695F53] dark:text-[#8FA59A]">
-            {locale === 'zh-TW'
-              ? `以上為 Online Q-Network (${arch.online_parameters.toLocaleString()} params)；Target Network 結構相同且凍結 (${arch.non_trainable_parameters.toLocaleString()} non-trainable params)。`
-              : `Online Q-Network shown above (${arch.online_parameters.toLocaleString()} params); Target Network mirrors the exact topology and is frozen (${arch.non_trainable_parameters.toLocaleString()} non-trainable params).`}
+            {copy.extras.dqnTargetNote(
+              arch.online_parameters.toLocaleString(),
+              arch.non_trainable_parameters.toLocaleString(),
+            )}
           </p>
         )}
       </PanelSurface>

@@ -212,7 +212,7 @@ export function PerformanceDashboardPanel({
     <div className="space-y-6">
       <PanelSurface>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.performance.heading}
           </h3>
           <div className="grid w-full grid-cols-1 gap-3 sm:w-auto sm:grid-cols-2">
@@ -227,7 +227,7 @@ export function PerformanceDashboardPanel({
                   setSuiteId(next);
                   if (secondarySuiteId === next) setSecondarySuiteId('');
                 }}
-                className="min-h-[38px] w-full rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 text-xs text-[#1A1714] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] dark:border-[#1E352B] dark:bg-[#09130F] dark:text-[#F3EFE6]"
+                className="min-h-[40px] w-full rounded-lg border border-mc-border bg-mc-canvas px-3 text-xs text-mc-ink focus:outline-none focus:ring-2 focus:ring-mc-gold dark:border-mc-border-dark dark:bg-mc-obsidian dark:text-mc-canvas"
               >
                 {suites.map((s) => (
                   <option key={s.suite_id} value={s.suite_id}>
@@ -244,7 +244,7 @@ export function PerformanceDashboardPanel({
               <select
                 value={secondarySuiteId}
                 onChange={(e) => setSecondarySuiteId(e.target.value)}
-                className="min-h-[38px] w-full rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 text-xs text-[#1A1714] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] dark:border-[#1E352B] dark:bg-[#09130F] dark:text-[#F3EFE6]"
+                className="min-h-[40px] w-full rounded-lg border border-mc-border bg-mc-canvas px-3 text-xs text-mc-ink focus:outline-none focus:ring-2 focus:ring-mc-gold dark:border-mc-border-dark dark:bg-mc-obsidian dark:text-mc-canvas"
               >
                 <option value="">{copy.performance.noneCrossSuite}</option>
                 {suites
@@ -261,41 +261,41 @@ export function PerformanceDashboardPanel({
 
         {comparison && (
           <>
-            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#E8E1D3] pt-4 text-xs dark:border-[#1E352B] sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-mc-linen pt-4 text-xs dark:border-mc-border-dark sm:grid-cols-3 lg:grid-cols-6">
               <div>
                 <div className="text-[#695F53] dark:text-[#8FA59A]">{copy.performance.dataset}</div>
-                <div className="mt-0.5 font-mono font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                <div className="mt-0.5 font-mono font-medium text-mc-ink dark:text-mc-ivory">
                   {comparison.conditions.dataset_id ?? copy.notProvided} /{' '}
                   {comparison.conditions.dataset_split ?? '—'}
                 </div>
               </div>
               <div>
                 <div className="text-[#695F53] dark:text-[#8FA59A]">{copy.performance.datasetSeed}</div>
-                <div className="mt-0.5 font-mono font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                <div className="mt-0.5 font-mono font-medium text-mc-ink dark:text-mc-ivory">
                   {comparison.conditions.dataset_seed ?? copy.notProvided}
                 </div>
               </div>
               <div>
                 <div className="text-[#695F53] dark:text-[#8FA59A]">{copy.performance.evalSeed}</div>
-                <div className="mt-0.5 font-mono font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                <div className="mt-0.5 font-mono font-medium text-mc-ink dark:text-mc-ivory">
                   {comparison.conditions.eval_seed ?? copy.notProvided}
                 </div>
               </div>
               <div>
                 <div className="text-[#695F53] dark:text-[#8FA59A]">{copy.performance.evalEpisodes}</div>
-                <div className="mt-0.5 font-mono font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                <div className="mt-0.5 font-mono font-medium text-mc-ink dark:text-mc-ivory">
                   {comparison.conditions.eval_episodes?.toLocaleString() ?? copy.notProvided}
                 </div>
               </div>
               <div>
                 <div className="text-[#695F53] dark:text-[#8FA59A]">{copy.performance.oracle}</div>
-                <div className="mt-0.5 font-mono font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                <div className="mt-0.5 font-mono font-medium text-mc-ink dark:text-mc-ivory">
                   {comparison.conditions.oracle_mode ?? copy.notProvided}
                 </div>
               </div>
               <div>
                 <div className="text-[#695F53] dark:text-[#8FA59A]">{copy.performance.stateSplit}</div>
-                <div className="mt-0.5 font-mono font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                <div className="mt-0.5 font-mono font-medium text-mc-ink dark:text-mc-ivory">
                   {comparison.conditions.exact_states ?? '—'} /{' '}
                   {comparison.conditions.hybrid_states ?? '—'}
                 </div>
@@ -306,8 +306,8 @@ export function PerformanceDashboardPanel({
               role="status"
               className={`mt-4 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs ${
                 comparison.fair_comparison
-                  ? 'border-[#0B3D2E]/25 bg-[#0B3D2E]/6 text-[#0B3D2E] dark:border-[#2D9E7A]/35 dark:bg-[#135A44]/20 dark:text-[#6EE7B7]'
-                  : 'border-[#B08D23]/40 bg-[#D4AF37]/10 text-[#6F550F] dark:border-[#EAD07A]/35 dark:bg-[#D4AF37]/12 dark:text-[#EAD07A]'
+                  ? 'border-mc-pine/25 bg-mc-pine/6 text-mc-pine dark:border-[#2D9E7A]/35 dark:bg-mc-pine-light/20 dark:text-[#6EE7B7]'
+                  : 'border-[#B08D23]/40 bg-mc-gold/10 text-[#6F550F] dark:border-mc-gold-bright/35 dark:bg-mc-gold/12 dark:text-mc-gold-bright'
               }`}
             >
               {comparison.fair_comparison ? (
@@ -332,16 +332,16 @@ export function PerformanceDashboardPanel({
         )}
 
         {allSuiteModels.length > 0 && (
-          <div className="mt-5 border-t border-[#E8E1D3] pt-4 dark:border-[#1E352B]">
+          <div className="mt-5 border-t border-mc-linen pt-4 dark:border-mc-border-dark">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+              <span className="text-xs font-semibold text-mc-ink dark:text-mc-ivory">
                 {copy.performance.selectModelsLabel}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedModels(allSuiteModels)}
-                  className="text-xs font-medium text-[#0B3D2E] underline-offset-2 hover:underline dark:text-[#EAD07A]"
+                  className="text-xs font-medium text-mc-pine underline-offset-2 hover:underline dark:text-mc-gold-bright"
                 >
                   {copy.performance.selectAll}
                 </button>
@@ -351,7 +351,7 @@ export function PerformanceDashboardPanel({
                 <button
                   type="button"
                   onClick={selectCore}
-                  className="text-xs font-medium text-[#0B3D2E] underline-offset-2 hover:underline dark:text-[#EAD07A]"
+                  className="text-xs font-medium text-mc-pine underline-offset-2 hover:underline dark:text-mc-gold-bright"
                 >
                   {copy.performance.selectCore}
                 </button>
@@ -391,7 +391,7 @@ export function PerformanceDashboardPanel({
         <>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <PanelSurface>
-              <h4 className="mb-4 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+              <h4 className="mb-4 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
                 {copy.performance.chartRegretTitle}
               </h4>
               <div className="h-72 w-full">
@@ -416,7 +416,7 @@ export function PerformanceDashboardPanel({
             </PanelSurface>
 
             <PanelSurface>
-              <h4 className="mb-4 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+              <h4 className="mb-4 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
                 {copy.performance.chartAgreeTitle}
               </h4>
               <div className="h-72 w-full">
@@ -452,7 +452,7 @@ export function PerformanceDashboardPanel({
 
             {hasExactHybrid && (
               <PanelSurface>
-                <h4 className="mb-4 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                <h4 className="mb-4 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
                   {copy.performance.chartExactHybridTitle}
                 </h4>
                 <div className="h-72 w-full">
@@ -484,7 +484,7 @@ export function PerformanceDashboardPanel({
 
             {liveData.length > 0 && (
               <PanelSurface>
-                <h4 className="mb-4 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                <h4 className="mb-4 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
                   {copy.performance.chartLatencyTitle}
                 </h4>
                 <div className="h-72 w-full">
@@ -521,13 +521,13 @@ export function PerformanceDashboardPanel({
           </div>
 
           <PanelSurface>
-            <h4 className="mb-3 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h4 className="mb-3 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.performance.tableTitle}
             </h4>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[960px] border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#DDD5C4] text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+                  <tr className="border-b border-mc-border text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
                     <th className="py-2.5 pr-4 font-semibold">{copy.performance.colModel}</th>
                     <th className="py-2.5 pr-3 text-right font-semibold">{copy.performance.colMeanRegret}</th>
                     <th className="py-2.5 pr-3 text-right font-semibold">{copy.performance.colMedianRegret}</th>
@@ -540,11 +540,11 @@ export function PerformanceDashboardPanel({
                     <th className="py-2.5 text-right font-semibold">{copy.performance.colExactHybrid}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E8E1D3] dark:divide-[#1E352B]/70">
+                <tbody className="divide-y divide-mc-linen dark:divide-mc-border-dark/70">
                   {filteredModels.map((m) => (
                     <tr key={m.model_name}>
                       <td className="py-2.5 pr-4">
-                        <div className="font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                        <div className="font-medium text-mc-ink dark:text-mc-ivory">
                           {m.model_name}
                         </div>
                         <div className="font-mono text-[11px] text-[#695F53] dark:text-[#8FA59A]">

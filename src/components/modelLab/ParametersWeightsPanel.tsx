@@ -99,7 +99,7 @@ function NeuralWeightsView({
       <PanelSurface>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.parameters.heading}
             </h3>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#695F53] dark:text-[#8FA59A]">
@@ -119,17 +119,17 @@ function NeuralWeightsView({
             <div
               role="tablist"
               aria-label="DQN Network Selection"
-              className="inline-flex rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] p-1 dark:border-[#1E352B] dark:bg-[#09130F]"
+              className="inline-flex rounded-lg border border-mc-border bg-mc-canvas p-1 dark:border-mc-border-dark dark:bg-mc-obsidian"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={network === 'online'}
                 onClick={() => onNetworkChange('online')}
-                className={`min-h-[34px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`min-h-[40px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
                   network === 'online'
-                    ? 'bg-[#0B3D2E] text-[#FBF9F4] dark:bg-[#135A44] dark:text-[#EAD07A]'
-                    : 'text-[#5F564B] hover:text-[#1A1714] dark:text-[#9CB0A6] dark:hover:text-[#FBF9F4]'
+                    ? 'bg-mc-pine text-mc-ivory dark:bg-mc-pine-light dark:text-mc-gold-bright'
+                    : 'text-[#5F564B] hover:text-mc-ink dark:text-[#9CB0A6] dark:hover:text-mc-ivory'
                 }`}
               >
                 {copy.parameters.networkOnline}
@@ -139,10 +139,10 @@ function NeuralWeightsView({
                 role="tab"
                 aria-selected={network === 'target'}
                 onClick={() => onNetworkChange('target')}
-                className={`min-h-[34px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`min-h-[40px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
                   network === 'target'
-                    ? 'bg-[#0B3D2E] text-[#FBF9F4] dark:bg-[#135A44] dark:text-[#EAD07A]'
-                    : 'text-[#5F564B] hover:text-[#1A1714] dark:text-[#9CB0A6] dark:hover:text-[#FBF9F4]'
+                    ? 'bg-mc-pine text-mc-ivory dark:bg-mc-pine-light dark:text-mc-gold-bright'
+                    : 'text-[#5F564B] hover:text-mc-ink dark:text-[#9CB0A6] dark:hover:text-mc-ivory'
                 }`}
               >
                 {copy.parameters.networkTarget}
@@ -151,13 +151,13 @@ function NeuralWeightsView({
           )}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#E8E1D3] pt-5 dark:border-[#1E352B] sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-mc-linen pt-5 dark:border-mc-border-dark sm:grid-cols-4">
           <MetricCell
             label={copy.parameters.totalParams}
             value={(data.combined_total_parameters ?? data.total_parameters)?.toLocaleString() ?? copy.notProvided}
             sub={
               isDqn && data.combined_total_parameters && data.total_parameters
-                ? `${locale === 'zh-TW' ? '當前網路' : 'Selected net'}: ${data.total_parameters.toLocaleString()}`
+                ? `${copy.extras.selectedNet}: ${data.total_parameters.toLocaleString()}`
                 : undefined
             }
           />
@@ -176,7 +176,7 @@ function NeuralWeightsView({
           />
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#E8E1D3] pt-5 dark:border-[#1E352B] sm:grid-cols-5">
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-mc-linen pt-5 dark:border-mc-border-dark sm:grid-cols-5">
           <MetricCell label={copy.parameters.weightMean} value={formatSigned(data.weight_mean, 6)} />
           <MetricCell label={copy.parameters.weightStd} value={formatNum(data.weight_std, 6)} />
           <MetricCell
@@ -198,7 +198,7 @@ function NeuralWeightsView({
 
       {chartData.length > 0 && (
         <PanelSurface>
-          <h4 className="mb-4 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h4 className="mb-4 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.parameters.tensorStatsChart}
           </h4>
           <div className="h-72 w-full">
@@ -226,21 +226,21 @@ function NeuralWeightsView({
 
       <PanelSurface>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h4 className="text-sm font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.parameters.tensorTableTitle}
           </h4>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={expandAll}
-              className="min-h-[34px] rounded-md border border-[#DDD5C4] px-2.5 text-xs font-medium text-[#3A332B] transition-colors hover:bg-[#F3EFE6] dark:border-[#1E352B] dark:text-[#C7D3CC] dark:hover:bg-[#162B22]"
+              className="min-h-[40px] rounded-md border border-mc-border px-2.5 text-xs font-medium text-[#3A332B] transition-colors hover:bg-mc-canvas dark:border-mc-border-dark dark:text-[#C7D3CC] dark:hover:bg-[#162B22]"
             >
               {copy.parameters.expandAll}
             </button>
             <button
               type="button"
               onClick={collapseAll}
-              className="min-h-[34px] rounded-md border border-[#DDD5C4] px-2.5 text-xs font-medium text-[#3A332B] transition-colors hover:bg-[#F3EFE6] dark:border-[#1E352B] dark:text-[#C7D3CC] dark:hover:bg-[#162B22]"
+              className="min-h-[40px] rounded-md border border-mc-border px-2.5 text-xs font-medium text-[#3A332B] transition-colors hover:bg-mc-canvas dark:border-mc-border-dark dark:text-[#C7D3CC] dark:hover:bg-[#162B22]"
             >
               {copy.parameters.collapseAll}
             </button>
@@ -250,7 +250,7 @@ function NeuralWeightsView({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[740px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#DDD5C4] text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+              <tr className="border-b border-mc-border text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
                 <th className="py-2.5 pr-3 font-semibold">{copy.parameters.colTensor}</th>
                 <th className="py-2.5 pr-3 font-semibold">{copy.parameters.colShape}</th>
                 <th className="py-2.5 pr-3 font-semibold">{copy.parameters.colDtype}</th>
@@ -260,13 +260,13 @@ function NeuralWeightsView({
                 <th className="py-2.5 text-right font-semibold">{copy.parameters.colMinMax}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8E1D3] dark:divide-[#1E352B]/70">
+            <tbody className="divide-y divide-mc-linen dark:divide-mc-border-dark/70">
               {tensors.map((t) => {
                 const isOpen = expanded.has(t.name);
                 return (
                   <tr
                     key={t.name}
-                    className="group cursor-pointer align-top transition-colors hover:bg-[#F3EFE6]/60 dark:hover:bg-[#13261F]/60"
+                    className="group cursor-pointer align-top transition-colors hover:bg-mc-canvas/60 dark:hover:bg-[#13261F]/60"
                     onClick={() => toggleTensor(t.name)}
                   >
                     <td className="py-2.5 pr-3">
@@ -277,7 +277,7 @@ function NeuralWeightsView({
                           e.stopPropagation();
                           toggleTensor(t.name);
                         }}
-                        className="flex items-center gap-1.5 text-left font-mono text-[#1A1714] dark:text-[#FBF9F4]"
+                        className="flex items-center gap-1.5 text-left font-mono text-mc-ink dark:text-mc-ivory"
                       >
                         {isOpen ? (
                           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#695F53]" aria-hidden="true" />
@@ -357,10 +357,10 @@ function TabularQWeightsView({ data }: { data: TabularQInspection }) {
       <PanelSurface>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.parameters.heading}
             </h3>
-            <p className="mt-1 text-xs font-medium text-[#967518] dark:text-[#EAD07A]">
+            <p className="mt-1 text-xs font-medium text-mc-gold-deep dark:text-mc-gold-bright">
               {copy.parameters.tabularSeparationBanner}
             </p>
           </div>
@@ -370,7 +370,7 @@ function TabularQWeightsView({ data }: { data: TabularQInspection }) {
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#E8E1D3] pt-5 dark:border-[#1E352B] sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-mc-linen pt-5 dark:border-mc-border-dark sm:grid-cols-3 lg:grid-cols-6">
           <MetricCell
             label={copy.parameters.qEntries}
             value={data.q_table_entries?.toLocaleString() ?? copy.notProvided}
@@ -382,7 +382,7 @@ function TabularQWeightsView({ data }: { data: TabularQInspection }) {
           <MetricCell
             label={copy.parameters.nonZeroCells}
             value={data.non_zero_q_cells?.toLocaleString() ?? copy.notProvided}
-            sub={`${locale === 'zh-TW' ? '零值比例' : 'Zero ratio'}: ${formatPct(data.zero_q_ratio, 1)}`}
+            sub={`${copy.extras.zeroRatio}: ${formatPct(data.zero_q_ratio, 1)}`}
           />
           <MetricCell label={copy.parameters.qMean} value={formatSigned(data.q_mean, 5)} />
           <MetricCell label={copy.parameters.qStd} value={formatNum(data.q_std, 5)} />
@@ -392,7 +392,7 @@ function TabularQWeightsView({ data }: { data: TabularQInspection }) {
           />
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-6 border-t border-[#E8E1D3] pt-5 dark:border-[#1E352B] lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-6 border-t border-mc-linen pt-5 dark:border-mc-border-dark lg:grid-cols-2">
           <dl>
             <KeyValueRow
               label={copy.parameters.visitsTotal}
@@ -407,19 +407,19 @@ function TabularQWeightsView({ data }: { data: TabularQInspection }) {
           </dl>
           <dl>
             <KeyValueRow
-              label={locale === 'zh-TW' ? '訪問 ≤ 3 次狀態' : 'States w/ ≤ 3 visits'}
+              label={copy.extras.statesLe3}
               value={`${data.visits_le_3_count?.toLocaleString() ?? '—'} (${formatPct(data.visits_le_3_ratio, 1)})`}
             />
             <KeyValueRow
-              label={locale === 'zh-TW' ? '訪問 ≥ 11 次狀態' : 'States w/ ≥ 11 visits'}
+              label={copy.extras.statesGe11}
               value={`${data.visits_ge_11_count?.toLocaleString() ?? '—'} (${formatPct(data.visits_ge_11_ratio, 1)})`}
             />
             <KeyValueRow
-              label={locale === 'zh-TW' ? 'Soft / Hard 狀態' : 'Soft / Hard states'}
+              label={copy.extras.softHardStates}
               value={`${data.soft_states?.toLocaleString() ?? '—'} / ${data.hard_states?.toLocaleString() ?? '—'}`}
             />
             <KeyValueRow
-              label={locale === 'zh-TW' ? '編碼模式' : 'Key mode'}
+              label={copy.extras.keyMode}
               value={data.key_mode ?? copy.notProvided}
             />
           </dl>
@@ -433,7 +433,7 @@ function TabularQWeightsView({ data }: { data: TabularQInspection }) {
 
       {actionData.length > 0 && (
         <PanelSurface>
-          <h4 className="mb-4 text-sm font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+          <h4 className="mb-4 text-sm font-semibold text-mc-ink dark:text-mc-ivory">
             {copy.parameters.actionQMeansTitle}
           </h4>
           <div className="h-64 w-full">

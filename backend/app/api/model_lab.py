@@ -967,6 +967,112 @@ class ModelLabService:
                 "models": models_out,
                 "paired_regret_comparisons": _strip_paths_recursive(data.get("paired_regret_comparisons") or []),
             }
+
+        # Read-only ML v2 high-precision evaluation suite (`unseen_v2`, n=920)
+        v2_eval_path = self.root / "v2/evaluations/unseen_v2/report.json"
+        v2_data = _safe_read_json(v2_eval_path, self.root)
+        if v2_data is not None and isinstance(v2_data.get("models"), list):
+            v2_family_map = {
+                "Oracle v1.1 (2000 sims)": ("math_dp_approx", "oracle_v1_1_2000sims"),
+                "EV Maximizer (DP Approx)": ("math_dp_approx", "ev_maximizer_dp_v1"),
+                "ResNetV2 Ensemble (5-seed)": ("supervised_nn", "resnet_v2_ensemble_5seed"),
+                "ResNetV2 Single (seed 2029)": ("supervised_nn", "resnet_v2_single_s2029"),
+                "Dueling Double DQN v2 (Sup-Init)": ("deep_rl", "sup_init_dueling_double_dqn_v2"),
+                "Basic Strategy AI": ("rule_based", "basic_strategy_v1.0"),
+                "v1 SupNN Regret-W (seed 2028)": ("supervised_nn", "sup_regret_weighted_strat_v1"),
+                "v1 SupNN Regret-W (seed 2026)": ("supervised_nn", "sup_regret_weighted_strat_v1"),
+                "v1 Sup-Init Double DQN": ("deep_rl", "sup_init_double_dqn_v1.1"),
+                "Tabular Q v3 Dense (180k ep)": ("tabular_rl", "tabular_q_v3_dense"),
+            }
+            v2_models_out: list[dict[str, Any]] = []
+            for m in v2_data["models"]:
+                if not isinstance(m, dict):
+                    continue
+                m_name = str(m.get("model_name") or "")
+                ov = m.get("overall") if isinstance(m.get("overall"), dict) else {}
+                bm = m.get("by_method") if isinstance(m.get("by_method"), dict) else {}
+                exact_m = bm.get("exact_combinatorial") if isinstance(bm.get("exact_combinatorial"), dict) else None
+                hybrid_m = bm.get("hybrid_or_mc") if isinstance(bm.get("hybrid_or_mc"), dict) else None
+                fam, ver = v2_family_map.get(m_name, ("supervised_nn", m_name.lower().replace(" ", "_")))
+                v2_models_out.append(
+                    {
+                        "model_name": m_name,
+                        "model_family": fam,
+                        "model_version": ver,
+                        "training_time_sec": None,
+                        "dataset_eval_modes": ["unseen_v2_high_precision"],
+                        "regret_summary": {
+                            "n_states": ov.get("n"),
+                            "mean_regret": _round_num(ov.get("mean_regret"), 6),
+                            "median_regret": _round_num(ov.get("median_regret"), 6),
+                            "p95_regret": _round_num(ov.get("p95_regret"), 6),
+                            "p99_regret": None,
+                            "max_regret": _round_num(ov.get("max_regret"), 6),
+                            "std_regret": None,
+                            "se_regret": None,
+                            "ci_95_low_t": None,
+                            "ci_95_high_t": None,
+                            "ci_95_low_bootstrap": _round_num(ov.get("ci_95_low"), 6),
+                            "ci_95_high_bootstrap": _round_num(ov.get("ci_95_high"), 6),
+                            "oracle_agreement_rate": _round_num(ov.get("agreement_rate"), 6),
+                            "noise_adjusted_agreement_rate": None,
+                            "zero_regret_rate": None,
+                            "high_regret_rate": _round_num(ov.get("high_regret_rate"), 6),
+                            "disagreement_count": None,
+                            "ev_mae": _round_num(ov.get("ev_mae"), 6),
+                            "ev_rmse": _round_num(ov.get("ev_rmse"), 6),
+                        },
+                        "live_reward_validation": None,
+                        "exact_vs_hybrid": {
+                            "exact": (
+                                {
+                                    "n_states": exact_m.get("n"),
+                                    "mean_regret": _round_num(exact_m.get("mean_regret"), 6),
+                                    "p95_regret": _round_num(exact_m.get("p95_regret"), 6),
+                                    "oracle_agreement_rate": _round_num(exact_m.get("agreement_rate"), 6),
+                                    "ev_mae": _round_num(exact_m.get("ev_mae"), 6),
+                                    "ev_rmse": _round_num(exact_m.get("ev_rmse"), 6),
+                                }
+                                if exact_m
+                                else None
+                            ),
+                            "hybrid_or_mc": (
+                                {
+                                    "n_states": hybrid_m.get("n"),
+                                    "mean_regret": _round_num(hybrid_m.get("mean_regret"), 6),
+                                    "p95_regret": _round_num(hybrid_m.get("p95_regret"), 6),
+                                    "oracle_agreement_rate": _round_num(hybrid_m.get("agreement_rate"), 6),
+                                    "ev_mae": _round_num(hybrid_m.get("ev_mae"), 6),
+                                    "ev_rmse": _round_num(hybrid_m.get("ev_rmse"), 6),
+                                }
+                                if hybrid_m
+                                else None
+                            ),
+                        },
+                        "extra": _strip_paths_recursive({"by_category": m.get("by_category")}),
+                    }
+                )
+            suites["unseen_v2"] = {
+                "suite_id": "unseen_v2",
+                "label": "ML v2 High-Precision · unseen_v2 (n=920)",
+                "evaluation_schema": "unseen_v2",
+                "dataset_id": "unseen_v2",
+                "dataset_split": "unseen_high_precision",
+                "dataset_seed": None,
+                "eval_seed": None,
+                "eval_episodes": None,
+                "oracle_model": "Exact + 10k-sim MC Reference",
+                "oracle_mode": "exact_plus_10k_mc",
+                "oracle_num_simulations": 10000,
+                "leakage_verified": True,
+                "env_config": None,
+                "n_states": v2_data.get("n_evaluated"),
+                "exact_states": v2_data.get("n_exact"),
+                "hybrid_states": v2_data.get("n_hybrid_mc"),
+                "created_at_utc": _format_iso_mtime(v2_eval_path),
+                "models": v2_models_out,
+                "paired_regret_comparisons": _strip_paths_recursive(v2_data.get("paired_vs_oracle") or []),
+            }
         return suites
 
     def _rebuild_index(self) -> None:
@@ -1262,6 +1368,9 @@ class ModelLabService:
                 "reference_spec": spec,
             }
 
+        # Register ML v2 models discovered on disk (strictly real checkpoints, reusing 3 trained families)
+        self._register_v2_models(add_checkpoint)
+
     def _discover_companion_checkpoints(self, add_checkpoint: Any) -> None:
         """Index additional seed checkpoints that exist inside ml_artifacts/improvements and experiments."""
         # Supervised improvements (all seeds)
@@ -1378,8 +1487,189 @@ class ModelLabService:
                     registered_in_registry=False,
                 )
 
+    def _register_v2_models(self, add_checkpoint: Any) -> None:
+        """Index read-only ML v2 models and checkpoints under `ml_artifacts/v2/`."""
+        v2_root = self.root / "v2"
+        if not v2_root.is_dir():
+            return
+
+        # 1. ResNetV2 Ensemble (5 seeds)
+        res_dir = v2_root / "supervised/resnet_v2"
+        manifest_path = res_dir / "ensemble_manifest.json"
+        if manifest_path.is_file() and _is_within_root(manifest_path, self.root):
+            manifest = _safe_read_json(manifest_path, self.root) or {}
+            best_seed = int(manifest.get("best_single_seed") or 2029)
+            ckpt_ids: list[str] = []
+            primary_ckpt: _CheckpointRecord | None = None
+            for member in manifest.get("members") or []:
+                if not isinstance(member, dict):
+                    continue
+                seed = member.get("seed")
+                wf = str(member.get("weights_file") or "")
+                mf = str(member.get("meta_file") or "")
+                pt_path = res_dir / wf
+                if not wf or not pt_path.is_file() or not _is_within_root(pt_path, self.root):
+                    continue
+                rec = add_checkpoint(
+                    rel_path=pt_path.relative_to(self.root).as_posix(),
+                    name=f"resnet_v2 (s{seed})",
+                    model_id="v2_resnet_ensemble_5seed",
+                    model_family="supervised_nn",
+                    model_version="resnet_v2_ensemble_5seed",
+                    seed=int(seed) if seed is not None else None,
+                    role="best" if seed == best_seed else "experiment",
+                    kind="supervised_pt",
+                    meta_rel=(res_dir / mf).relative_to(self.root).as_posix() if mf and (res_dir / mf).is_file() else None,
+                    dataset_id="coverage_v2",
+                    training_status="completed",
+                    source_group="v2",
+                    registered_in_registry=False,
+                )
+                ckpt_ids.append(rec.checkpoint_id)
+                if seed == best_seed or primary_ckpt is None:
+                    primary_ckpt = rec
+            if primary_ckpt is not None:
+                self._models_by_id["v2_resnet_ensemble_5seed"] = {
+                    "model_id": "v2_resnet_ensemble_5seed",
+                    "display_name": "ResNetV2 Ensemble (5-seed)",
+                    "model_family": "supervised_nn",
+                    "family_label": _MODEL_FAMILY_LABELS.get("supervised_nn", "supervised_nn"),
+                    "model_version": "resnet_v2_ensemble_5seed",
+                    "seed": best_seed,
+                    "source_type": "v2_artifact",
+                    "has_checkpoint": True,
+                    "primary_checkpoint_id": primary_ckpt.checkpoint_id,
+                    "checkpoint_ids": ckpt_ids,
+                    "checkpoint_size_bytes": primary_ckpt.abs_path.stat().st_size if primary_ckpt.abs_path.is_file() else None,
+                    "dataset_id": "coverage_v2",
+                    "created_at_utc": _format_iso_mtime(manifest_path),
+                    "training_time_sec": None,
+                    "notes": "5-seed Pre-LayerNorm Residual MLP ensemble (features_v2.0, 75 dims) trained on coverage_v2 (10,890 DP-labeled samples). Beats Oracle v1.1 on pair hands in unseen_v2.",
+                    "env_config": None,
+                    "registry_metrics": _strip_paths_recursive(manifest.get("ensemble_metrics") or {}),
+                    "eval_preview": self._find_eval_metrics("resnet_v2_ensemble_5seed", "supervised_nn"),
+                    "history_rel": None,
+                    "meta_rel": f"v2/supervised/resnet_v2/seed_{best_seed}/best.meta.json",
+                    "primary_rel": primary_ckpt.rel_path,
+                    "latest_rel": None,
+                    "is_reference_model": False,
+                }
+
+        # 2. Dueling Double DQN v2
+        dqn_dir = v2_root / "dqn/dueling_double_dqn_v2"
+        on_pt = dqn_dir / "dqn.online.pt"
+        tgt_pt = dqn_dir / "dqn.target.pt"
+        meta_p = dqn_dir / "dqn.meta.json"
+        if on_pt.is_file() and _is_within_root(on_pt, self.root):
+            meta = _safe_read_json(meta_p, self.root) or {}
+            seed = meta.get("seed", 2026)
+            on_rec = add_checkpoint(
+                rel_path=on_pt.relative_to(self.root).as_posix(),
+                name="dueling_double_dqn_v2 (online)",
+                model_id="v2_dueling_double_dqn",
+                model_family="deep_rl",
+                model_version="sup_init_dueling_double_dqn_v2",
+                seed=int(seed) if seed is not None else None,
+                role="best",
+                kind="dqn_online_pt",
+                meta_rel=meta_p.relative_to(self.root).as_posix() if meta_p.is_file() else None,
+                target_rel=tgt_pt.relative_to(self.root).as_posix() if tgt_pt.is_file() else None,
+                dataset_id="coverage_v2",
+                training_status="completed",
+                source_group="v2",
+                registered_in_registry=False,
+            )
+            ckpt_ids = [on_rec.checkpoint_id]
+            if tgt_pt.is_file():
+                tgt_rec = add_checkpoint(
+                    rel_path=tgt_pt.relative_to(self.root).as_posix(),
+                    name="dueling_double_dqn_v2 (target)",
+                    model_id="v2_dueling_double_dqn",
+                    model_family="deep_rl",
+                    model_version="sup_init_dueling_double_dqn_v2",
+                    seed=int(seed) if seed is not None else None,
+                    role="experiment",
+                    kind="dqn_target_pt",
+                    meta_rel=meta_p.relative_to(self.root).as_posix() if meta_p.is_file() else None,
+                    dataset_id="coverage_v2",
+                    training_status="frozen_target",
+                    source_group="v2",
+                    registered_in_registry=False,
+                )
+                ckpt_ids.append(tgt_rec.checkpoint_id)
+            self._models_by_id["v2_dueling_double_dqn"] = {
+                "model_id": "v2_dueling_double_dqn",
+                "display_name": "Dueling Double DQN v2 (Sup-Init)",
+                "model_family": "deep_rl",
+                "family_label": _MODEL_FAMILY_LABELS.get("deep_rl", "deep_rl"),
+                "model_version": "sup_init_dueling_double_dqn_v2",
+                "seed": int(seed) if seed is not None else None,
+                "source_type": "v2_artifact",
+                "has_checkpoint": True,
+                "primary_checkpoint_id": on_rec.checkpoint_id,
+                "checkpoint_ids": ckpt_ids,
+                "checkpoint_size_bytes": on_pt.stat().st_size,
+                "dataset_id": "coverage_v2",
+                "created_at_utc": _format_iso_mtime(on_pt),
+                "training_time_sec": _round_num(meta.get("training_time_sec"), 2),
+                "notes": "Dueling Double DQN v2 sharing ResNetV2 backbone, warm-started from seed_2029 with EV anchor regularization (25k episodes).",
+                "env_config": None,
+                "registry_metrics": _strip_paths_recursive(meta),
+                "eval_preview": self._find_eval_metrics("sup_init_dueling_double_dqn_v2", "deep_rl"),
+                "history_rel": None,
+                "meta_rel": meta_p.relative_to(self.root).as_posix() if meta_p.is_file() else None,
+                "primary_rel": on_rec.rel_path,
+                "latest_rel": None,
+                "is_reference_model": False,
+            }
+
+        # 3. Tabular Q v3 Dense
+        tq_path = v2_root / "tabular_q/tabular_q_v3_dense_seed_2026.json"
+        if tq_path.is_file() and _is_within_root(tq_path, self.root):
+            tq_meta = _safe_read_json(tq_path, self.root) or {}
+            seed = tq_meta.get("seed", 2026)
+            tq_rec = add_checkpoint(
+                rel_path=tq_path.relative_to(self.root).as_posix(),
+                name="tabular_q_v3_dense (s2026)",
+                model_id="v2_tabular_q_v3_dense",
+                model_family="tabular_rl",
+                model_version="tabular_q_v3_dense",
+                seed=int(seed) if seed is not None else None,
+                role="best",
+                kind="tabular_json",
+                dataset_id=None,
+                training_status="completed",
+                source_group="v2",
+                registered_in_registry=False,
+            )
+            self._models_by_id["v2_tabular_q_v3_dense"] = {
+                "model_id": "v2_tabular_q_v3_dense",
+                "display_name": "Tabular Q v3 Dense (180k ep)",
+                "model_family": "tabular_rl",
+                "family_label": _MODEL_FAMILY_LABELS.get("tabular_rl", "tabular_rl"),
+                "model_version": "tabular_q_v3_dense",
+                "seed": int(seed) if seed is not None else None,
+                "source_type": "v2_artifact",
+                "has_checkpoint": True,
+                "primary_checkpoint_id": tq_rec.checkpoint_id,
+                "checkpoint_ids": [tq_rec.checkpoint_id],
+                "checkpoint_size_bytes": tq_path.stat().st_size,
+                "dataset_id": None,
+                "created_at_utc": _format_iso_mtime(tq_path),
+                "training_time_sec": _round_num(tq_meta.get("training_time_sec"), 2),
+                "notes": "180,000-episode pure RL Tabular Q-learning with dense compact-split state encoding (2,576 visited states).",
+                "env_config": None,
+                "registry_metrics": _strip_paths_recursive(tq_meta.get("coverage_stats") or {}),
+                "eval_preview": self._find_eval_metrics("tabular_q_v3_dense", "tabular_rl"),
+                "history_rel": None,
+                "meta_rel": None,
+                "primary_rel": tq_rec.rel_path,
+                "latest_rel": None,
+                "is_reference_model": False,
+            }
+
     def _find_eval_metrics(self, model_version: str, model_family: str) -> dict[str, Any] | None:
-        preferred = ["improvement_unseen_v1", "improvement_stratified_v1_test", "improvement_formal_6d_test", "regret_first_unseen_v1", "regret_first_formal_6d_test"]
+        preferred = ["unseen_v2", "improvement_unseen_v1", "improvement_stratified_v1_test", "improvement_formal_6d_test", "regret_first_unseen_v1", "regret_first_formal_6d_test"]
         for suite_id in preferred:
             suite = self._eval_suites_by_id.get(suite_id)
             if not suite:
@@ -1649,6 +1939,167 @@ class ModelLabService:
             )
         return model
 
+    def _get_v2_neural_model_detail(self, m: dict[str, Any]) -> dict[str, Any]:
+        from app.ml.v2.features import FEATURE_V2_DIM, FEATURE_V2_NAMES, FEATURE_V2_SCHEMA_VERSION
+        from app.ml.v2.models import BlackjackResNetV2, DuelingQNetworkV2, ResNetV2Config
+
+        family = m["model_family"]
+        meta: dict[str, Any] = {}
+        if m.get("meta_rel"):
+            loaded = _safe_read_json(self.root / m["meta_rel"], self.root)
+            if isinstance(loaded, dict):
+                meta = loaded
+
+        raw_mc = meta.get("model_config") if isinstance(meta.get("model_config"), dict) else {}
+        cfg = ResNetV2Config.from_dict(raw_mc) if raw_mc.get("input_dim") else ResNetV2Config()
+        module = BlackjackResNetV2(cfg) if family == "supervised_nn" else DuelingQNetworkV2(cfg)
+
+        layers: list[dict[str, Any]] = []
+        for name, sub in module.named_modules():
+            if not name:
+                continue
+            direct_params = sum(p.numel() for p in sub.parameters(recurse=False))
+            if direct_params == 0 and type(sub).__name__ not in ("SiLU", "Dropout"):
+                continue
+            in_dim: int | None = None
+            out_dim: int | None = None
+            activation: str | None = None
+            if hasattr(sub, "in_features") and hasattr(sub, "out_features"):
+                in_dim = int(sub.in_features)
+                out_dim = int(sub.out_features)
+            elif hasattr(sub, "normalized_shape"):
+                in_dim = int(sub.normalized_shape[0])
+                out_dim = in_dim
+            elif type(sub).__name__ == "SiLU":
+                activation = "SiLU"
+            elif type(sub).__name__ == "Dropout":
+                activation = f"Dropout(p={sub.p})"
+            layers.append(
+                {
+                    "name": name,
+                    "type": type(sub).__name__,
+                    "in_dim": in_dim,
+                    "out_dim": out_dim,
+                    "activation": activation,
+                    "parameters": int(direct_params),
+                }
+            )
+
+        online_params = int(sum(p.numel() for p in module.parameters()))
+        ckpts = [
+            self._serialize_checkpoint_summary(self._checkpoints_by_id[cid])
+            for cid in m["checkpoint_ids"]
+            if cid in self._checkpoints_by_id
+        ]
+
+        if family == "supervised_nn":
+            architecture: dict[str, Any] = {
+                "kind": "supervised_mlp",
+                "has_neural_network": True,
+                "has_learned_parameters": True,
+                "class_name": "BlackjackResNetV2 (5-seed Ensemble)",
+                "feature_schema_version": meta.get("feature_schema_version") or FEATURE_V2_SCHEMA_VERSION,
+                "input_dim": cfg.input_dim,
+                "hidden_dims": [cfg.hidden_dim] * cfg.num_blocks,
+                "output_dim": cfg.num_actions,
+                "output_heads": ["ev_head (4 actions)", "policy_head (4 action logits)"],
+                "action_order": [a.value for a in ACTION_ORDER],
+                "dropout": cfg.dropout,
+                "task_mode": "ev_regret_dual_head_residual",
+                "action_masking": "Illegal actions masked to -1e9 before argmax/softmax",
+                "total_parameters": online_params,
+                "trainable_parameters": online_params,
+                "non_trainable_parameters": 0,
+                "layers": layers,
+                "feature_names": list(FEATURE_V2_NAMES) if cfg.input_dim == FEATURE_V2_DIM else None,
+            }
+            training_config: dict[str, Any] = {
+                "dataset_id": m.get("dataset_id"),
+                "dataset_version": "coverage_v2 (DP teacher, 10,890 samples)",
+                "seed": m.get("seed"),
+                "epochs": meta.get("epochs"),
+                "epochs_completed": meta.get("epochs_completed") or meta.get("best_epoch"),
+                "best_epoch": meta.get("best_epoch"),
+                "episodes": None,
+                "learning_rate": meta.get("learning_rate"),
+                "batch_size": meta.get("batch_size"),
+                "weight_decay": meta.get("weight_decay"),
+                "optimizer": "AdamW",
+                "loss_function": "Expected-Regret Surrogate + EV Huber/MSE Loss",
+                "loss_variant": "expected_regret_v2",
+                "policy_loss_weight": None,
+                "se_weight_scale": None,
+                "early_stopping_patience": None,
+                "max_grad_norm": None,
+                "training_time_sec": m.get("training_time_sec"),
+            }
+        else:
+            architecture = {
+                "kind": "dqn",
+                "has_neural_network": True,
+                "has_learned_parameters": True,
+                "class_name": "DuelingQNetworkV2 (Residual Backbone)",
+                "feature_schema_version": meta.get("feature_schema_version") or FEATURE_V2_SCHEMA_VERSION,
+                "input_dim": cfg.input_dim,
+                "hidden_dims": [cfg.hidden_dim] * cfg.num_blocks,
+                "output_dim": cfg.num_actions,
+                "action_order": [a.value for a in ACTION_ORDER],
+                "dropout": cfg.dropout,
+                "use_double_dqn": True,
+                "action_masking": "Dueling V(s) + legal-masked mean-centered A(s,a); illegal set to -1e9",
+                "online_parameters": online_params,
+                "total_parameters": online_params * 2,
+                "trainable_parameters": online_params,
+                "non_trainable_parameters": online_params,
+                "target_network": {
+                    "parameter_count": online_params,
+                    "trainable": False,
+                    "sync_count": meta.get("target_syncs"),
+                },
+                "replay_buffer": {
+                    "capacity": meta.get("replay_capacity"),
+                    "fill": meta.get("replay_fill"),
+                },
+                "exploration": {
+                    "eps_start": meta.get("eps_start"),
+                    "eps_end": meta.get("eps_end"),
+                },
+                "layers": layers,
+                "feature_names": list(FEATURE_V2_NAMES) if cfg.input_dim == FEATURE_V2_DIM else None,
+            }
+            training_config = {
+                "dataset_id": m.get("dataset_id"),
+                "dataset_version": "coverage_v2 warm-start + live RL rollouts",
+                "seed": meta.get("seed", m.get("seed")),
+                "epochs": None,
+                "episodes": meta.get("episodes_trained"),
+                "learning_rate": meta.get("learning_rate"),
+                "batch_size": None,
+                "optimizer": "AdamW",
+                "loss_function": f"Double DQN TD Loss + EV Anchor Regularization (w={meta.get('anchor_weight')})",
+                "discount_factor": 1.0,
+                "exploration_params": {
+                    "eps_start": meta.get("eps_start"),
+                    "eps_end": meta.get("eps_end"),
+                },
+                "replay_buffer": {
+                    "capacity": meta.get("replay_capacity"),
+                    "fill": meta.get("replay_fill"),
+                },
+                "training_time_sec": _round_num(meta.get("training_time_sec"), 2),
+            }
+
+        return {
+            **self._serialize_model_summary(m),
+            "env_config": m.get("env_config"),
+            "dataset": None,
+            "architecture": architecture,
+            "training_config": training_config,
+            "training_curve": [],
+            "checkpoints": ckpts,
+            "evaluation_results": self._collect_model_evaluations(m["model_version"], family),
+        }
+
     def get_model_detail(self, model_id: str) -> dict[str, Any]:
         m = self._get_model_internal(model_id)
         family = m["model_family"]
@@ -1673,6 +2124,9 @@ class ModelLabService:
                 "checkpoints": [],
                 "evaluation_results": self._collect_model_evaluations(m["model_version"], family),
             }
+
+        if m.get("source_type") == "v2_artifact" and family in ("supervised_nn", "deep_rl"):
+            return self._get_v2_neural_model_detail(m)
 
         # Load companion metadata for ML models
         meta: dict[str, Any] | None = None

@@ -32,26 +32,28 @@ import { ParametersWeightsPanel } from './ParametersWeightsPanel';
 import { PerformanceDashboardPanel } from './PerformanceDashboardPanel';
 import { TrainingConfigPanel } from './TrainingConfigPanel';
 
-type ModelLabSubTab =
-  | 'explorer'
-  | 'architecture'
-  | 'parameters'
-  | 'training'
-  | 'checkpoints'
-  | 'performance';
+import type { ModelLabSubTab } from '../../utils/routing';
 
 interface ModelLabViewProps {
   refreshSignal?: number;
+  initialSubTab?: ModelLabSubTab;
+  initialModelId?: string | null;
+  onRouteChange?: (next: { modelId: string | null; subTab: ModelLabSubTab }) => void;
 }
 
 const MODELS_PAGE_SIZE = 10;
 const CHECKPOINTS_PAGE_SIZE = 10;
 
-export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
+export function ModelLabView({
+  refreshSignal = 0,
+  initialSubTab = 'explorer',
+  initialModelId = null,
+  onRouteChange,
+}: ModelLabViewProps) {
   const { locale } = usePreferences();
   const copy = getModelLabCopy(locale);
 
-  const [subTab, setSubTab] = useState<ModelLabSubTab>('explorer');
+  const [subTab, setSubTab] = useState<ModelLabSubTab>(initialSubTab);
   const [reloadTick, setReloadTick] = useState(0);
 
   // Overview state
@@ -72,7 +74,7 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
   const [includeReference, setIncludeReference] = useState(true);
 
   // Selected Model Detail & Parameters state
-  const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
+  const [selectedModelId, setSelectedModelId] = useState<string | null>(initialModelId);
   const [modelDetail, setModelDetail] = useState<ModelDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -100,6 +102,11 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
   useEffect(() => {
     if (refreshSignal > 0) setReloadTick((t) => t + 1);
   }, [refreshSignal]);
+
+  // Sync URL deep-link changes back to parent router
+  useEffect(() => {
+    onRouteChange?.({ modelId: selectedModelId, subTab });
+  }, [selectedModelId, subTab, onRouteChange]);
 
   // Load Overview
   useEffect(() => {
@@ -279,7 +286,7 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-[#1A1714] dark:text-[#FBF9F4] sm:text-3xl">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-mc-ink dark:text-mc-ivory sm:text-3xl">
             {copy.title}
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[#5F564B] dark:text-[#9CB0A6]">
@@ -289,7 +296,7 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
         <button
           type="button"
           onClick={handleRefresh}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#DDD5C4] bg-[#FBF9F4] px-3.5 py-2 text-xs font-semibold text-[#1A1714] transition-colors hover:bg-[#F3EFE6] dark:border-[#1E352B] dark:bg-[#0D1A15] dark:text-[#F3EFE6] dark:hover:bg-[#162B22] whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-mc-border bg-mc-ivory px-3.5 py-2 text-xs font-semibold text-mc-ink transition-colors hover:bg-mc-canvas dark:border-mc-border-dark dark:bg-[#0D1A15] dark:text-mc-canvas dark:hover:bg-[#162B22] whitespace-nowrap shrink-0"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{copy.refresh}</span>
@@ -333,7 +340,7 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
                     <div className="text-xs font-medium text-[#695F53] dark:text-[#8FA59A]">
                       {copy.latest.trainingTitle}
                     </div>
-                    <div className="mt-1 truncate font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                    <div className="mt-1 truncate font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
                       {overview.latest_training_run.display_name}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#5F564B] dark:text-[#9CB0A6]">
@@ -361,7 +368,7 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
                         setSubTab('training');
                       }
                     }}
-                    className="min-h-[34px] shrink-0 rounded-lg border border-[#DDD5C4] px-3 text-xs font-semibold text-[#0B3D2E] transition-colors hover:bg-[#F3EFE6] dark:border-[#1E352B] dark:text-[#EAD07A] dark:hover:bg-[#162B22] whitespace-nowrap"
+                    className="min-h-[40px] shrink-0 rounded-lg border border-mc-border px-3 text-xs font-semibold text-mc-pine transition-colors hover:bg-mc-canvas dark:border-mc-border-dark dark:text-mc-gold-bright dark:hover:bg-[#162B22] whitespace-nowrap"
                   >
                     {copy.latest.inspectBtn}
                   </button>
@@ -376,7 +383,7 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
                     <div className="text-xs font-medium text-[#695F53] dark:text-[#8FA59A]">
                       {copy.latest.evalTitle}
                     </div>
-                    <div className="mt-1 truncate font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+                    <div className="mt-1 truncate font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
                       {overview.latest_evaluation.model_version}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#5F564B] dark:text-[#9CB0A6]">
@@ -404,7 +411,7 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
                   <button
                     type="button"
                     onClick={() => setSubTab('performance')}
-                    className="min-h-[34px] shrink-0 rounded-lg border border-[#DDD5C4] px-3 text-xs font-semibold text-[#0B3D2E] transition-colors hover:bg-[#F3EFE6] dark:border-[#1E352B] dark:text-[#EAD07A] dark:hover:bg-[#162B22] whitespace-nowrap"
+                    className="min-h-[40px] shrink-0 rounded-lg border border-mc-border px-3 text-xs font-semibold text-mc-pine transition-colors hover:bg-mc-canvas dark:border-mc-border-dark dark:text-mc-gold-bright dark:hover:bg-[#162B22] whitespace-nowrap"
                   >
                     {copy.latest.inspectBtn}
                   </button>
@@ -419,7 +426,7 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
       <div
         role="tablist"
         aria-label="Model Lab Sections"
-        className="flex gap-1 overflow-x-auto border-b border-[#DDD5C4] pb-px dark:border-[#1E352B]"
+        className="flex gap-1 overflow-x-auto border-b border-mc-border pb-px dark:border-mc-border-dark"
       >
         {subTabs.map((tab) => {
           const active = subTab === tab.id;
@@ -432,8 +439,8 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
               onClick={() => setSubTab(tab.id)}
               className={`min-h-[42px] shrink-0 border-b-2 px-4 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
                 active
-                  ? 'border-[#0B3D2E] text-[#0B3D2E] dark:border-[#EAD07A] dark:text-[#EAD07A]'
-                  : 'border-transparent text-[#5F564B] hover:text-[#1A1714] dark:text-[#9CB0A6] dark:hover:text-[#FBF9F4]'
+                  ? 'border-mc-pine text-mc-pine dark:border-mc-gold-bright dark:text-mc-gold-bright'
+                  : 'border-transparent text-[#5F564B] hover:text-mc-ink dark:text-[#9CB0A6] dark:hover:text-mc-ivory'
               }`}
             >
               {tab.label}
@@ -445,9 +452,9 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
       {/* Active Model Context Strip (for model-scoped tabs) */}
       {(subTab === 'architecture' || subTab === 'parameters' || subTab === 'training') &&
         modelDetail && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6]/70 px-4 py-2.5 text-xs dark:border-[#1E352B] dark:bg-[#0D1A15]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-mc-border bg-mc-canvas/70 px-4 py-2.5 text-xs dark:border-mc-border-dark dark:bg-[#0D1A15]">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+              <span className="font-semibold text-mc-ink dark:text-mc-ivory">
                 {modelDetail.display_name}
               </span>
               <span aria-hidden="true" className="text-[#8E8272]">
@@ -474,9 +481,9 @@ export function ModelLabView({ refreshSignal = 0 }: ModelLabViewProps) {
             <button
               type="button"
               onClick={() => setSubTab('explorer')}
-              className="font-medium text-[#0B3D2E] underline-offset-2 hover:underline dark:text-[#EAD07A]"
+              className="font-medium text-mc-pine underline-offset-2 hover:underline dark:text-mc-gold-bright"
             >
-              {locale === 'zh-TW' ? '切換模型' : 'Switch model'}
+              {copy.extras.switchModel}
             </button>
           </div>
         )}

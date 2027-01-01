@@ -42,15 +42,28 @@ def _base_payload(player_cards: list[str], dealer_upcard: str, **overrides: obje
     return body
 
 
+EXPECTED_MODEL_IDS = {
+    "resnet_v2_ensemble",
+    "dueling_dqn_v2",
+    "tabular_q_v3_dense",
+    "sup_nn_best",
+    "dqn_best",
+    "tabular_q_best",
+    "basic_strategy",
+}
+
+
 def test_list_next_move_models_all_real_checkpoints_available() -> None:
     resp = client.get("/api/next-move/models")
     assert resp.status_code == 200
     data = resp.json()
     ids = {m["model_id"] for m in data["models"]}
-    assert ids == {"sup_nn_best", "dqn_best", "tabular_q_best", "basic_strategy"}
+    assert ids == EXPECTED_MODEL_IDS
     assert all(m["available"] is True for m in data["models"])
     assert data["benchmark_suite"]["available"] is True
     assert data["benchmark_suite"]["n_states"] == 150
+    assert data["v2_benchmark_suite"]["available"] is True
+    assert data["v2_benchmark_suite"]["n_states"] == 920
     _assert_no_os_path_leak(data)
 
 
@@ -83,7 +96,7 @@ def test_compare_sync_predictions_and_caching_across_hand_types() -> None:
 
         # Every model shares identical legal action set & respects output semantics
         models = {m["model_id"]: m for m in data["models"]}
-        assert set(models.keys()) == {"sup_nn_best", "dqn_best", "tabular_q_best", "basic_strategy"}
+        assert set(models.keys()) == EXPECTED_MODEL_IDS
         for mid, m in models.items():
             assert m["status"] == "ok", f"{mid} failed: {m.get('error')}"
             assert set(m["legal_actions"]) == legal
@@ -100,14 +113,25 @@ def test_compare_sync_predictions_and_caching_across_hand_types() -> None:
         assert models["basic_strategy"]["output_kind"] == "none"
         assert models["basic_strategy"]["action_outputs"] == {}
         # Neural & tabular models return outputs strictly for legal actions
-        for mid in ("sup_nn_best", "dqn_best", "tabular_q_best"):
+        for mid in (
+            "resnet_v2_ensemble",
+            "dueling_dqn_v2",
+            "tabular_q_v3_dense",
+            "sup_nn_best",
+            "dqn_best",
+            "tabular_q_best",
+        ):
             assert set(models[mid]["action_outputs"].keys()).issubset(legal)
             assert len(models[mid]["action_outputs"]) == len(legal)
 
+        assert models["resnet_v2_ensemble"]["output_kind"] == "predicted_ev"
+        assert models["dueling_dqn_v2"]["output_kind"] == "q_value"
+        assert models["tabular_q_v3_dense"]["output_kind"] == "q_value"
         assert models["sup_nn_best"]["output_kind"] == "predicted_ev"
         assert models["dqn_best"]["output_kind"] == "q_value"
         assert models["tabular_q_best"]["output_kind"] == "q_value"
         assert isinstance(models["tabular_q_best"]["state_meta"]["state_visited"], bool)
+        assert isinstance(models["tabular_q_v3_dense"]["state_meta"]["state_visited"], bool)
 
         _assert_no_os_path_leak(data)
 

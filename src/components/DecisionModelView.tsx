@@ -13,7 +13,11 @@ import {
 import { ChevronDown, Info, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
 import { analyzeDecisionV11 } from '../api/client';
 import { usePreferences } from '../contexts/PreferencesContext';
-import { formatActionName } from '../i18n/translations';
+import {
+  formatActionName,
+  formatSoftSuffix,
+  formatUnseenCardsLabel,
+} from '../i18n/translations';
 import type {
   CardView,
   DecisionAnalyzeResponse,
@@ -230,7 +234,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
       {/* Left Configuration Panel */}
       <aside className="min-w-0 lg:col-span-4">
-        <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+        <div className="rounded-xl border border-mc-border bg-mc-ivory p-4 sm:p-6 dark:border-mc-border-dark dark:bg-[#0B1612]">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50">
@@ -245,7 +249,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
             </span>
           </div>
 
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 py-2 text-[11px] text-slate-600 dark:border-[#1E352B] dark:bg-slate-800/60 dark:text-slate-300">
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-mc-border bg-mc-canvas px-3 py-2 text-[11px] text-slate-600 dark:border-mc-border-dark dark:bg-slate-800/60 dark:text-slate-300">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
             <span>{t.decisionModel.eduNotice}</span>
           </div>
@@ -259,7 +263,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                 </label>
                 <span className="font-mono font-semibold text-emerald-800 dark:text-emerald-400 tabular-nums">
                   {livePreviewHand.total}
-                  {livePreviewHand.isSoft ? (locale === 'zh-TW' ? ' 軟' : ' Soft') : ''} · {activeHandLabel}
+                  {livePreviewHand.isSoft ? formatSoftSuffix(locale) : ''} · {activeHandLabel}
                 </span>
               </div>
 
@@ -267,7 +271,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                 {playerCards.map((card, idx) => (
                   <div
                     key={`${idx}-${card}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-[#F3EFE6] px-1.5 py-1 dark:border-[#264236] dark:bg-[#142720]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-mc-canvas px-1.5 py-1 dark:border-[#264236] dark:bg-[#142720]"
                   >
                     <select
                       aria-label={`${t.decisionModel.playerCardsLabel} #${idx + 1}`}
@@ -276,7 +280,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                       className="bg-transparent font-mono text-xs font-bold text-slate-900 focus:outline-none dark:text-slate-100"
                     >
                       {RANKS.map((r) => (
-                        <option key={r} value={r} className="bg-[#FBF9F4] text-slate-900 dark:bg-[#142720] dark:text-slate-100">
+                        <option key={r} value={r} className="bg-mc-ivory text-slate-900 dark:bg-[#142720] dark:text-slate-100">
                           {r}
                         </option>
                       ))}
@@ -307,7 +311,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                       type="button"
                       disabled={exhausted}
                       onClick={() => handleAddPlayerCard(r)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-0.5 rounded-md border border-[#DDD5C4] bg-[#FBF9F4] py-1.5 font-mono text-xs font-semibold text-slate-800 transition-transform active:scale-[0.96] hover:border-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/50"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-0.5 rounded-md border border-mc-border bg-mc-ivory py-1.5 font-mono text-xs font-semibold text-slate-800 transition-transform active:scale-[0.96] hover:border-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/50"
                     >
                       <Plus className="h-2.5 w-2.5 opacity-65" aria-hidden="true" />
                       {r}
@@ -334,8 +338,8 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                       onClick={() => setDealerUpcard(r)}
                       className={`min-h-[40px] rounded-md py-1.5 font-mono text-xs font-semibold transition-transform active:scale-[0.96] ${
                         selected
-                          ? 'bg-[#0B3D2E] text-white shadow-sm dark:bg-emerald-600'
-                          : 'border border-[#DDD5C4] bg-[#FBF9F4] text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200'
+                          ? 'bg-mc-pine text-white shadow-sm dark:bg-emerald-600'
+                          : 'border border-mc-border bg-mc-ivory text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200'
                       }`}
                     >
                       {r}
@@ -359,15 +363,15 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                   {remainingCountPreview} / {52 * numDecks}
                 </span>
               </div>
-              <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
+              <div className="grid grid-cols-4 gap-1 rounded-lg bg-mc-linen p-1 dark:bg-slate-800/90">
                 {DECK_OPTIONS.map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => setNumDecks(d)}
-                    className={`min-h-[38px] rounded-md py-1.5 font-mono text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] rounded-md py-1.5 font-mono text-xs font-semibold transition-colors ${
                       numDecks === d
-                        ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                        ? 'bg-mc-ivory text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
@@ -396,13 +400,13 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
               </div>
 
               {knownRemovedCards.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-1.5 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] p-2 dark:border-[#1E352B] dark:bg-slate-800/50">
+                <div className="mb-2 flex flex-wrap gap-1.5 rounded-lg border border-mc-border bg-mc-canvas p-2 dark:border-mc-border-dark dark:bg-slate-800/50">
                   {knownRemovedCards.map((r, i) => (
                     <button
                       key={`${i}-${r}`}
                       type="button"
                       onClick={() => handleRemoveRemovedCard(i)}
-                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-[#FBF9F4] px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 transition-colors hover:border-rose-400 hover:text-rose-700 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-200 dark:hover:text-rose-300"
+                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-mc-ivory px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 transition-colors hover:border-rose-400 hover:text-rose-700 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-200 dark:hover:text-rose-300"
                     >
                       {r}
                       <X className="h-3 w-3 opacity-60" aria-hidden="true" />
@@ -423,7 +427,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                       type="button"
                       disabled={exhausted}
                       onClick={() => handleAddRemovedCard(r)}
-                      className="min-h-[38px] rounded-md border border-[#DDD5C4] bg-[#FBF9F4] py-1 font-mono text-xs font-medium text-slate-700 transition-transform active:scale-[0.96] hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200"
+                      className="min-h-[40px] rounded-md border border-mc-border bg-mc-ivory py-1 font-mono text-xs font-medium text-slate-700 transition-transform active:scale-[0.96] hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200"
                     >
                       {r}
                     </button>
@@ -433,7 +437,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
             </div>
 
             {/* Rule Toggles */}
-            <div className="border-t border-[#DDD5C4] pt-4 dark:border-[#1E352B]">
+            <div className="border-t border-mc-border pt-4 dark:border-mc-border-dark">
               <div className="mb-3 text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.decisionModel.rulesTitle}
               </div>
@@ -442,13 +446,13 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                   <label className="mb-1 block text-xs text-slate-600 dark:text-slate-400">
                     {t.decisionModel.peekLabel}
                   </label>
-                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-mc-linen p-1 dark:bg-slate-800/90">
                     <button
                       type="button"
                       onClick={() => setDealerPeek(true)}
                       className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
                         dealerPeek
-                          ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                          ? 'bg-mc-ivory text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
@@ -459,7 +463,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                       onClick={() => setDealerPeek(false)}
                       className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
                         !dealerPeek
-                          ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                          ? 'bg-mc-ivory text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
@@ -473,13 +477,13 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                     <label className="mb-1 block text-xs text-slate-600 dark:text-slate-400">
                       {t.decisionModel.soft17Label}
                     </label>
-                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
+                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-mc-linen p-1 dark:bg-slate-800/90">
                       <button
                         type="button"
                         onClick={() => setStandOnSoft17(true)}
                         className={`rounded-md py-1.5 text-[11px] font-medium transition-colors ${
                           standOnSoft17
-                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-mc-ivory text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -490,7 +494,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                         onClick={() => setStandOnSoft17(false)}
                         className={`rounded-md py-1.5 text-[11px] font-medium transition-colors ${
                           !standOnSoft17
-                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-mc-ivory text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -503,13 +507,13 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                     <label className="mb-1 block text-xs text-slate-600 dark:text-slate-400">
                       {t.decisionModel.dasLabel}
                     </label>
-                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E8E1D3] p-1 dark:bg-slate-800/90">
+                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-mc-linen p-1 dark:bg-slate-800/90">
                       <button
                         type="button"
                         onClick={() => setAllowDas(true)}
                         className={`rounded-md py-1.5 text-[11px] font-medium transition-colors ${
                           allowDas
-                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-mc-ivory text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -520,7 +524,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                         onClick={() => setAllowDas(false)}
                         className={`rounded-md py-1.5 text-[11px] font-medium transition-colors ${
                           !allowDas
-                            ? 'bg-[#FBF9F4] text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
+                            ? 'bg-mc-ivory text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -540,7 +544,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
               type="button"
               disabled={loading}
               onClick={() => void executeAnalysis()}
-              className="min-h-[44px] w-full rounded-lg bg-[#0B3D2E] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#082E22] disabled:bg-slate-300 dark:bg-[#135A44] dark:hover:bg-[#186E53] dark:disabled:bg-slate-800 dark:disabled:text-slate-500 whitespace-nowrap"
+              className="min-h-[44px] w-full rounded-lg bg-mc-pine px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#082E22] disabled:bg-slate-300 dark:bg-mc-pine-light dark:hover:bg-[#186E53] dark:disabled:bg-slate-800 dark:disabled:text-slate-500 whitespace-nowrap"
             >
               {loading ? t.decisionModel.analyzingBtn : t.decisionModel.analyzeBtn}
             </button>
@@ -672,13 +676,13 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
         {result && (
           <>
             {/* Legal Actions EV & Probability Comparison Table */}
-            <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#1E352B]">
+            <div className="rounded-xl border border-mc-border bg-mc-ivory p-4 sm:p-6 dark:border-mc-border-dark dark:bg-[#0B1612]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3 dark:border-mc-border-dark">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.decisionModel.actionTableTitle}
                 </h3>
                 <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {result.model_name} · {locale === 'zh-TW' ? `剩餘 ${result.remaining_cards_count} 張未見牌` : `${result.remaining_cards_count} cards unseen`}
+                  {result.model_name} · {formatUnseenCardsLabel(result.remaining_cards_count, locale)}
                 </span>
               </div>
 
@@ -690,7 +694,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#DDD5C4] text-xs font-medium text-slate-500 dark:border-[#1E352B] dark:text-slate-400">
+                      <tr className="border-b border-mc-border text-xs font-medium text-slate-500 dark:border-mc-border-dark dark:text-slate-400">
                         <th className="py-2 pr-3">{t.decisionModel.cols.action}</th>
                         <th className="py-2 pr-3">{t.decisionModel.cols.ev}</th>
                         <th className="py-2 pr-3">{t.decisionModel.cols.wager}</th>
@@ -721,7 +725,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                               className={`py-3 pr-3 font-semibold whitespace-nowrap ${
                                 row.ev_per_unit >= 0
                                   ? 'text-emerald-700 dark:text-emerald-400'
-                                  : 'text-[#C81E2B] dark:text-rose-400'
+                                  : 'text-mc-crimson dark:text-rose-400'
                               }`}
                             >
                               {row.ev_percent >= 0
@@ -762,7 +766,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
 
             {/* Charts */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+              <div className="min-w-0 rounded-xl border border-mc-border bg-mc-ivory p-4 sm:p-6 dark:border-mc-border-dark dark:bg-[#0B1612]">
                 <h3 className="mb-4 font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.decisionModel.chartEvTitle}
                 </h3>
@@ -794,7 +798,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                 </div>
               </div>
 
-              <div className="min-w-0 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+              <div className="min-w-0 rounded-xl border border-mc-border bg-mc-ivory p-4 sm:p-6 dark:border-mc-border-dark dark:bg-[#0B1612]">
                 <h3 className="mb-4 font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                   {t.decisionModel.chartDealerTitle}
                 </h3>
@@ -830,7 +834,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
             </div>
 
             {/* Structured Decision Explanation */}
-            <div className="rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-4 sm:p-6 dark:border-[#1E352B] dark:bg-[#0B1612]">
+            <div className="rounded-xl border border-mc-border bg-mc-ivory p-4 sm:p-6 dark:border-mc-border-dark dark:bg-[#0B1612]">
               <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-50">
                 {t.decisionModel.explanationTitle}
               </h3>
@@ -845,7 +849,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-[#DDD5C4] bg-slate-50/60 p-4 dark:border-[#1E352B] dark:bg-slate-800/40">
+                <div className="rounded-lg border border-mc-border bg-slate-50/60 p-4 dark:border-mc-border-dark dark:bg-slate-800/40">
                   <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                     {t.decisionModel.explanationLabels.whyWorse}
                   </h4>
@@ -860,7 +864,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                   )}
                 </div>
 
-                <div className="rounded-lg border border-[#DDD5C4] bg-slate-50/60 p-4 dark:border-[#1E352B] dark:bg-slate-800/40">
+                <div className="rounded-lg border border-mc-border bg-slate-50/60 p-4 dark:border-mc-border-dark dark:bg-slate-800/40">
                   <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                     {t.decisionModel.explanationLabels.dealerImpact}
                   </h4>
@@ -869,7 +873,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-[#DDD5C4] bg-slate-50/60 p-4 dark:border-[#1E352B] dark:bg-slate-800/40">
+                <div className="rounded-lg border border-mc-border bg-slate-50/60 p-4 dark:border-mc-border-dark dark:bg-slate-800/40">
                   <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                     {t.decisionModel.explanationLabels.handChar}
                   </h4>
@@ -881,13 +885,13 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
             </div>
 
             {/* Expandable Mathematical Details */}
-            <details className="group rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 dark:border-[#1E352B] dark:bg-[#0B1612]">
+            <details className="group rounded-xl border border-mc-border bg-mc-ivory p-5 dark:border-mc-border-dark dark:bg-[#0B1612]">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
                 <span>{t.decisionModel.mathDetailsSummary}</span>
                 <ChevronDown className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
 
-              <div className="mt-4 flex flex-col gap-5 border-t border-slate-100 pt-4 text-xs dark:border-[#1E352B]">
+              <div className="mt-4 flex flex-col gap-5 border-t border-slate-100 pt-4 text-xs dark:border-mc-border-dark">
                 <div>
                   <h4 className="font-semibold text-slate-700 dark:text-slate-300">
                     {t.decisionModel.mathSections.formula}
@@ -908,7 +912,7 @@ export function DecisionModelView({ runSignal }: DecisionModelViewProps) {
                     {(['A', '2', '3', '4', '5', '6', '7', '8', '9', '10/J/Q/K'] as const).map((bucket) => (
                       <div
                         key={bucket}
-                        className="rounded-md border border-[#DDD5C4] bg-[#F3EFE6] px-2 py-1.5 text-center font-mono dark:border-[#1E352B] dark:bg-slate-800/70"
+                        className="rounded-md border border-mc-border bg-mc-canvas px-2 py-1.5 text-center font-mono dark:border-mc-border-dark dark:bg-slate-800/70"
                       >
                         <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                           {bucket}

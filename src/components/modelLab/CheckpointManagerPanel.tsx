@@ -91,7 +91,7 @@ export function CheckpointManagerPanel({
       <PanelSurface>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+            <h3 className="font-display text-lg font-semibold text-mc-ink dark:text-mc-ivory">
               {copy.checkpoints.heading}
             </h3>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#695F53] dark:text-[#8FA59A]">
@@ -104,7 +104,7 @@ export function CheckpointManagerPanel({
               aria-label={copy.explorer.familyFilter}
               value={familyFilter}
               onChange={(e) => onFamilyChange(e.target.value)}
-              className="min-h-[38px] rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 text-xs text-[#1A1714] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] dark:border-[#1E352B] dark:bg-[#09130F] dark:text-[#F3EFE6]"
+              className="min-h-[40px] rounded-lg border border-mc-border bg-mc-canvas px-3 text-xs text-mc-ink focus:outline-none focus:ring-2 focus:ring-mc-gold dark:border-mc-border-dark dark:bg-mc-obsidian dark:text-mc-canvas"
             >
               <option value="">{copy.explorer.allFamilies}</option>
               {families
@@ -120,7 +120,7 @@ export function CheckpointManagerPanel({
               aria-label={copy.checkpoints.roleFilter}
               value={roleFilter}
               onChange={(e) => onRoleChange(e.target.value)}
-              className="min-h-[38px] rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-3 text-xs text-[#1A1714] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] dark:border-[#1E352B] dark:bg-[#09130F] dark:text-[#F3EFE6]"
+              className="min-h-[40px] rounded-lg border border-mc-border bg-mc-canvas px-3 text-xs text-mc-ink focus:outline-none focus:ring-2 focus:ring-mc-gold dark:border-mc-border-dark dark:bg-mc-obsidian dark:text-mc-canvas"
             >
               <option value="">{copy.checkpoints.allRoles}</option>
               <option value="best">{copy.checkpoints.roleLabels.best}</option>
@@ -142,7 +142,7 @@ export function CheckpointManagerPanel({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#DDD5C4] text-[#5F564B] dark:border-[#1E352B] dark:text-[#9CB0A6]">
+                    <tr className="border-b border-mc-border text-[#5F564B] dark:border-mc-border-dark dark:text-[#9CB0A6]">
                       <th className="py-2.5 pr-4 font-semibold">{copy.checkpoints.colName}</th>
                       <th className="py-2.5 pr-4 font-semibold">{copy.checkpoints.colFamily}</th>
                       <th className="py-2.5 pr-3 text-right font-semibold">{copy.checkpoints.colSeed}</th>
@@ -154,16 +154,16 @@ export function CheckpointManagerPanel({
                       <th className="py-2.5 text-right font-semibold">{copy.checkpoints.colAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8E1D3] dark:divide-[#1E352B]/70">
+                  <tbody className="divide-y divide-mc-linen dark:divide-mc-border-dark/70">
                     {items.map((ckpt) => (
                       <tr
                         key={ckpt.checkpoint_id}
-                        className={`transition-colors hover:bg-[#F3EFE6]/60 dark:hover:bg-[#13261F]/60 ${
-                          inspectId === ckpt.checkpoint_id ? 'bg-[#D4AF37]/8 dark:bg-[#135A44]/25' : ''
+                        className={`transition-colors hover:bg-mc-canvas/60 dark:hover:bg-[#13261F]/60 ${
+                          inspectId === ckpt.checkpoint_id ? 'bg-mc-gold/8 dark:bg-mc-pine-light/25' : ''
                         }`}
                       >
                         <td className="py-2.5 pr-4">
-                          <div className="font-medium text-[#1A1714] dark:text-[#FBF9F4]">
+                          <div className="font-medium text-mc-ink dark:text-mc-ivory">
                             {ckpt.artifact_label}
                           </div>
                           <div className="font-mono text-[11px] text-[#695F53] dark:text-[#8FA59A]">
@@ -179,7 +179,7 @@ export function CheckpointManagerPanel({
                         <td className="py-2.5 pr-3 text-right font-mono tabular-nums">
                           {ckpt.seed ?? '—'}
                         </td>
-                        <td className="py-2.5 pr-3 font-medium text-[#1A1714] dark:text-[#EAD07A]">
+                        <td className="py-2.5 pr-3 font-medium text-mc-ink dark:text-mc-gold-bright">
                           {copy.checkpoints.roleLabels[ckpt.role]}
                         </td>
                         <td className="py-2.5 pr-3 text-right font-mono tabular-nums">
@@ -192,8 +192,8 @@ export function CheckpointManagerPanel({
                           <span
                             className={
                               ckpt.status === 'available'
-                                ? 'font-medium text-[#0B3D2E] dark:text-[#6EE7B7]'
-                                : 'font-medium text-[#C81E2B] dark:text-[#FDA4AF]'
+                                ? 'font-medium text-mc-pine dark:text-[#6EE7B7]'
+                                : 'font-medium text-mc-crimson dark:text-[#FDA4AF]'
                             }
                           >
                             {ckpt.status === 'available'
@@ -213,7 +213,7 @@ export function CheckpointManagerPanel({
                           <button
                             type="button"
                             onClick={() => handleInspect(ckpt.checkpoint_id)}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#DDD5C4] px-2.5 text-xs font-semibold text-[#1A1714] transition-colors hover:bg-[#F3EFE6] dark:border-[#1E352B] dark:text-[#F3EFE6] dark:hover:bg-[#162B22] whitespace-nowrap"
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-mc-border px-2.5 text-xs font-semibold text-mc-ink transition-colors hover:bg-mc-canvas dark:border-mc-border-dark dark:text-mc-canvas dark:hover:bg-[#162B22] whitespace-nowrap"
                           >
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{copy.checkpoints.inspectBtn}</span>
@@ -225,7 +225,7 @@ export function CheckpointManagerPanel({
                 </table>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E1D3] pt-3 text-xs dark:border-[#1E352B]">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-mc-linen pt-3 text-xs dark:border-mc-border-dark">
                 <span className="text-[#5F564B] dark:text-[#9CB0A6]">
                   {copy.explorer.pageInfo(page, totalPages, total)}
                 </span>
@@ -234,7 +234,7 @@ export function CheckpointManagerPanel({
                     type="button"
                     disabled={page <= 1}
                     onClick={() => onPageChange(page - 1)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#DDD5C4] px-2.5 font-medium text-[#1A1714] disabled:opacity-40 dark:border-[#1E352B] dark:text-[#F3EFE6]"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-mc-border px-2.5 font-medium text-mc-ink disabled:opacity-40 dark:border-mc-border-dark dark:text-mc-canvas"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{copy.explorer.prev}</span>
@@ -243,7 +243,7 @@ export function CheckpointManagerPanel({
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => onPageChange(page + 1)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#DDD5C4] px-2.5 font-medium text-[#1A1714] disabled:opacity-40 dark:border-[#1E352B] dark:text-[#F3EFE6]"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-mc-border px-2.5 font-medium text-mc-ink disabled:opacity-40 dark:border-mc-border-dark dark:text-mc-canvas"
                   >
                     <span>{copy.explorer.next}</span>
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -259,7 +259,7 @@ export function CheckpointManagerPanel({
         <PanelSurface>
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h4 className="font-display text-base font-semibold text-[#1A1714] dark:text-[#FBF9F4]">
+              <h4 className="font-display text-base font-semibold text-mc-ink dark:text-mc-ivory">
                 {copy.checkpoints.inspectorTitle}
               </h4>
               {inspectData && (
@@ -272,7 +272,7 @@ export function CheckpointManagerPanel({
               type="button"
               onClick={closeInspector}
               aria-label={copy.checkpoints.closeInspector}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#DDD5C4] px-2.5 text-xs font-medium text-[#3A332B] hover:bg-[#F3EFE6] dark:border-[#1E352B] dark:text-[#C7D3CC] dark:hover:bg-[#162B22]"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-mc-border px-2.5 text-xs font-medium text-[#3A332B] hover:bg-mc-canvas dark:border-mc-border-dark dark:text-[#C7D3CC] dark:hover:bg-[#162B22]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{copy.checkpoints.closeInspector}</span>
@@ -340,7 +340,7 @@ export function CheckpointManagerPanel({
                 />
               )}
 
-              <dl className="grid grid-cols-1 gap-x-8 border-t border-[#E8E1D3] pt-3 dark:border-[#1E352B] sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-x-8 border-t border-mc-linen pt-3 dark:border-mc-border-dark sm:grid-cols-2">
                 <KeyValueRow label={copy.checkpoints.sourceGroup} value={inspectData.source_group} />
                 <KeyValueRow
                   label={copy.checkpoints.colDataset}

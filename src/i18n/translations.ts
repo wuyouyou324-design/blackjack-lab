@@ -4,6 +4,20 @@ import { rulesTranslations } from './rulesTranslations';
 export type Locale = 'zh-TW' | 'en';
 export type Theme = 'light' | 'dark';
 
+export function formatSoftSuffix(locale: Locale): string {
+  return locale === 'zh-TW' ? ' 軟' : ' Soft';
+}
+
+export function formatUnseenCardsLabel(count: number, locale: Locale): string {
+  return locale === 'zh-TW' ? `剩餘 ${count} 張未見牌` : `${count} cards unseen`;
+}
+
+export function formatDeckLimitError(numDecks: number, maxPerRank: number, locale: Locale): string {
+  return locale === 'zh-TW'
+    ? `目前所選牌面數量超過 ${numDecks} 副牌的物理上限（每點數最多 ${maxPerRank} 張），請移除多餘手牌或增加牌靴副數。`
+    : `Selected cards exceed the physical limit for ${numDecks} deck(s) (max ${maxPerRank} per rank). Remove extra cards or increase deck count.`;
+}
+
 export const ACTION_LABELS: Record<Locale, Record<string, string>> = {
   'zh-TW': {
     hit: '要牌',

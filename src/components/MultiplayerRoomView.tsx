@@ -47,6 +47,19 @@ import type {
   RoomSnapshot,
   RoomWsServerMessage,
 } from '../types/blackjack';
+import {
+  BET_PRESETS,
+  clearRoomSession,
+  DEFAULT_BANKROLL,
+  hasSavedMultiplayerSession,
+  loadSavedBankroll,
+  loadSavedRoomSession,
+  MP_SESSION_STORAGE_KEY,
+  pickDefaultBet,
+  saveBankrollToStorage,
+  saveRoomSession,
+  type StoredRoomSession,
+} from '../utils/multiplayerSession';
 import { playTone } from '../utils/sound';
 import { ActiveTurnSpotlight } from './ActiveTurnSpotlight';
 import { DeckStack } from './DeckStack';
@@ -69,98 +82,13 @@ interface FlyingDrawnCard {
 
 type WsConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
-const BET_PRESETS = [10, 25, 50, 100, 250];
 const MAX_RECONNECT_ATTEMPTS = 6;
-const DEFAULT_BANKROLL = 1000;
-const MP_BANKROLL_STORAGE_KEY = 'blackjack_lab_mp_bankroll_v1';
-export const MP_SESSION_STORAGE_KEY = 'blackjack_lab_mp_session_v1';
-
-export function hasSavedMultiplayerSession(): boolean {
-  return loadSavedRoomSession() !== null;
-}
-
-interface StoredRoomSession {
-  roomCode: string;
-  playerId: string;
-  playerToken: string;
-}
-
-function loadSavedRoomSession(): StoredRoomSession | null {
-  try {
-    const raw = window.localStorage.getItem(MP_SESSION_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<StoredRoomSession>;
-    if (
-      typeof parsed?.roomCode === 'string' &&
-      parsed.roomCode.trim().length > 0 &&
-      typeof parsed?.playerId === 'string' &&
-      parsed.playerId.trim().length > 0 &&
-      typeof parsed?.playerToken === 'string' &&
-      parsed.playerToken.trim().length > 0
-    ) {
-      return {
-        roomCode: parsed.roomCode.trim().toUpperCase(),
-        playerId: parsed.playerId.trim(),
-        playerToken: parsed.playerToken,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function saveRoomSession(session: StoredRoomSession): void {
-  try {
-    window.localStorage.setItem(MP_SESSION_STORAGE_KEY, JSON.stringify(session));
-  } catch {
-    // Ignore storage quota/privacy restrictions
-  }
-}
-
-function clearRoomSession(): void {
-  try {
-    window.localStorage.removeItem(MP_SESSION_STORAGE_KEY);
-  } catch {
-    // Ignore storage access errors
-  }
-}
-
-function loadSavedBankroll(): number {
-  try {
-    const raw = window.localStorage.getItem(MP_BANKROLL_STORAGE_KEY);
-    if (!raw) return DEFAULT_BANKROLL;
-    const parsed = Number(raw);
-    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1000000) {
-      return Math.round(parsed * 100) / 100;
-    }
-  } catch {
-    // Ignore storage unavailability
-  }
-  return DEFAULT_BANKROLL;
-}
-
-function pickDefaultBet(bankroll: number): number {
-  const effective = bankroll > 0 ? bankroll : DEFAULT_BANKROLL;
-  if (effective >= 50) return 50;
-  const fitting = [...BET_PRESETS].reverse().find((preset) => preset <= effective);
-  return fitting ?? Math.max(1, Math.floor(effective));
-}
-
-function saveBankrollToStorage(amount: number): void {
-  try {
-    if (Number.isFinite(amount) && amount >= 0) {
-      window.localStorage.setItem(MP_BANKROLL_STORAGE_KEY, String(Math.round(amount * 100) / 100));
-    }
-  } catch {
-    // Ignore storage unavailability
-  }
-}
+export { hasSavedMultiplayerSession, MP_SESSION_STORAGE_KEY };
 
 function outcomeToneClass(outcome: HandOutcome | string): string {
   switch (outcome) {
     case 'natural_blackjack':
-      return 'text-[#EAD07A]';
+      return 'text-mc-gold-bright';
     case 'win':
       return 'text-emerald-300';
     case 'push':
@@ -246,7 +174,7 @@ function AvatarPickerGrid({
                   ? compact
                     ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500/30 dark:border-amber-400 dark:bg-amber-950/30 dark:ring-amber-400/30'
                     : 'border-emerald-700 bg-emerald-50 ring-2 ring-emerald-600/30 dark:border-amber-400 dark:bg-amber-950/30 dark:ring-amber-400/30'
-                  : 'border-[#DDD5C4] bg-slate-50/70 hover:border-slate-300 hover:bg-slate-100 dark:border-[#264236] dark:bg-slate-800/60 dark:hover:border-slate-600 dark:hover:bg-slate-800'
+                  : 'border-mc-border bg-slate-50/70 hover:border-slate-300 hover:bg-slate-100 dark:border-[#264236] dark:bg-slate-800/60 dark:hover:border-slate-600 dark:hover:bg-slate-800'
               }`}
             >
               <PlayerAvatar
@@ -1022,7 +950,7 @@ export function MultiplayerRoomView({
   // Resuming persisted room session after reload / revisit
   if (sessionCreds && !room) {
     return (
-      <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-8 text-center shadow-sm dark:border-[#1E352B] dark:bg-[#101F19]">
+      <div className="rounded-2xl border border-mc-border bg-mc-ivory p-8 text-center shadow-sm dark:border-mc-border-dark dark:bg-mc-surface-dark">
         <RefreshCw
           className="mx-auto mb-3 h-6 w-6 animate-spin text-emerald-700 dark:text-emerald-400"
           aria-hidden="true"
@@ -1040,14 +968,14 @@ export function MultiplayerRoomView({
           <button
             type="button"
             onClick={handleManualReconnect}
-            className="min-h-[40px] rounded-lg bg-[#0B3D2E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082E22] dark:bg-[#135A44] dark:hover:bg-[#186E53]"
+            className="min-h-[40px] rounded-lg bg-mc-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082E22] dark:bg-mc-pine-light dark:hover:bg-[#186E53]"
           >
             {t.multiplayer.reconnectBtn}
           </button>
           <button
             type="button"
             onClick={clearInvalidSession}
-            className="min-h-[40px] rounded-lg border border-[#DDD5C4] bg-[#FBF9F4] px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
+            className="min-h-[40px] rounded-lg border border-mc-border bg-mc-ivory px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
           >
             {t.multiplayer.backToLobbyBtn}
           </button>
@@ -1060,10 +988,10 @@ export function MultiplayerRoomView({
   if (!room || !sessionCreds) {
     return (
       <div className="space-y-6">
-        <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 shadow-sm dark:border-[#1E352B] dark:bg-[#101F19] sm:p-6">
+        <div className="rounded-2xl border border-mc-border bg-mc-ivory p-5 shadow-sm dark:border-mc-border-dark dark:bg-mc-surface-dark sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0B3D2E] text-[#EAD07A] dark:bg-emerald-800">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mc-pine text-mc-gold-bright dark:bg-emerald-800">
                 <Users className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
@@ -1091,7 +1019,7 @@ export function MultiplayerRoomView({
                 <button
                   type="button"
                   onClick={handleResetSavedLobbyBankroll}
-                  className="ml-1 rounded-lg border border-emerald-300 bg-[#FBF9F4] px-2.5 py-1 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-700 dark:bg-[#0B1612] dark:text-emerald-200 dark:hover:bg-slate-800"
+                  className="ml-1 rounded-lg border border-emerald-300 bg-mc-ivory px-2.5 py-1 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-700 dark:bg-[#0B1612] dark:text-emerald-200 dark:hover:bg-slate-800"
                 >
                   {t.multiplayer.resetSavedBankrollBtn}
                 </button>
@@ -1113,7 +1041,7 @@ export function MultiplayerRoomView({
           {/* Create Room Form */}
           <form
             onSubmit={handleCreateRoom}
-            className="flex flex-col justify-between rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 shadow-sm dark:border-[#1E352B] dark:bg-[#101F19] sm:p-6"
+            className="flex flex-col justify-between rounded-2xl border border-mc-border bg-mc-ivory p-5 shadow-sm dark:border-mc-border-dark dark:bg-mc-surface-dark sm:p-6"
           >
             <div className="space-y-4">
               <div>
@@ -1136,8 +1064,8 @@ export function MultiplayerRoomView({
                     onClick={() => setCreateRole('player')}
                     className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
                       createRole === 'player'
-                        ? 'border-emerald-700 bg-[#0B3D2E] text-white dark:border-emerald-500 dark:bg-[#135A44]'
-                        : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
+                        ? 'border-emerald-700 bg-mc-pine text-white dark:border-emerald-500 dark:bg-mc-pine-light'
+                        : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
                     }`}
                   >
                     <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1149,7 +1077,7 @@ export function MultiplayerRoomView({
                     className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
                       createRole === 'dealer'
                         ? 'border-amber-600 bg-amber-600 text-white dark:border-amber-500 dark:bg-amber-600'
-                        : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
+                        : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
                     }`}
                   >
                     <Crown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1171,7 +1099,7 @@ export function MultiplayerRoomView({
                   value={createName}
                   onChange={(e) => handleCreateNameChange(e.target.value)}
                   placeholder={t.multiplayer.playerNamePlaceholder}
-                  className="w-full rounded-xl border border-slate-300 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-100"
+                  className="w-full rounded-xl border border-slate-300 bg-mc-ivory px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-100"
                 />
               </div>
 
@@ -1214,8 +1142,8 @@ export function MultiplayerRoomView({
                           onClick={() => setCreateBet(amt)}
                           className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                             createBet === amt
-                              ? 'border-emerald-700 bg-[#0B3D2E] text-white dark:border-emerald-500 dark:bg-[#135A44]'
-                              : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
+                              ? 'border-emerald-700 bg-mc-pine text-white dark:border-emerald-500 dark:bg-mc-pine-light'
+                              : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
                           }`}
                         >
                           ${amt}
@@ -1239,8 +1167,8 @@ export function MultiplayerRoomView({
                         onClick={() => setCreateDecks(d)}
                         className={`flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
                           createDecks === d
-                            ? 'border-emerald-700 bg-[#0B3D2E] text-white dark:border-emerald-500 dark:bg-[#135A44]'
-                            : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
+                            ? 'border-emerald-700 bg-mc-pine text-white dark:border-emerald-500 dark:bg-mc-pine-light'
+                            : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
                         }`}
                       >
                         {d}D
@@ -1259,8 +1187,8 @@ export function MultiplayerRoomView({
                       onClick={() => setCreateSoft17(true)}
                       className={`flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
                         createSoft17
-                          ? 'border-emerald-700 bg-[#0B3D2E] text-white dark:border-emerald-500 dark:bg-[#135A44]'
-                          : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
+                          ? 'border-emerald-700 bg-mc-pine text-white dark:border-emerald-500 dark:bg-mc-pine-light'
+                          : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
                       }`}
                     >
                       S17
@@ -1270,8 +1198,8 @@ export function MultiplayerRoomView({
                       onClick={() => setCreateSoft17(false)}
                       className={`flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
                         !createSoft17
-                          ? 'border-emerald-700 bg-[#0B3D2E] text-white dark:border-emerald-500 dark:bg-[#135A44]'
-                          : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
+                          ? 'border-emerald-700 bg-mc-pine text-white dark:border-emerald-500 dark:bg-mc-pine-light'
+                          : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
                       }`}
                     >
                       H17
@@ -1289,8 +1217,8 @@ export function MultiplayerRoomView({
                       onClick={() => setCreateDealMode('face_up')}
                       className={`flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
                         createDealMode === 'face_up'
-                          ? 'border-emerald-700 bg-[#0B3D2E] text-white dark:border-emerald-500 dark:bg-[#135A44]'
-                          : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
+                          ? 'border-emerald-700 bg-mc-pine text-white dark:border-emerald-500 dark:bg-mc-pine-light'
+                          : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
                       }`}
                     >
                       {t.game.faceUpBtn}
@@ -1300,8 +1228,8 @@ export function MultiplayerRoomView({
                       onClick={() => setCreateDealMode('face_down')}
                       className={`flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
                         createDealMode === 'face_down'
-                          ? 'border-emerald-700 bg-[#0B3D2E] text-white dark:border-emerald-500 dark:bg-[#135A44]'
-                          : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
+                          ? 'border-emerald-700 bg-mc-pine text-white dark:border-emerald-500 dark:bg-mc-pine-light'
+                          : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300'
                       }`}
                     >
                       {t.game.faceDownBtn}
@@ -1314,7 +1242,7 @@ export function MultiplayerRoomView({
             <button
               type="submit"
               disabled={submitting !== null}
-              className="mt-6 min-h-[44px] w-full rounded-xl bg-[#0B3D2E] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#082E22] disabled:opacity-50 dark:bg-[#135A44] dark:hover:bg-[#186E53]"
+              className="mt-6 min-h-[44px] w-full rounded-xl bg-mc-pine px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#082E22] disabled:opacity-50 dark:bg-mc-pine-light dark:hover:bg-[#186E53]"
             >
               {submitting === 'create' ? t.multiplayer.creatingBtn : t.multiplayer.createBtn}
             </button>
@@ -1323,7 +1251,7 @@ export function MultiplayerRoomView({
           {/* Join Room Form */}
           <form
             onSubmit={handleJoinRoom}
-            className="flex flex-col justify-between rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-5 shadow-sm dark:border-[#1E352B] dark:bg-[#101F19] sm:p-6"
+            className="flex flex-col justify-between rounded-2xl border border-mc-border bg-mc-ivory p-5 shadow-sm dark:border-mc-border-dark dark:bg-mc-surface-dark sm:p-6"
           >
             <div className="space-y-4">
               <div>
@@ -1345,7 +1273,7 @@ export function MultiplayerRoomView({
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   placeholder={t.multiplayer.roomCodePlaceholder}
-                  className="w-full rounded-xl border border-slate-300 bg-[#FBF9F4] px-3.5 py-2.5 font-mono text-sm font-bold tracking-widest uppercase text-slate-900 outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-100"
+                  className="w-full rounded-xl border border-slate-300 bg-mc-ivory px-3.5 py-2.5 font-mono text-sm font-bold tracking-widest uppercase text-slate-900 outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-100"
                 />
               </div>
 
@@ -1359,7 +1287,7 @@ export function MultiplayerRoomView({
                   value={joinName}
                   onChange={(e) => handleJoinNameChange(e.target.value)}
                   placeholder={t.multiplayer.playerNamePlaceholder}
-                  className="w-full rounded-xl border border-slate-300 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-100"
+                  className="w-full rounded-xl border border-slate-300 bg-mc-ivory px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-[#264236] dark:bg-[#0B1612] dark:text-slate-100"
                 />
               </div>
 
@@ -1401,8 +1329,8 @@ export function MultiplayerRoomView({
                         onClick={() => setJoinBet(amt)}
                         className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                           joinBet === amt
-                            ? 'border-emerald-700 bg-[#0B3D2E] text-white dark:border-emerald-500 dark:bg-[#135A44]'
-                            : 'border-[#DDD5C4] bg-[#F3EFE6] text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
+                            ? 'border-emerald-700 bg-mc-pine text-white dark:border-emerald-500 dark:bg-mc-pine-light'
+                            : 'border-mc-border bg-mc-canvas text-slate-700 hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-300 dark:hover:bg-slate-700'
                         }`}
                       >
                         ${amt}
@@ -1416,7 +1344,7 @@ export function MultiplayerRoomView({
             <button
               type="submit"
               disabled={submitting !== null}
-              className="mt-6 min-h-[44px] w-full rounded-xl border border-emerald-700 bg-[#FBF9F4] px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-600 dark:bg-[#0B1612] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+              className="mt-6 min-h-[44px] w-full rounded-xl border border-emerald-700 bg-mc-ivory px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-600 dark:bg-[#0B1612] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
             >
               {submitting === 'join' ? t.multiplayer.joiningBtn : t.multiplayer.joinBtn}
             </button>
@@ -1492,13 +1420,13 @@ export function MultiplayerRoomView({
             : ''
         } ${
           isActiveSeat
-            ? 'border-[#D4AF37] bg-black/40 shadow-[0_0_24px_rgba(212,175,55,0.22),0_0_0_2px_rgba(212,175,55,0.45)]'
+            ? 'border-mc-gold bg-black/40 shadow-[0_0_24px_rgba(212,175,55,0.22),0_0_0_2px_rgba(212,175,55,0.45)]'
             : isMe
-              ? 'border-[#D4AF37]/50 bg-black/28'
+              ? 'border-mc-gold/50 bg-black/28'
               : 'border-emerald-400/20 bg-black/15'
         }`}
       >
-        <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#D4AF37]/15 pb-2 sm:mb-3 sm:gap-2.5 sm:pb-2.5">
+        <div className="mb-2 flex items-center justify-between gap-2 border-b border-mc-gold/15 pb-2 sm:mb-3 sm:gap-2.5 sm:pb-2.5">
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <PlayerAvatar
               avatarId={seat.avatar_id}
@@ -1515,7 +1443,7 @@ export function MultiplayerRoomView({
               <div className="flex flex-wrap items-center gap-1 text-sm font-bold text-white">
                 <span className="truncate">{seat.player_name}</span>
                 {isMe && (
-                  <span className="text-xs font-semibold text-[#EAD07A]">
+                  <span className="text-xs font-semibold text-mc-gold-bright">
                     ({t.multiplayer.youTag})
                   </span>
                 )}
@@ -1523,7 +1451,7 @@ export function MultiplayerRoomView({
               <p className="mt-0.5 truncate text-[11px] font-medium text-emerald-200/85 tabular-nums">
                 {seat.is_host && (
                   <>
-                    <span className="text-[#EAD07A]">{t.multiplayer.hostTag}</span>
+                    <span className="text-mc-gold-bright">{t.multiplayer.hostTag}</span>
                     <span aria-hidden="true"> · </span>
                   </>
                 )}
@@ -1531,7 +1459,7 @@ export function MultiplayerRoomView({
                   {seat.connected ? t.multiplayer.onlineTag : t.multiplayer.offlineTag}
                 </span>
                 <span aria-hidden="true"> · </span>
-                <span className="text-[#EAD07A]">${seat.bankroll.toFixed(0)}</span>
+                <span className="text-mc-gold-bright">${seat.bankroll.toFixed(0)}</span>
                 <span aria-hidden="true"> · </span>
                 <span>
                   {t.multiplayer.betPrefix}${seat.bet.toFixed(0)}
@@ -1549,7 +1477,7 @@ export function MultiplayerRoomView({
           </div>
 
           {isActiveSeat && (
-            <span className="shrink-0 font-mono text-[10px] font-bold tracking-wide text-[#EAD07A] uppercase">
+            <span className="shrink-0 font-mono text-[10px] font-bold tracking-wide text-mc-gold-bright uppercase">
               {t.game.activeTurn}
             </span>
           )}
@@ -1564,7 +1492,7 @@ export function MultiplayerRoomView({
                   key={`${seat.player_id}-hand-${handIdx}`}
                   className={`rounded-xl border p-2 sm:p-2.5 ${
                     isThisActiveHand
-                      ? 'border-[#D4AF37]/75 bg-[#06241B]/65'
+                      ? 'border-mc-gold/75 bg-mc-pine-deep/65'
                       : 'border-white/10 bg-black/15'
                   }`}
                 >
@@ -1618,7 +1546,7 @@ export function MultiplayerRoomView({
             })}
           </div>
         ) : (
-          <div className="flex h-16 items-center justify-center rounded-xl border border-dashed border-[#D4AF37]/20 text-xs text-emerald-200/65 sm:h-24">
+          <div className="flex h-16 items-center justify-center rounded-xl border border-dashed border-mc-gold/20 text-xs text-emerald-200/65 sm:h-24">
             {t.multiplayer.statusWaiting}
           </div>
         )}
@@ -1629,14 +1557,14 @@ export function MultiplayerRoomView({
   return (
     <div className="space-y-2.5 pb-20 sm:space-y-5 sm:pb-0">
       {/* Room Header & Connection Strip — compact single row on mobile with collapsible menu */}
-      <section className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-2.5 shadow-sm dark:border-[#1E352B] dark:bg-[#101F19] sm:p-5">
+      <section className="rounded-2xl border border-mc-border bg-mc-ivory p-2.5 shadow-sm dark:border-mc-border-dark dark:bg-mc-surface-dark sm:p-5">
         {/* Mobile Compact Single-Row Bar */}
         <div className="flex items-center justify-between gap-2 sm:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={handleCopyCode}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold tracking-widest text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold tracking-widest text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
             >
               <span>{room.room_code}</span>
               {copiedCode ? (
@@ -1650,7 +1578,7 @@ export function MultiplayerRoomView({
               className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold ${
                 wsStatus === 'connected'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : 'border-[#D4AF37] bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300'
+                  : 'border-mc-gold bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300'
               }`}
               aria-label={wsLabel}
             >
@@ -1671,7 +1599,7 @@ export function MultiplayerRoomView({
                 type="button"
                 onClick={handleManualReconnect}
                 aria-label={t.multiplayer.reconnectBtn}
-                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg bg-[#D4AF37] text-[#1A1714]"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg bg-mc-gold text-mc-ink"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1680,7 +1608,7 @@ export function MultiplayerRoomView({
               type="button"
               onClick={() => setMobileRoomMenuOpen((open) => !open)}
               aria-expanded={mobileRoomMenuOpen}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-2.5 py-1 text-xs font-semibold text-[#1A1714] dark:border-[#264236] dark:bg-[#142720] dark:text-[#F3EFE6]"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-mc-border bg-mc-canvas px-2.5 py-1 text-xs font-semibold text-mc-ink dark:border-[#264236] dark:bg-[#142720] dark:text-mc-canvas"
             >
               <span>{t.multiplayer.mobileRoomControlsBtn}</span>
               {mobileRoomMenuOpen ? (
@@ -1695,7 +1623,7 @@ export function MultiplayerRoomView({
         {/* Full Header Content (always shown on sm+, collapsible on mobile) */}
         <div
           className={`${
-            mobileRoomMenuOpen ? 'mt-3 flex border-t border-[#DDD5C4] pt-3 dark:border-[#1E352B]' : 'hidden'
+            mobileRoomMenuOpen ? 'mt-3 flex border-t border-mc-border pt-3 dark:border-mc-border-dark' : 'hidden'
           } flex-wrap items-center justify-between gap-4 sm:mt-0 sm:flex sm:border-t-0 sm:pt-0`}
         >
           <div className="space-y-1.5">
@@ -1709,7 +1637,7 @@ export function MultiplayerRoomView({
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#DDD5C4] bg-[#F3EFE6] px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-mc-border bg-mc-canvas px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 {copiedCode ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -1754,7 +1682,7 @@ export function MultiplayerRoomView({
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
                 wsStatus === 'connected'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : 'border-[#D4AF37] bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300'
+                  : 'border-mc-gold bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300'
               }`}
             >
               {wsStatus === 'connected' ? (
@@ -1769,7 +1697,7 @@ export function MultiplayerRoomView({
               <button
                 type="button"
                 onClick={handleManualReconnect}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-amber-700"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-amber-700"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.multiplayer.reconnectBtn}</span>
@@ -1779,7 +1707,7 @@ export function MultiplayerRoomView({
             <button
               type="button"
               onClick={handleManualSync}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#DDD5C4] bg-[#FBF9F4] px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-mc-border bg-mc-ivory px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.multiplayer.syncBtn}</span>
@@ -1789,7 +1717,7 @@ export function MultiplayerRoomView({
               type="button"
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? t.game.unmuteAria : t.game.muteAria}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#DDD5C4] bg-[#FBF9F4] px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-mc-border bg-mc-ivory px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {muted ? (
                 <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1805,7 +1733,7 @@ export function MultiplayerRoomView({
               <button
                 type="button"
                 onClick={() => setShowAvatarPicker((open) => !open)}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#DDD5C4] bg-[#FBF9F4] px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-mc-border bg-mc-ivory px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#264236] dark:bg-[#142720] dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <PlayerAvatar
                   avatarId={mySeatMeta.avatar_id}
@@ -1822,7 +1750,7 @@ export function MultiplayerRoomView({
               type="button"
               onClick={handleLeaveRoom}
               disabled={isRoundBusy}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-45 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-45 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.multiplayer.leaveBtn}</span>
@@ -1831,7 +1759,7 @@ export function MultiplayerRoomView({
         </div>
 
         {showAvatarPicker && mySeatMeta && (
-          <div className="mt-3 rounded-xl border border-[#DDD5C4] bg-slate-50/80 p-3.5 dark:border-[#264236] dark:bg-slate-900/80">
+          <div className="mt-3 rounded-xl border border-mc-border bg-slate-50/80 p-3.5 dark:border-[#264236] dark:bg-slate-900/80">
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                 {t.multiplayer.avatar.pickerTitle}
@@ -1871,7 +1799,7 @@ export function MultiplayerRoomView({
       <div className="table-25d-rim rounded-[22px] p-1.5 sm:rounded-[34px] sm:p-3.5">
         <section
           ref={tableRef}
-          className="table-25d-felt-well felt-surface relative overflow-hidden rounded-[17px] p-3 text-[#FBF9F4] sm:rounded-[26px] sm:p-7"
+          className="table-25d-felt-well felt-surface relative overflow-hidden rounded-[17px] p-3 text-mc-ivory sm:rounded-[26px] sm:p-7"
         >
         {/* Flying 3D 180° Flip Card Animation Overlay (Shoe → Player Hand) */}
         <div
@@ -1971,7 +1899,7 @@ export function MultiplayerRoomView({
         <ActiveTurnSpotlight room={room} myPlayerId={myPlayerId} />
 
         {/* Shared Dealer Zone + Dynamic Drawable Deck Stack (side-by-side even on mobile) */}
-        <div className="border-b border-[#D4AF37]/20 pb-3 sm:pb-6">
+        <div className="border-b border-mc-gold/20 pb-3 sm:pb-6">
           <div className="flex flex-row items-center justify-between gap-2 sm:items-start sm:gap-6">
             {/* Spacer to keep Dealer hand centered on wider viewports */}
             <div className="hidden w-40 shrink-0 sm:block" aria-hidden="true" />
@@ -1995,7 +1923,7 @@ export function MultiplayerRoomView({
                 {dealerHostSeat && (
                   <>
                     <span aria-hidden="true" className="hidden sm:inline">·</span>
-                    <span className="hidden items-center gap-1 font-semibold text-[#EAD07A] sm:inline-flex">
+                    <span className="hidden items-center gap-1 font-semibold text-mc-gold-bright sm:inline-flex">
                       <Crown className="h-3.5 w-3.5" aria-hidden="true" />
                       {dealerHostSeat.player_name}
                       {dealerHostSeat.player_id === myPlayerId ? ` (${t.multiplayer.youTag})` : ''}
@@ -2004,7 +1932,7 @@ export function MultiplayerRoomView({
                 )}
                 <span aria-hidden="true">·</span>
                 {gameState ? (
-                  <span className="font-mono tabular-nums text-[#EAD07A]">
+                  <span className="font-mono tabular-nums text-mc-gold-bright">
                     {gameState.dealer.hole_card_revealed && gameState.dealer.total !== null
                       ? `${t.game.dealerTotalPrefix}${gameState.dealer.total}${
                           gameState.dealer.is_bust
@@ -2026,7 +1954,7 @@ export function MultiplayerRoomView({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="mb-2 inline-flex items-center gap-1.5 rounded-xl border border-[#D4AF37]/60 bg-[#D4AF37]/15 px-3 py-1 text-[11px] font-bold text-[#EAD07A] shadow-sm sm:mb-3 sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs"
+                  className="mb-2 inline-flex items-center gap-1.5 rounded-xl border border-mc-gold/60 bg-mc-gold/15 px-3 py-1 text-[11px] font-bold text-mc-gold-bright shadow-sm sm:mb-3 sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs"
                 >
                   <span className="flex items-center gap-1" aria-hidden="true">
                     {[0, 1, 2].map((dot) => (
@@ -2063,12 +1991,12 @@ export function MultiplayerRoomView({
                   ))}
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-[#D4AF37]/30 bg-black/15 px-3 py-3 text-center text-[11px] text-emerald-100/85 sm:px-5 sm:py-4 sm:text-xs">
+                <div className="rounded-xl border border-dashed border-mc-gold/30 bg-black/15 px-3 py-3 text-center text-[11px] text-emerald-100/85 sm:px-5 sm:py-4 sm:text-xs">
                   {t.multiplayer.emptySeatNotice}
                 </div>
               )}
 
-              <p className="mt-2.5 hidden text-center font-mono text-[11px] tracking-wide text-[#EAD07A]/85 sm:mt-4 sm:block">
+              <p className="mt-2.5 hidden text-center font-mono text-[11px] tracking-wide text-mc-gold-bright/85 sm:mt-4 sm:block">
                 {t.game.tableBanner(room.config.stand_on_soft_17)}
               </p>
             </div>
@@ -2092,10 +2020,10 @@ export function MultiplayerRoomView({
         </div>
 
         {/* Turn / Dealer AI Status & Player Bankroll Strip */}
-        <div className="my-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/25 bg-black/25 px-3 py-2 text-[11px] sm:my-4 sm:gap-3 sm:px-4 sm:py-2.5 sm:text-sm">
+        <div className="my-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-mc-gold/25 bg-black/25 px-3 py-2 text-[11px] sm:my-4 sm:gap-3 sm:px-4 sm:py-2.5 sm:text-sm">
           <div className="flex items-center gap-2">
             {isDealerThinking ? (
-              <span className="font-semibold text-[#EAD07A]">
+              <span className="font-semibold text-mc-gold-bright">
                 {gameState?.dealer.hole_card_revealed
                   ? t.multiplayer.dealerDrawingBanner
                   : gameState &&
@@ -2114,7 +2042,7 @@ export function MultiplayerRoomView({
               </span>
             ) : room.room_status === 'in_round' && activeSeatMeta ? (
               isMyTurn ? (
-                <span className="font-semibold text-[#EAD07A]">{t.multiplayer.yourTurnBanner}</span>
+                <span className="font-semibold text-mc-gold-bright">{t.multiplayer.yourTurnBanner}</span>
               ) : (
                 <span className="font-medium text-emerald-100">
                   {t.multiplayer.waitingForTurn(activeSeatMeta.player_name, activeSeatMeta.connected)}
@@ -2126,7 +2054,7 @@ export function MultiplayerRoomView({
                 gameState.players.every((p) =>
                   p.hands.some((h) => Boolean(h.is_natural_blackjack)),
                 )) ? (
-              <span className="font-semibold text-[#EAD07A]">
+              <span className="font-semibold text-mc-gold-bright">
                 {(() => {
                   const dealerBj = Boolean(gameState.dealer.is_natural_blackjack);
                   const myView = gameState.players.find((p) => p.player_id === myPlayerId);
@@ -2140,7 +2068,7 @@ export function MultiplayerRoomView({
                 })()}
               </span>
             ) : isDealerHost ? (
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#EAD07A]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-mc-gold-bright">
                 <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {bettingSeats.length === 0
@@ -2159,7 +2087,7 @@ export function MultiplayerRoomView({
 
           {mySeatMeta && mySeatMeta.role === 'player' && (
             <div className="flex flex-wrap items-center gap-3 font-mono text-xs font-semibold tabular-nums">
-              <span className="text-[#EAD07A]">
+              <span className="text-mc-gold-bright">
                 {t.multiplayer.bankrollTag}${mySeatMeta.bankroll.toFixed(0)}
               </span>
               <span aria-hidden="true" className="text-emerald-400/50">
@@ -2182,7 +2110,7 @@ export function MultiplayerRoomView({
 
             {otherSeats.length > 0 && (
               <>
-                <p className="px-1 text-[11px] font-medium text-[#EAD07A]/80 sm:hidden">
+                <p className="px-1 text-[11px] font-medium text-mc-gold-bright/80 sm:hidden">
                   {t.multiplayer.otherPlayersSwipeHint(otherSeats.length)}
                 </p>
                 <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory no-scrollbar sm:contents">
@@ -2192,15 +2120,15 @@ export function MultiplayerRoomView({
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-[#D4AF37]/30 bg-black/20 px-5 py-6 text-center text-xs text-emerald-100/85 sm:py-8 sm:text-sm">
+          <div className="rounded-2xl border border-dashed border-mc-gold/30 bg-black/20 px-5 py-6 text-center text-xs text-emerald-100/85 sm:py-8 sm:text-sm">
             {t.multiplayer.noPlayersSeatedYet}
           </div>
         )}
 
         {/* Action & Round Controls (desktop / tablet inline inside felt table) */}
-        <div className="mt-6 hidden border-t border-[#D4AF37]/20 pt-5 sm:block">
+        <div className="mt-6 hidden border-t border-mc-gold/20 pt-5 sm:block">
           {room.room_status === 'dealer_thinking' ? (
-            <div className="flex items-center justify-center py-2 text-xs font-semibold text-[#EAD07A] sm:text-sm">
+            <div className="flex items-center justify-center py-2 text-xs font-semibold text-mc-gold-bright sm:text-sm">
               {gameState?.dealer.hole_card_revealed
                 ? t.multiplayer.dealerDrawingBanner
                 : t.multiplayer.dealerThinkingBanner}
@@ -2218,7 +2146,7 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={!isMyTurn || actionPending}
                   onClick={() => handleAction('hit')}
-                  className="min-h-[44px] rounded-xl border border-[#EAD07A]/60 bg-[#D4AF37] px-5 py-2.5 text-sm font-bold text-[#1A1714] shadow-sm transition-all hover:bg-[#E2C258] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="min-h-[44px] rounded-xl border border-mc-gold-bright/60 bg-mc-gold px-5 py-2.5 text-sm font-bold text-mc-ink shadow-sm transition-all hover:bg-[#E2C258] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t.game.actions.hit}
                 </button>
@@ -2226,7 +2154,7 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={!isMyTurn || actionPending}
                   onClick={() => handleAction('stand')}
-                  className="min-h-[44px] rounded-xl border border-[#FBF9F4]/30 bg-[#FBF9F4]/12 px-5 py-2.5 text-sm font-bold text-[#FBF9F4] transition-all hover:bg-[#FBF9F4]/20 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="min-h-[44px] rounded-xl border border-mc-ivory/30 bg-mc-ivory/12 px-5 py-2.5 text-sm font-bold text-mc-ivory transition-all hover:bg-mc-ivory/20 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t.game.actions.stand}
                 </button>
@@ -2234,7 +2162,7 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={!canDouble || actionPending}
                   onClick={() => handleAction('double_down')}
-                  className="min-h-[44px] rounded-xl border border-[#D4AF37]/45 bg-[#06241B]/75 px-5 py-2.5 text-sm font-bold text-[#EAD07A] transition-all hover:bg-[#0B3D2E] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="min-h-[44px] rounded-xl border border-mc-gold/45 bg-mc-pine-deep/75 px-5 py-2.5 text-sm font-bold text-mc-gold-bright transition-all hover:bg-mc-pine active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t.game.actions.doubleDown}
                 </button>
@@ -2242,7 +2170,7 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={!canSplit || actionPending}
                   onClick={() => handleAction('split')}
-                  className="min-h-[44px] rounded-xl border border-[#D4AF37]/45 bg-[#06241B]/75 px-5 py-2.5 text-sm font-bold text-[#EAD07A] transition-all hover:bg-[#0B3D2E] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="min-h-[44px] rounded-xl border border-mc-gold/45 bg-mc-pine-deep/75 px-5 py-2.5 text-sm font-bold text-mc-gold-bright transition-all hover:bg-mc-pine active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t.game.actions.split}
                 </button>
@@ -2251,13 +2179,13 @@ export function MultiplayerRoomView({
           ) : (
             <div className="space-y-3">
               {playerBankrollLow && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/12 px-4 py-2 text-xs font-medium text-[#EAD07A]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-mc-gold/45 bg-mc-gold/12 px-4 py-2 text-xs font-medium text-mc-gold-bright">
                   <span>{t.multiplayer.lowBankrollWarning}</span>
                   <button
                     type="button"
                     disabled={wsStatus !== 'connected'}
                     onClick={handleReplenishBankroll}
-                    className="rounded-lg bg-[#D4AF37] px-3 py-1 text-xs font-bold text-[#1A1714] transition-colors hover:bg-[#E2C258] disabled:opacity-45"
+                    className="rounded-lg bg-mc-gold px-3 py-1 text-xs font-bold text-mc-ink transition-colors hover:bg-[#E2C258] disabled:opacity-45"
                   >
                     {t.multiplayer.replenishBankrollBtn}
                   </button>
@@ -2267,7 +2195,7 @@ export function MultiplayerRoomView({
               <div className="flex flex-wrap items-center justify-between gap-4">
                 {!isDealerHost && mySeatMeta ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-[#FBF9F4]/90">
+                    <span className="text-xs font-semibold text-mc-ivory/90">
                       {t.multiplayer.yourBetLabel}:
                     </span>
                     {BET_PRESETS.map((amt) => {
@@ -2281,8 +2209,8 @@ export function MultiplayerRoomView({
                           onClick={() => handleChangeBet(amt)}
                           className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-bold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                             selected
-                              ? 'border-[#EAD07A] bg-[#D4AF37] text-[#1A1714]'
-                              : 'border-[#D4AF37]/25 bg-black/25 text-[#FBF9F4]/90 hover:bg-[#FBF9F4]/12'
+                              ? 'border-mc-gold-bright bg-mc-gold text-mc-ink'
+                              : 'border-mc-gold/25 bg-black/25 text-mc-ivory/90 hover:bg-mc-ivory/12'
                           }`}
                         >
                           ${amt}
@@ -2293,13 +2221,13 @@ export function MultiplayerRoomView({
                       type="button"
                       disabled={wsStatus !== 'connected'}
                       onClick={handleReplenishBankroll}
-                      className="rounded-lg border border-[#D4AF37]/40 bg-[#06241B]/75 px-3 py-1.5 text-xs font-semibold text-[#EAD07A] transition-colors hover:bg-[#0B3D2E] disabled:opacity-40"
+                      className="rounded-lg border border-mc-gold/40 bg-mc-pine-deep/75 px-3 py-1.5 text-xs font-semibold text-mc-gold-bright transition-colors hover:bg-mc-pine disabled:opacity-40"
                     >
                       {t.multiplayer.replenishBankrollBtn}
                     </button>
                   </div>
                 ) : (
-                  <span className="text-xs font-semibold text-[#EAD07A]">
+                  <span className="text-xs font-semibold text-mc-gold-bright">
                     {t.multiplayer.dealerRoleBadge}
                   </span>
                 )}
@@ -2310,7 +2238,7 @@ export function MultiplayerRoomView({
                       type="button"
                       disabled={actionPending || wsStatus !== 'connected'}
                       onClick={handleResetShoe}
-                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#FBF9F4]/25 bg-black/25 px-4 py-2 text-xs font-semibold text-[#FBF9F4] transition-colors hover:bg-[#FBF9F4]/12 disabled:opacity-45"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-mc-ivory/25 bg-black/25 px-4 py-2 text-xs font-semibold text-mc-ivory transition-colors hover:bg-mc-ivory/12 disabled:opacity-45"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t.multiplayer.resetShoeBtn}</span>
@@ -2322,14 +2250,14 @@ export function MultiplayerRoomView({
                       type="button"
                       disabled={actionPending || wsStatus !== 'connected' || bettingSeats.length === 0}
                       onClick={handleStartRound}
-                      className="min-h-[44px] rounded-xl border border-[#EAD07A]/60 bg-[#D4AF37] px-6 py-2.5 text-sm font-bold text-[#1A1714] shadow-sm transition-all hover:bg-[#E2C258] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="min-h-[44px] rounded-xl border border-mc-gold-bright/60 bg-mc-gold px-6 py-2.5 text-sm font-bold text-mc-ink shadow-sm transition-all hover:bg-[#E2C258] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {room.round_number === 0
                         ? t.multiplayer.startGameBtn
                         : t.multiplayer.dealNextRoundBtn}
                     </button>
                   ) : (
-                    <span className="text-xs font-medium text-[#FBF9F4]/85">
+                    <span className="text-xs font-medium text-mc-ivory/85">
                       {t.multiplayer.waitingForHost(hostMeta?.player_name ?? room.host_player_id)}
                     </span>
                   )}
@@ -2343,16 +2271,16 @@ export function MultiplayerRoomView({
 
       {/* Mobile Sticky Bottom Thumb-Zone Action Bar (docked directly above bottom nav) */}
       {isActive && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[#D4AF37]/40 bg-[#082B20]/96 px-2.5 py-2 backdrop-blur-md shadow-[0_-8px_24px_rgba(4,16,12,0.45)] sm:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-mc-gold/40 bg-[#082B20]/96 px-2.5 py-2 backdrop-blur-md shadow-[0_-8px_24px_rgba(4,16,12,0.45)] sm:hidden">
           {room.room_status === 'dealer_thinking' ? (
-            <div className="flex min-h-[44px] items-center justify-center text-xs font-semibold text-[#EAD07A]">
+            <div className="flex min-h-[44px] items-center justify-center text-xs font-semibold text-mc-gold-bright">
               {gameState?.dealer.hole_card_revealed
                 ? t.multiplayer.dealerDrawingBanner
                 : t.multiplayer.dealerThinkingBanner}
             </div>
           ) : room.room_status === 'in_round' ? (
             isDealerHost ? (
-              <div className="flex min-h-[44px] items-center justify-center px-2 text-center text-xs font-medium text-[#FBF9F4]/90">
+              <div className="flex min-h-[44px] items-center justify-center px-2 text-center text-xs font-medium text-mc-ivory/90">
                 {activeSeatMeta
                   ? t.multiplayer.waitingForTurn(activeSeatMeta.player_name, activeSeatMeta.connected)
                   : t.multiplayer.statusInRound}
@@ -2363,7 +2291,7 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={!isMyTurn || actionPending}
                   onClick={() => handleAction('hit')}
-                  className="min-h-[46px] rounded-xl border border-[#EAD07A]/60 bg-[#D4AF37] px-1.5 text-xs font-bold text-[#1A1714] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                  className="min-h-[46px] rounded-xl border border-mc-gold-bright/60 bg-mc-gold px-1.5 text-xs font-bold text-mc-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                 >
                   {t.game.actions.hit}
                 </button>
@@ -2371,7 +2299,7 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={!isMyTurn || actionPending}
                   onClick={() => handleAction('stand')}
-                  className="min-h-[46px] rounded-xl border border-[#FBF9F4]/30 bg-[#FBF9F4]/12 px-1.5 text-xs font-bold text-[#FBF9F4] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                  className="min-h-[46px] rounded-xl border border-mc-ivory/30 bg-mc-ivory/12 px-1.5 text-xs font-bold text-mc-ivory active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                 >
                   {t.game.actions.stand}
                 </button>
@@ -2379,7 +2307,7 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={!canDouble || actionPending}
                   onClick={() => handleAction('double_down')}
-                  className="min-h-[46px] rounded-xl border border-[#D4AF37]/45 bg-[#06241B]/80 px-1.5 text-xs font-bold text-[#EAD07A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                  className="min-h-[46px] rounded-xl border border-mc-gold/45 bg-mc-pine-deep/80 px-1.5 text-xs font-bold text-mc-gold-bright active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                 >
                   {t.game.actions.doubleDown}
                 </button>
@@ -2387,7 +2315,7 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={!canSplit || actionPending}
                   onClick={() => handleAction('split')}
-                  className="min-h-[46px] rounded-xl border border-[#D4AF37]/45 bg-[#06241B]/80 px-1.5 text-xs font-bold text-[#EAD07A] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                  className="min-h-[46px] rounded-xl border border-mc-gold/45 bg-mc-pine-deep/80 px-1.5 text-xs font-bold text-mc-gold-bright active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                 >
                   {t.game.actions.split}
                 </button>
@@ -2402,7 +2330,7 @@ export function MultiplayerRoomView({
                       type="button"
                       disabled={wsStatus !== 'connected'}
                       onClick={handleReplenishBankroll}
-                      className="min-h-[44px] shrink-0 rounded-xl bg-[#D4AF37] px-3 text-xs font-bold text-[#1A1714] disabled:opacity-45 whitespace-nowrap"
+                      className="min-h-[44px] shrink-0 rounded-xl bg-mc-gold px-3 text-xs font-bold text-mc-ink disabled:opacity-45 whitespace-nowrap"
                     >
                       {t.multiplayer.replenishBankrollBtn}
                     </button>
@@ -2418,8 +2346,8 @@ export function MultiplayerRoomView({
                           onClick={() => handleChangeBet(amt)}
                           className={`min-h-[44px] shrink-0 rounded-xl border px-2.5 font-mono text-xs font-bold tabular-nums disabled:opacity-40 ${
                             selected
-                              ? 'border-[#EAD07A] bg-[#D4AF37] text-[#1A1714]'
-                              : 'border-[#D4AF37]/30 bg-black/25 text-[#FBF9F4]'
+                              ? 'border-mc-gold-bright bg-mc-gold text-mc-ink'
+                              : 'border-mc-gold/30 bg-black/25 text-mc-ivory'
                           }`}
                         >
                           ${amt}
@@ -2435,7 +2363,7 @@ export function MultiplayerRoomView({
                       type="button"
                       disabled={actionPending || wsStatus !== 'connected'}
                       onClick={handleResetShoe}
-                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#FBF9F4]/25 bg-black/25 px-3 text-xs font-semibold text-[#FBF9F4] disabled:opacity-45 whitespace-nowrap"
+                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-mc-ivory/25 bg-black/25 px-3 text-xs font-semibold text-mc-ivory disabled:opacity-45 whitespace-nowrap"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t.multiplayer.resetShoeBtn}</span>
@@ -2449,14 +2377,14 @@ export function MultiplayerRoomView({
                   type="button"
                   disabled={actionPending || wsStatus !== 'connected' || bettingSeats.length === 0}
                   onClick={handleStartRound}
-                  className="min-h-[44px] shrink-0 rounded-xl border border-[#EAD07A]/60 bg-[#D4AF37] px-4 text-xs font-bold text-[#1A1714] shadow-sm active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
+                  className="min-h-[44px] shrink-0 rounded-xl border border-mc-gold-bright/60 bg-mc-gold px-4 text-xs font-bold text-mc-ink shadow-sm active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                 >
                   {room.round_number === 0
                     ? t.multiplayer.startGameBtn
                     : t.multiplayer.dealNextRoundBtn}
                 </button>
               ) : (
-                <span className="shrink-0 text-[11px] font-medium text-[#EAD07A] whitespace-nowrap">
+                <span className="shrink-0 text-[11px] font-medium text-mc-gold-bright whitespace-nowrap">
                   {t.multiplayer.statusWaiting}
                 </span>
               )}

@@ -25,6 +25,7 @@ export interface ModelBenchmarkStats {
   ev_rmse: number | null;
   high_regret_rate: number | null;
   hand_categories: Record<string, HandCategoryBenchmark>;
+  suite_id?: string | null;
 }
 
 export interface BenchmarkSuiteInfo {
@@ -117,4 +118,5 @@ export interface NextMoveCompareResponse {
   oracle: NextMoveOracleResult;
   models: NextMoveModelPrediction[];
   benchmark_suite: BenchmarkSuiteInfo;
+  v2_benchmark_suite?: BenchmarkSuiteInfo;
 }

@@ -31,15 +31,23 @@ from app.engine.game import GameConfig, PublicGameState, PublicHandView, PublicP
 from app.engine.hand import Hand
 from app.ml.observations import assert_no_hidden_card_leak, build_env_observation
 from app.ml.rl.agents import load_dqn_ai, load_tabular_q_ai
+from app.ml.rl.tabular_q import format_v2_compact_split_key, normalize_pair_label
 from app.ml.supervised.agent import SupervisedNeuralAI
+from app.ml.types import ACTION_ORDER, ACTION_TO_INDEX
+from app.ml.v2.features import encode_observation_v2
+from app.ml.v2.models import DuelingQNetworkV2, ResNetV2Config, ResNetV2Ensemble, mask_scores
 from app.research.decision_model import DecisionRules, analyze_decision_v1_1
 from app.research.strategy import recommend_action
+
+import numpy as np
+import torch
 
 router = APIRouter(prefix="/api/next-move", tags=["next-move-ai"])
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _ARTIFACTS_ROOT = _REPO_ROOT / "ml_artifacts"
 _EVAL_REPORT_REL = "evaluations/improvement_phase/unseen_eval_v1/regret_report.json"
+_V2_EVAL_REPORT_REL = "v2/evaluations/unseen_v2/report.json"
 
 _ACTION_MAP_SUIT = (Suit.SPADES, Suit.HEARTS, Suit.DIAMONDS, Suit.CLUBS)
 
@@ -68,6 +76,49 @@ class ModelSpec:
 
 _MODEL_SPECS: tuple[ModelSpec, ...] = (
     ModelSpec(
+        model_id="resnet_v2_ensemble",
+        display_name="ResNetV2 Ensemble (5-seed)",
+        family="supervised_nn",
+        family_label="Supervised Neural Network (v2)",
+        model_version="resnet_v2_ensemble_5seed",
+        eval_model_name="ResNetV2 Ensemble (5-seed)",
+        output_kind="predicted_ev",
+        output_label_en="Ensemble Mean Predicted EV (75-dim features_v2.0, 5 Residual MLPs)",
+        output_label_zh="5 模型集成平均預測 EV（75 維特徵，殘差網路）",
+        selection_note_en="Best trained ML model on unseen_v2 (mean regret 0.00075, agreement 97.0%); beats Oracle v1.1 on pair hands (0.00196 vs 0.00351).",
+        selection_note_zh="unseen_v2（n=920）最佳訓練模型（Mean Regret 0.00075、一致率 97.0%），對子牌型超越 Oracle v1.1（0.00196 vs 0.00351）。",
+        artifact_rel="v2/supervised/resnet_v2/ensemble_manifest.json",
+    ),
+    ModelSpec(
+        model_id="dueling_dqn_v2",
+        display_name="Dueling Double DQN v2",
+        family="deep_rl",
+        family_label="Deep Q-Network (v2)",
+        model_version="sup_init_dueling_double_dqn_v2",
+        eval_model_name="Dueling Double DQN v2 (Sup-Init)",
+        output_kind="q_value",
+        output_label_en="Dueling Q-value (V(s) + centered A(s, a), warm-started RL)",
+        output_label_zh="Dueling Q-value（V(s)+去均值優勢 A(s,a)，監督暖啟動 RL）",
+        selection_note_en="17.7x lower regret than v1 DQN on unseen_v2 (0.00324 vs 0.05749, agreement 94.5%).",
+        selection_note_zh="unseen_v2 Regret 較 v1 DQN 降低 17.7 倍（0.00324 vs 0.05749，一致率 94.5%）。",
+        artifact_rel="v2/dqn/dueling_double_dqn_v2",
+        checkpoint_name="dqn",
+    ),
+    ModelSpec(
+        model_id="tabular_q_v3_dense",
+        display_name="Tabular Q v3 Dense",
+        family="tabular_rl",
+        family_label="Tabular Q-Learning (v2)",
+        model_version="tabular_q_v3_dense",
+        eval_model_name="Tabular Q v3 Dense (180k ep)",
+        output_kind="q_value",
+        output_label_en="Table Q-value (180k pure RL episodes, 2,576 states)",
+        output_label_zh="Q-table 離散估計（18 萬局純 RL 訓練，2,576 狀態）",
+        selection_note_en="Denser compact-split Q-table trained with 180k pure RL episodes (coverage v3).",
+        selection_note_zh="以 18 萬局純強化學習訓練的高覆蓋率 Compact-Split Q-table。",
+        artifact_rel="v2/tabular_q/tabular_q_v3_dense_seed_2026.json",
+    ),
+    ModelSpec(
         model_id="sup_nn_best",
         display_name="Supervised NN (Regret-Weighted)",
         family="supervised_nn",
@@ -77,8 +128,8 @@ _MODEL_SPECS: tuple[ModelSpec, ...] = (
         output_kind="predicted_ev",
         output_label_en="Predicted EV (model estimate, not exact math EV)",
         output_label_zh="模型預測 EV（近似估計，非精確數學 EV）",
-        selection_note_en="Highest unseen Oracle agreement (78.7%) among Supervised NN variants with lower p95 regret than EV+Regret Combined.",
-        selection_note_zh="Supervised NN 版本中 Unseen 評估集 Oracle 一致率最高（78.7%），且 p95 Regret 較 EV+Regret Combined 更低。",
+        selection_note_en="Highest unseen Oracle agreement (78.7%) among Supervised NN v1 variants with lower p95 regret than EV+Regret Combined.",
+        selection_note_zh="Supervised NN v1 版本中 Unseen 評估集 Oracle 一致率最高（78.7%），且 p95 Regret 較 EV+Regret Combined 更低。",
         artifact_rel="improvements/supervised/regret_weighted/seed_2026/best.pt",
         metadata_rel="improvements/supervised/regret_weighted/seed_2026/best.meta.json",
     ),
@@ -92,8 +143,8 @@ _MODEL_SPECS: tuple[ModelSpec, ...] = (
         output_kind="q_value",
         output_label_en="Action Q-value (RL return estimate, not directly comparable to EV)",
         output_label_zh="動作 Q-value（RL 回報估計，不可與精確 EV 直接等同比較）",
-        selection_note_en="Best DQN across all evaluation suites (unseen mean regret 0.0545, agreement 71.3%).",
-        selection_note_zh="所有評估套件中表現最佳之 DQN（Unseen Mean Regret 0.0545、一致率 71.3%）。",
+        selection_note_en="Best v1 DQN across evaluation suites (unseen mean regret 0.0545, agreement 71.3%).",
+        selection_note_zh="v1 評估套件中表現最佳之 DQN（Unseen Mean Regret 0.0545、一致率 71.3%）。",
         artifact_rel="improvements/dqn/sup_init_double_dqn/seed_2026",
         checkpoint_name="dqn",
     ),
@@ -107,8 +158,8 @@ _MODEL_SPECS: tuple[ModelSpec, ...] = (
         output_kind="q_value",
         output_label_en="Table Q-value (discrete state-action value, depends on visit count)",
         output_label_zh="Q-table 狀態動作值（離散查表估計，受狀態訪問次數影響）",
-        selection_note_en="Best Tabular Q on stratified/formal test sets and lowest unseen p95 regret (0.5301).",
-        selection_note_zh="Stratified / Formal 測試集最佳 Tabular Q，且 Unseen p95 Regret 最低（0.5301）。",
+        selection_note_en="Best v1 Tabular Q on stratified/formal test sets and lowest unseen p95 regret (0.5301).",
+        selection_note_zh="v1 Stratified / Formal 測試集最佳 Tabular Q，且 Unseen p95 Regret 最低（0.5301）。",
         artifact_rel="improvements/tabular_q/tabular_q_v2_seed_2026.json",
     ),
     ModelSpec(
@@ -127,6 +178,7 @@ _MODEL_SPECS: tuple[ModelSpec, ...] = (
 )
 
 _EVAL_META_CACHE: dict[str, Any] = {}
+_V2_EVAL_META_CACHE: dict[str, Any] = {}
 _EVAL_CACHE_LOCK = threading.Lock()
 _AGENT_CACHE: dict[str, tuple[tuple[int, int], Any]] = {}
 _AGENT_CACHE_LOCK = threading.Lock()
@@ -179,6 +231,146 @@ def _file_signature(path: Path) -> tuple[int, int]:
     return (st.st_mtime_ns, st.st_size)
 
 
+@dataclass
+class _V2Decision:
+    chosen_action: PlayerAction
+    predicted_evs: dict[str, float]
+    q_values: dict[str, float]
+    latency_ms: float
+
+
+class _ResNetV2EnsembleAgent:
+    """Thin read-only inference adapter over `ResNetV2Ensemble` (5-seed, 75-dim)."""
+
+    def __init__(self, manifest_path: Path) -> None:
+        self.ensemble = ResNetV2Ensemble.from_manifest(manifest_path)
+
+    def decide(self, obs: Any) -> _V2Decision:
+        t0 = time.perf_counter()
+        x = encode_observation_v2(obs).reshape(1, -1)
+        m = np.asarray(
+            [[1.0 if a in obs.legal_actions else 0.0 for a in ACTION_ORDER]],
+            dtype=np.float32,
+        )
+        mean_ev, best_idx = self.ensemble.predict_ev_batch(x, m)
+        chosen = ACTION_ORDER[int(best_idx[0])]
+        legal_evs = {
+            a.value: float(mean_ev[0, ACTION_TO_INDEX[a]])
+            for a in obs.legal_actions
+        }
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        return _V2Decision(
+            chosen_action=chosen,
+            predicted_evs=legal_evs,
+            q_values={},
+            latency_ms=latency_ms,
+        )
+
+
+class _DuelingDQNV2Agent:
+    """Thin read-only inference adapter over `DuelingQNetworkV2`."""
+
+    def __init__(self, model_dir: Path) -> None:
+        meta = json.loads((model_dir / "dqn.meta.json").read_text(encoding="utf-8"))
+        cfg = ResNetV2Config.from_dict(meta["model_config"])
+        self.model = DuelingQNetworkV2(cfg)
+        state = torch.load(model_dir / "dqn.online.pt", map_location="cpu", weights_only=True)
+        self.model.load_state_dict(state)
+        self.model.eval()
+        self.double_dqn = True
+
+    @torch.no_grad()
+    def decide(self, obs: Any) -> _V2Decision:
+        t0 = time.perf_counter()
+        x = torch.from_numpy(encode_observation_v2(obs).reshape(1, -1).astype(np.float32, copy=False))
+        m = torch.tensor(
+            [[1.0 if a in obs.legal_actions else 0.0 for a in ACTION_ORDER]],
+            dtype=torch.float32,
+        )
+        q = self.model(x, m)
+        masked = mask_scores(q, m)
+        chosen = ACTION_ORDER[int(torch.argmax(masked, dim=-1).item())]
+        q_np = q[0].numpy()
+        legal_qs = {
+            a.value: float(q_np[ACTION_TO_INDEX[a]])
+            for a in obs.legal_actions
+        }
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        return _V2Decision(
+            chosen_action=chosen,
+            predicted_evs={},
+            q_values=legal_qs,
+            latency_ms=latency_ms,
+        )
+
+
+class _TabularQV3Agent:
+    """Thin read-only inference adapter over v2-format `tabular_q_v3_dense` JSON."""
+
+    def __init__(self, json_path: Path) -> None:
+        raw = json.loads(json_path.read_text(encoding="utf-8"))
+        self.q_table: dict[str, list[float]] = raw.get("q_table") or {}
+        self.visit_counts: dict[str, list[int]] = raw.get("visit_counts") or {}
+        self.key_mode: str = str(raw.get("key_mode") or "v2_compact_split")
+        self.default_strategy: str = str(raw.get("default_action_strategy") or "conservative_blackjack")
+
+    def encode_obs_key(self, obs: Any) -> str:
+        pair_lbl = normalize_pair_label(
+            obs.hand_cards[0].rank.value if (obs.is_pair and obs.hand_cards and obs.hand_cards[0].rank) else None,
+            is_pair=obs.is_pair,
+            player_total=obs.hand_total,
+            is_soft=obs.hand_is_soft,
+        )
+        upcard_rank = obs.dealer_upcard.rank.value if (obs.dealer_upcard and obs.dealer_upcard.rank) else "10"
+        return format_v2_compact_split_key(
+            player_total=obs.hand_total,
+            is_soft=obs.hand_is_soft,
+            can_double=PlayerAction.DOUBLE_DOWN in obs.legal_actions,
+            can_split=PlayerAction.SPLIT in obs.legal_actions,
+            is_split_hand=obs.hand_is_split_hand,
+            pair_label=pair_lbl,
+            dealer_upcard=upcard_rank,
+            true_count=float(obs.true_count),
+        )
+
+    def get_total_visits(self, key: str) -> int:
+        vc = self.visit_counts.get(key)
+        if isinstance(vc, list):
+            return int(sum(int(v) for v in vc))
+        if isinstance(vc, (int, float)):
+            return int(vc)
+        return 0
+
+    def decide(self, obs: Any) -> _V2Decision:
+        t0 = time.perf_counter()
+        key = self.encode_obs_key(obs)
+        qt = self.q_table.get(key)
+        if qt is not None:
+            chosen = max(obs.legal_actions, key=lambda a: float(qt[ACTION_TO_INDEX[a]]))
+            legal_qs = {a.value: float(qt[ACTION_TO_INDEX[a]]) for a in obs.legal_actions}
+        else:
+            up_val = obs.dealer_upcard.rank.value if (obs.dealer_upcard and obs.dealer_upcard.rank) else "10"
+            dealer_pts = 11 if up_val == "A" else (10 if up_val in ("10", "J", "Q", "K") else int(up_val))
+            if not obs.hand_is_soft and obs.hand_total >= 17:
+                chosen = PlayerAction.STAND
+            elif not obs.hand_is_soft and obs.hand_total <= 11:
+                chosen = PlayerAction.HIT
+            elif not obs.hand_is_soft and obs.hand_total >= 13 and dealer_pts <= 6:
+                chosen = PlayerAction.STAND
+            else:
+                chosen = PlayerAction.HIT
+            if chosen not in obs.legal_actions:
+                chosen = obs.legal_actions[0]
+            legal_qs = {a.value: 0.0 for a in obs.legal_actions}
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        return _V2Decision(
+            chosen_action=chosen,
+            predicted_evs={},
+            q_values=legal_qs,
+            latency_ms=latency_ms,
+        )
+
+
 def _load_agent_cached(spec: ModelSpec) -> tuple[Any, bool]:
     """Load real model checkpoint with thread-safe mtime/size-keyed cache."""
     if spec.artifact_rel is None:
@@ -194,7 +386,13 @@ def _load_agent_cached(spec: ModelSpec) -> tuple[Any, bool]:
         if cached is not None and cached[0] == sig:
             return cached[1], True
 
-    if spec.family == "supervised_nn":
+    if spec.model_id == "resnet_v2_ensemble":
+        agent: Any = _ResNetV2EnsembleAgent(abs_path)
+    elif spec.model_id == "dueling_dqn_v2":
+        agent = _DuelingDQNV2Agent(abs_path)
+    elif spec.model_id == "tabular_q_v3_dense":
+        agent = _TabularQV3Agent(abs_path)
+    elif spec.family == "supervised_nn":
         meta_path = _resolve_artifact_path(spec.metadata_rel) if spec.metadata_rel else None
         if meta_path is not None and not meta_path.exists():
             meta_path = None
@@ -291,6 +489,70 @@ def _load_benchmark_suite() -> dict[str, Any]:
     with _EVAL_CACHE_LOCK:
         _EVAL_META_CACHE["sig"] = sig
         _EVAL_META_CACHE["data"] = data
+    return data
+
+
+def _load_v2_benchmark_suite() -> dict[str, Any]:
+    """Load real high-precision evaluation report (`unseen_v2`, n=920) cached by mtime/size."""
+    report_path = _resolve_artifact_path(_V2_EVAL_REPORT_REL)
+    if not report_path.exists():
+        return {"available": False, "models": {}}
+
+    sig = _file_signature(report_path)
+    with _EVAL_CACHE_LOCK:
+        if _V2_EVAL_META_CACHE.get("sig") == sig:
+            return _V2_EVAL_META_CACHE["data"]
+
+    raw = json.loads(report_path.read_text(encoding="utf-8"))
+    models_map: dict[str, dict[str, Any]] = {}
+    for m in raw.get("models") or []:
+        name = str(m.get("model_name", ""))
+        ov = m.get("overall") or {}
+        by_cat = m.get("by_category") or {}
+        hand_categories: dict[str, dict[str, Any]] = {}
+        for cat_key, cat_val in by_cat.items():
+            if not isinstance(cat_val, dict):
+                continue
+            hand_categories[str(cat_key)] = {
+                "n_states": cat_val.get("n"),
+                "oracle_agreement_rate": cat_val.get("agreement_rate"),
+                "mean_regret": cat_val.get("mean_regret"),
+                "median_regret": cat_val.get("median_regret"),
+                "p95_regret": cat_val.get("p95_regret"),
+                "high_regret_count": None,
+            }
+        models_map[name] = {
+            "oracle_agreement_rate": ov.get("agreement_rate"),
+            "mean_regret": ov.get("mean_regret"),
+            "median_regret": ov.get("median_regret"),
+            "p95_regret": ov.get("p95_regret"),
+            "ci_95_low_bootstrap": ov.get("ci_95_low"),
+            "ci_95_high_bootstrap": ov.get("ci_95_high"),
+            "ci_95_low_t": None,
+            "ci_95_high_t": None,
+            "n_states": ov.get("n"),
+            "ev_mae": ov.get("ev_mae"),
+            "ev_rmse": ov.get("ev_rmse"),
+            "high_regret_rate": ov.get("high_regret_rate"),
+            "hand_categories": hand_categories,
+            "suite_id": "unseen_v2",
+        }
+
+    data = {
+        "available": True,
+        "suite_id": "unseen_v2",
+        "dataset_id": raw.get("benchmark") or "unseen_v2",
+        "dataset_split": "unseen_high_precision",
+        "dataset_seed": None,
+        "eval_seed": None,
+        "n_states": raw.get("n_evaluated") or 920,
+        "exact_states": raw.get("n_exact"),
+        "hybrid_states": raw.get("n_hybrid_mc"),
+        "models": models_map,
+    }
+    with _EVAL_CACHE_LOCK:
+        _V2_EVAL_META_CACHE["sig"] = sig
+        _V2_EVAL_META_CACHE["data"] = data
     return data
 
 
@@ -429,7 +691,15 @@ def _build_shared_public_observation(
     return public_state, obs, hand, upcard_obj
 
 
-def _build_model_benchmark(spec: ModelSpec, bench_suite: dict[str, Any]) -> dict[str, Any] | None:
+def _build_model_benchmark(
+    spec: ModelSpec,
+    bench_suite: dict[str, Any],
+    v2_bench_suite: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    if v2_bench_suite and v2_bench_suite.get("available"):
+        v2_entry = v2_bench_suite.get("models", {}).get(spec.eval_model_name)
+        if v2_entry:
+            return v2_entry
     if not bench_suite.get("available"):
         return None
     entry = bench_suite.get("models", {}).get(spec.eval_model_name)
@@ -440,6 +710,7 @@ def _build_model_benchmark(spec: ModelSpec, bench_suite: dict[str, Any]) -> dict
 
 def _serialize_model_catalog() -> list[dict[str, Any]]:
     bench_suite = _load_benchmark_suite()
+    v2_bench_suite = _load_v2_benchmark_suite()
     items: list[dict[str, Any]] = []
     for spec in _MODEL_SPECS:
         available = True
@@ -464,7 +735,7 @@ def _serialize_model_catalog() -> list[dict[str, Any]]:
                 "selection_note_zh": spec.selection_note_zh,
                 "available": available,
                 "load_error": load_error,
-                "benchmark": _build_model_benchmark(spec, bench_suite),
+                "benchmark": _build_model_benchmark(spec, bench_suite, v2_bench_suite),
             }
         )
     return items
@@ -478,6 +749,7 @@ def _serialize_model_catalog() -> list[dict[str, Any]]:
 def list_next_move_models() -> dict[str, Any]:
     """Return metadata, availability, and held-out benchmark stats for integrated AI models."""
     bench_suite = _load_benchmark_suite()
+    v2_bench_suite = _load_v2_benchmark_suite()
     return {
         "models": _serialize_model_catalog(),
         "benchmark_suite": {
@@ -490,6 +762,15 @@ def list_next_move_models() -> dict[str, Any]:
             "n_states": bench_suite.get("n_states"),
             "exact_states": bench_suite.get("exact_states"),
             "hybrid_states": bench_suite.get("hybrid_states"),
+        },
+        "v2_benchmark_suite": {
+            "available": v2_bench_suite.get("available", False),
+            "suite_id": v2_bench_suite.get("suite_id"),
+            "dataset_id": v2_bench_suite.get("dataset_id"),
+            "dataset_split": v2_bench_suite.get("dataset_split"),
+            "n_states": v2_bench_suite.get("n_states"),
+            "exact_states": v2_bench_suite.get("exact_states"),
+            "hybrid_states": v2_bench_suite.get("hybrid_states"),
         },
     }
 
@@ -565,11 +846,12 @@ def compare_next_move_models(payload: NextMoveCompareRequest) -> dict[str, Any]:
     }
 
     bench_suite = _load_benchmark_suite()
+    v2_bench_suite = _load_v2_benchmark_suite()
 
     # 3. Run every integrated real model on the EXACT same public observation
     predictions: list[dict[str, Any]] = []
     for spec in _MODEL_SPECS:
-        benchmark = _build_model_benchmark(spec, bench_suite)
+        benchmark = _build_model_benchmark(spec, bench_suite, v2_bench_suite)
 
         if obs.hand_is_bust or not obs.legal_actions:
             predictions.append(
@@ -655,16 +937,27 @@ def compare_next_move_models(payload: NextMoveCompareRequest) -> dict[str, Any]:
                 action_outputs = {k: round(float(v), 6) for k, v in decision.predicted_evs.items()}
             elif spec.family == "deep_rl":
                 action_outputs = {k: round(float(v), 6) for k, v in decision.q_values.items()}
-                state_meta = {"double_dqn": bool(agent.config.use_double_dqn)}
+                is_double = (
+                    bool(agent.double_dqn)
+                    if hasattr(agent, "double_dqn")
+                    else bool(agent.config.use_double_dqn)
+                )
+                state_meta = {"double_dqn": is_double}
             elif spec.family == "tabular_rl":
                 action_outputs = {k: round(float(v), 6) for k, v in decision.q_values.items()}
                 state_key = agent.encode_obs_key(obs)
                 visits = int(agent.get_total_visits(state_key))
+                key_mode = agent.key_mode if hasattr(agent, "key_mode") else agent.config.key_mode
+                default_pol = (
+                    agent.default_strategy
+                    if hasattr(agent, "default_strategy")
+                    else agent.config.default_action_strategy
+                )
                 state_meta = {
-                    "key_mode": agent.config.key_mode,
+                    "key_mode": key_mode,
                     "state_visited": state_key in agent.q_table,
                     "visit_count": visits,
-                    "default_policy": agent.config.default_action_strategy,
+                    "default_policy": default_pol,
                 }
 
             predictions.append(
@@ -783,5 +1076,14 @@ def compare_next_move_models(payload: NextMoveCompareRequest) -> dict[str, Any]:
             "n_states": bench_suite.get("n_states"),
             "exact_states": bench_suite.get("exact_states"),
             "hybrid_states": bench_suite.get("hybrid_states"),
+        },
+        "v2_benchmark_suite": {
+            "available": v2_bench_suite.get("available", False),
+            "suite_id": v2_bench_suite.get("suite_id"),
+            "dataset_id": v2_bench_suite.get("dataset_id"),
+            "dataset_split": v2_bench_suite.get("dataset_split"),
+            "n_states": v2_bench_suite.get("n_states"),
+            "exact_states": v2_bench_suite.get("exact_states"),
+            "hybrid_states": v2_bench_suite.get("hybrid_states"),
         },
     }
