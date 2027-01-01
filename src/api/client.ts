@@ -22,8 +22,34 @@ import type {
   StrategyMatrixResponse,
 } from '../types/blackjack';
 
+function isUnifiedProxyHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.startsWith('ais-dev-') ||
+    host.startsWith('ais-pre-')
+  );
+}
+
 const rawApiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim();
-const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
+const configuredApiBaseUrl = rawApiBaseUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
+
+export function resolveApiBaseUrl(
+  hostname?: string,
+  envBaseUrl: string = configuredApiBaseUrl,
+): string {
+  const host = hostname ?? (typeof window !== 'undefined' ? window.location.hostname : '');
+  if (host && isUnifiedProxyHost(host)) {
+    return '';
+  }
+  return envBaseUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 export function buildApiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
