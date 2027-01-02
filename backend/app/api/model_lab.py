@@ -17,16 +17,21 @@ Design & security guarantees:
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+import io
 import json
 import math
 import os
 from pathlib import Path
+import pickle
 import re
+import struct
 import threading
 from typing import Any, Literal
+import zipfile
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -535,6 +540,222 @@ def _summarize_state_dict(
         g_var = max(0.0, (global_sq_sum / total_params) - g_mean * g_mean)
         g_std = math.sqrt(g_var)
         g_zero_ratio = zero_count_total / total_params
+    else:
+        g_mean = None
+        g_std = None
+        g_zero_ratio = None
+
+    return {
+        "tensor_source": tensor_source,
+        "tensor_count": len(tensors),
+        "total_parameters": total_params,
+        "trainable_parameters": total_params if trainable else 0,
+        "non_trainable_parameters": 0 if trainable else total_params,
+        "weight_mean": _round_num(g_mean, 6),
+        "weight_std": _round_num(g_std, 6),
+        "weight_min": _round_num(global_min, 6),
+        "weight_max": _round_num(global_max, 6),
+        "zero_ratio": _round_num(g_zero_ratio, 6),
+        "has_non_finite": has_non_finite_any,
+        "tensors": tensors,
+    }
+
+
+_PT_STORAGE_SPECS: dict[str, tuple[str, str, int]] = {
+    "FloatStorage": ("float32", "f", 4),
+    "DoubleStorage": ("float64", "d", 8),
+    "HalfStorage": ("float16", "e", 2),
+    "IntStorage": ("int32", "i", 4),
+    "LongStorage": ("int64", "q", 8),
+    "ByteStorage": ("uint8", "B", 1),
+    "BoolStorage": ("bool", "?", 1),
+}
+
+_MAX_PT_PICKLE_BYTES = 16 * 1024 * 1024
+_MAX_PT_TENSOR_BYTES = 128 * 1024 * 1024
+
+
+def _summarize_pt_file_pure_python(
+    abs_path: Path,
+    *,
+    trainable: bool,
+    tensor_source: str,
+) -> dict[str, Any]:
+    """Safely parse a PyTorch ZIP `.pt` state_dict using stdlib only (no torch/numpy).
+
+    Uses a strict allowlist `pickle.Unpickler` permitting only `collections.OrderedDict`,
+    `torch._utils._rebuild_tensor_v2`, and primitive tensor storage type markers.
+    """
+    with zipfile.ZipFile(abs_path, "r") as zf:
+        infos = {info.filename: info for info in zf.infolist()}
+        for name in infos:
+            if name.startswith("/") or ".." in Path(name).parts:
+                raise ValueError("Unsafe path inside checkpoint archive.")
+
+        pkl_candidates = [n for n in infos if n == "data.pkl" or n.endswith("/data.pkl")]
+        if len(pkl_candidates) != 1:
+            raise ValueError("Checkpoint archive must contain a single data.pkl entry.")
+        pkl_name = pkl_candidates[0]
+        if infos[pkl_name].file_size > _MAX_PT_PICKLE_BYTES:
+            raise ValueError("Checkpoint metadata pickle exceeds safe size limit.")
+        prefix = pkl_name[: -len("data.pkl")]
+
+        byte_order = "<"
+        bo_name = f"{prefix}byteorder"
+        if bo_name in infos:
+            bo_raw = zf.read(bo_name).decode("ascii", errors="ignore").strip().lower()
+            if bo_raw == "big":
+                byte_order = ">"
+
+        def _rebuild_tensor_v2(
+            storage: Any,
+            storage_offset: int,
+            size: Any,
+            stride: Any,
+            requires_grad: Any,
+            backward_hooks: Any,
+        ) -> tuple[Any, ...]:
+            return (
+                "__pt_tensor__",
+                storage,
+                int(storage_offset),
+                tuple(int(d) for d in size),
+                tuple(int(s) for s in stride),
+            )
+
+        class _SafePTUnpickler(pickle.Unpickler):
+            def find_class(self, module: str, name: str) -> Any:
+                if (module, name) == ("collections", "OrderedDict"):
+                    return OrderedDict
+                if (module, name) == ("torch._utils", "_rebuild_tensor_v2"):
+                    return _rebuild_tensor_v2
+                if module == "torch" and name in _PT_STORAGE_SPECS:
+                    return name
+                raise pickle.UnpicklingError(f"Disallowed pickle global: {module}.{name}")
+
+            def persistent_load(self, pid: Any) -> tuple[str, str, int]:
+                if not (isinstance(pid, tuple) and len(pid) >= 5 and pid[0] == "storage"):
+                    raise pickle.UnpicklingError("Unsupported persistent storage descriptor.")
+                _, st_type, key, _loc, numel = pid[:5]
+                if not isinstance(st_type, str) or st_type not in _PT_STORAGE_SPECS:
+                    raise pickle.UnpicklingError("Unsupported tensor storage type.")
+                key_str = str(key)
+                if not re.fullmatch(r"[A-Za-z0-9_.-]+", key_str):
+                    raise pickle.UnpicklingError("Invalid storage buffer key.")
+                return (st_type, key_str, int(numel))
+
+        obj = _SafePTUnpickler(io.BytesIO(zf.read(pkl_name))).load()
+        if not isinstance(obj, dict):
+            raise ValueError("Checkpoint did not contain a valid state_dict mapping.")
+
+        tensors: list[dict[str, Any]] = []
+        total_params = 0
+        total_finite = 0
+        zero_count_total = 0
+        has_non_finite_any = False
+        global_sum = 0.0
+        global_sq_sum = 0.0
+        global_min: float | None = None
+        global_max: float | None = None
+
+        for name, raw_val in obj.items():
+            if not (isinstance(raw_val, tuple) and len(raw_val) == 5 and raw_val[0] == "__pt_tensor__"):
+                continue
+            _, (st_type, key, _st_numel), offset, size, _stride = raw_val
+            dtype_name, fmt_ch, itemsize = _PT_STORAGE_SPECS[st_type]
+            numel = 1
+            for dim in size:
+                numel *= dim
+            if numel <= 0:
+                continue
+
+            entry_name = f"{prefix}data/{key}"
+            info = infos.get(entry_name)
+            if info is None:
+                raise ValueError(f"Missing tensor buffer: {entry_name}")
+            byte_len = numel * itemsize
+            if info.file_size > _MAX_PT_TENSOR_BYTES or byte_len > _MAX_PT_TENSOR_BYTES:
+                raise ValueError("Tensor buffer exceeds safe size limit.")
+            start = offset * itemsize
+            end = start + byte_len
+            if start < 0 or end > info.file_size:
+                raise ValueError(f"Truncated tensor buffer for {name}.")
+
+            with zf.open(entry_name, "r") as stream:
+                if start:
+                    stream.seek(start)
+                raw_bytes = stream.read(byte_len)
+            if len(raw_bytes) != byte_len:
+                raise ValueError(f"Short read for tensor {name}.")
+
+            vals = struct.unpack(f"{byte_order}{numel}{fmt_ch}", raw_bytes)
+            t_sum = 0.0
+            t_sq_sum = 0.0
+            t_min: float | None = None
+            t_max: float | None = None
+            t_zeros = 0
+            t_finite = 0
+            non_finite = False
+
+            for v in vals:
+                fv = float(v)
+                if not math.isfinite(fv):
+                    non_finite = True
+                    continue
+                t_finite += 1
+                t_sum += fv
+                t_sq_sum += fv * fv
+                if t_min is None or fv < t_min:
+                    t_min = fv
+                if t_max is None or fv > t_max:
+                    t_max = fv
+                if fv == 0.0:
+                    t_zeros += 1
+
+            if non_finite:
+                has_non_finite_any = True
+
+            if t_finite > 0 and t_min is not None and t_max is not None:
+                t_mean = t_sum / t_finite
+                t_var = max(0.0, (t_sq_sum / t_finite) - (t_mean * t_mean))
+                t_std = math.sqrt(t_var) if t_finite > 1 else 0.0
+                t_l2 = math.sqrt(t_sq_sum)
+                global_sum += t_sum
+                global_sq_sum += t_sq_sum
+                total_finite += t_finite
+                global_min = t_min if global_min is None else min(global_min, t_min)
+                global_max = t_max if global_max is None else max(global_max, t_max)
+                zero_count_total += t_zeros
+            else:
+                t_mean = 0.0
+                t_std = 0.0
+                t_min = 0.0
+                t_max = 0.0
+                t_l2 = 0.0
+
+            total_params += numel
+            tensors.append(
+                {
+                    "name": str(name),
+                    "shape": list(size),
+                    "dtype": dtype_name,
+                    "num_parameters": numel,
+                    "trainable": trainable,
+                    "mean": _round_num(t_mean, 6),
+                    "std": _round_num(t_std, 6),
+                    "min": _round_num(t_min, 6),
+                    "max": _round_num(t_max, 6),
+                    "l2_norm": _round_num(t_l2, 6),
+                    "zero_ratio": _round_num(t_zeros / max(1, numel), 6),
+                    "has_non_finite": non_finite,
+                }
+            )
+
+    if total_finite > 0:
+        g_mean: float | None = global_sum / total_finite
+        g_var = max(0.0, (global_sq_sum / total_finite) - (g_mean * g_mean))
+        g_std: float | None = math.sqrt(g_var)
+        g_zero_ratio: float | None = zero_count_total / max(1, total_params)
     else:
         g_mean = None
         g_std = None
@@ -1850,11 +2071,20 @@ class ModelLabService:
                     **summary,
                 }
         except ModuleNotFoundError:
-            result = {
-                "status": "unavailable",
-                "file_size_bytes": st.st_size,
-                "error": "PyTorch runtime is not installed in this deployment; live .pt tensor statistics are unavailable.",
-            }
+            try:
+                summary = _summarize_pt_file_pure_python(
+                    abs_path,
+                    trainable=trainable,
+                    tensor_source=tensor_source,
+                )
+                result = {
+                    "status": "ok",
+                    "file_size_bytes": st.st_size,
+                    "cached": False,
+                    **summary,
+                }
+            except Exception:
+                result = {"status": "corrupted", "error": "Failed to safely load checkpoint tensors."}
         except Exception:
             result = {"status": "corrupted", "error": "Failed to safely load checkpoint tensors."}
 
