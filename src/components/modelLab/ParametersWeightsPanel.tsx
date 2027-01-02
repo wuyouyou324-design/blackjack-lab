@@ -90,7 +90,7 @@ function NeuralWeightsView({
     return <ErrorState message={data.error || copy.parameters.missingError} retryLabel={copy.retry} />;
   }
 
-  if (data.status === 'corrupted') {
+  if (data.status === 'corrupted' || data.status === 'unavailable') {
     return <ErrorState message={data.error || copy.parameters.corruptedError} retryLabel={copy.retry} />;
   }
 

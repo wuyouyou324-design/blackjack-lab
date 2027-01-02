@@ -333,7 +333,7 @@ export interface NeuralWeightsInspection {
   checkpoint_name?: string;
   parameter_kind: 'neural_weights';
   network?: 'online' | 'target';
-  status: 'ok' | 'missing' | 'corrupted';
+  status: 'ok' | 'missing' | 'corrupted' | 'unavailable';
   error?: string;
   file_size_bytes?: number;
   cached?: boolean;
@@ -360,7 +360,7 @@ export interface TabularQInspection {
   checkpoint_id?: string;
   checkpoint_name?: string;
   parameter_kind: 'tabular_q_table';
-  status: 'ok' | 'missing' | 'corrupted';
+  status: 'ok' | 'missing' | 'corrupted' | 'unavailable';
   error?: string;
   file_size_bytes?: number;
   cached?: boolean;

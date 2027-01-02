@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import threading
 import time
@@ -30,22 +31,15 @@ from app.engine.enums import GamePhase, PlayerAction, Rank, Suit
 from app.engine.game import GameConfig, PublicGameState, PublicHandView, PublicPlayerView
 from app.engine.hand import Hand
 from app.ml.observations import assert_no_hidden_card_leak, build_env_observation
-from app.ml.rl.agents import load_dqn_ai, load_tabular_q_ai
-from app.ml.rl.tabular_q import format_v2_compact_split_key, normalize_pair_label
-from app.ml.supervised.agent import SupervisedNeuralAI
 from app.ml.types import ACTION_ORDER, ACTION_TO_INDEX
-from app.ml.v2.features import encode_observation_v2
-from app.ml.v2.models import DuelingQNetworkV2, ResNetV2Config, ResNetV2Ensemble, mask_scores
 from app.research.decision_model import DecisionRules, analyze_decision_v1_1
 from app.research.strategy import recommend_action
-
-import numpy as np
-import torch
 
 router = APIRouter(prefix="/api/next-move", tags=["next-move-ai"])
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_ARTIFACTS_ROOT = _REPO_ROOT / "ml_artifacts"
+_env_artifacts_root = os.getenv("ML_ARTIFACTS_ROOT", "").strip()
+_ARTIFACTS_ROOT = Path(_env_artifacts_root) if _env_artifacts_root else (_REPO_ROOT / "ml_artifacts")
 _EVAL_REPORT_REL = "evaluations/improvement_phase/unseen_eval_v1/regret_report.json"
 _V2_EVAL_REPORT_REL = "v2/evaluations/unseen_v2/report.json"
 
@@ -239,18 +233,64 @@ class _V2Decision:
     latency_ms: float
 
 
+def _normalize_pair_label_pure(pair_label: str | None, *, is_pair: bool, player_total: int, is_soft: bool) -> str:
+    """Pure-Python mirror of `normalize_pair_label` (avoids eager torch import via `app.ml.rl`)."""
+    if not is_pair:
+        return "none"
+    tok = (pair_label or "").strip().upper()
+    if tok in ("10", "J", "Q", "K", "T"):
+        return "10"
+    if tok in ("A", "2", "3", "4", "5", "6", "7", "8", "9"):
+        return tok
+    if is_soft:
+        return "A"
+    pv = player_total // 2
+    if 2 <= pv <= 9:
+        return str(pv)
+    return "10"
+
+
+def _format_v2_compact_split_key_pure(
+    *,
+    player_total: int,
+    is_soft: bool,
+    can_double: bool,
+    can_split: bool,
+    is_split_hand: bool,
+    pair_label: str,
+    dealer_upcard: str,
+    true_count: float,
+) -> str:
+    """Pure-Python mirror of `format_v2_compact_split_key`."""
+    kind = "S" if is_soft else "H"
+    d_flag = "D1" if can_double else "D0"
+    p_flag = "P1" if can_split else "P0"
+    sp_flag = "SP1" if is_split_hand else "SP0"
+    up_tok = dealer_upcard.strip().upper()
+    if up_tok in ("J", "Q", "K", "T"):
+        up_tok = "10"
+    tc3 = -1 if true_count <= -1.0 else (1 if true_count >= 1.0 else 0)
+    return f"{kind}{player_total}|{d_flag}|{p_flag}|{sp_flag}|pair:{pair_label}|up:{up_tok}|tc3:{tc3:+d}"
+
+
 class _ResNetV2EnsembleAgent:
     """Thin read-only inference adapter over `ResNetV2Ensemble` (5-seed, 75-dim)."""
 
     def __init__(self, manifest_path: Path) -> None:
+        import numpy as np
+        from app.ml.v2.features import encode_observation_v2
+        from app.ml.v2.models import ResNetV2Ensemble
+
+        self._np = np
+        self._encode_observation_v2 = encode_observation_v2
         self.ensemble = ResNetV2Ensemble.from_manifest(manifest_path)
 
     def decide(self, obs: Any) -> _V2Decision:
         t0 = time.perf_counter()
-        x = encode_observation_v2(obs).reshape(1, -1)
-        m = np.asarray(
+        x = self._encode_observation_v2(obs).reshape(1, -1)
+        m = self._np.asarray(
             [[1.0 if a in obs.legal_actions else 0.0 for a in ACTION_ORDER]],
-            dtype=np.float32,
+            dtype=self._np.float32,
         )
         mean_ev, best_idx = self.ensemble.predict_ev_batch(x, m)
         chosen = ACTION_ORDER[int(best_idx[0])]
@@ -271,6 +311,15 @@ class _DuelingDQNV2Agent:
     """Thin read-only inference adapter over `DuelingQNetworkV2`."""
 
     def __init__(self, model_dir: Path) -> None:
+        import numpy as np
+        import torch
+        from app.ml.v2.features import encode_observation_v2
+        from app.ml.v2.models import DuelingQNetworkV2, ResNetV2Config, mask_scores
+
+        self._np = np
+        self._torch = torch
+        self._encode_observation_v2 = encode_observation_v2
+        self._mask_scores = mask_scores
         meta = json.loads((model_dir / "dqn.meta.json").read_text(encoding="utf-8"))
         cfg = ResNetV2Config.from_dict(meta["model_config"])
         self.model = DuelingQNetworkV2(cfg)
@@ -279,18 +328,20 @@ class _DuelingDQNV2Agent:
         self.model.eval()
         self.double_dqn = True
 
-    @torch.no_grad()
     def decide(self, obs: Any) -> _V2Decision:
+        torch = self._torch
+        np = self._np
         t0 = time.perf_counter()
-        x = torch.from_numpy(encode_observation_v2(obs).reshape(1, -1).astype(np.float32, copy=False))
-        m = torch.tensor(
-            [[1.0 if a in obs.legal_actions else 0.0 for a in ACTION_ORDER]],
-            dtype=torch.float32,
-        )
-        q = self.model(x, m)
-        masked = mask_scores(q, m)
-        chosen = ACTION_ORDER[int(torch.argmax(masked, dim=-1).item())]
-        q_np = q[0].numpy()
+        with torch.no_grad():
+            x = torch.from_numpy(self._encode_observation_v2(obs).reshape(1, -1).astype(np.float32, copy=False))
+            m = torch.tensor(
+                [[1.0 if a in obs.legal_actions else 0.0 for a in ACTION_ORDER]],
+                dtype=torch.float32,
+            )
+            q = self.model(x, m)
+            masked = self._mask_scores(q, m)
+            chosen = ACTION_ORDER[int(torch.argmax(masked, dim=-1).item())]
+            q_np = q[0].numpy()
         legal_qs = {
             a.value: float(q_np[ACTION_TO_INDEX[a]])
             for a in obs.legal_actions
@@ -315,14 +366,14 @@ class _TabularQV3Agent:
         self.default_strategy: str = str(raw.get("default_action_strategy") or "conservative_blackjack")
 
     def encode_obs_key(self, obs: Any) -> str:
-        pair_lbl = normalize_pair_label(
+        pair_lbl = _normalize_pair_label_pure(
             obs.hand_cards[0].rank.value if (obs.is_pair and obs.hand_cards and obs.hand_cards[0].rank) else None,
             is_pair=obs.is_pair,
             player_total=obs.hand_total,
             is_soft=obs.hand_is_soft,
         )
         upcard_rank = obs.dealer_upcard.rank.value if (obs.dealer_upcard and obs.dealer_upcard.rank) else "10"
-        return format_v2_compact_split_key(
+        return _format_v2_compact_split_key_pure(
             player_total=obs.hand_total,
             is_soft=obs.hand_is_soft,
             can_double=PlayerAction.DOUBLE_DOWN in obs.legal_actions,
@@ -387,12 +438,22 @@ def _load_agent_cached(spec: ModelSpec) -> tuple[Any, bool]:
             return cached[1], True
 
     if spec.model_id == "resnet_v2_ensemble":
-        agent: Any = _ResNetV2EnsembleAgent(abs_path)
+        try:
+            agent: Any = _ResNetV2EnsembleAgent(abs_path)
+        except ModuleNotFoundError as exc:
+            raise RuntimeError("PyTorch/NumPy runtime is not installed in this deployment.") from exc
     elif spec.model_id == "dueling_dqn_v2":
-        agent = _DuelingDQNV2Agent(abs_path)
+        try:
+            agent = _DuelingDQNV2Agent(abs_path)
+        except ModuleNotFoundError as exc:
+            raise RuntimeError("PyTorch/NumPy runtime is not installed in this deployment.") from exc
     elif spec.model_id == "tabular_q_v3_dense":
         agent = _TabularQV3Agent(abs_path)
     elif spec.family == "supervised_nn":
+        try:
+            from app.ml.supervised.agent import SupervisedNeuralAI
+        except ModuleNotFoundError as exc:
+            raise RuntimeError("PyTorch runtime is not installed in this deployment.") from exc
         meta_path = _resolve_artifact_path(spec.metadata_rel) if spec.metadata_rel else None
         if meta_path is not None and not meta_path.exists():
             meta_path = None
@@ -402,16 +463,24 @@ def _load_agent_cached(spec: ModelSpec) -> tuple[Any, bool]:
             name=spec.display_name,
         )
     elif spec.family == "deep_rl":
+        try:
+            from app.ml.rl.agents import load_dqn_ai
+        except ModuleNotFoundError as exc:
+            raise RuntimeError("PyTorch runtime is not installed in this deployment.") from exc
         agent = load_dqn_ai(
             abs_path,
             checkpoint_name=spec.checkpoint_name or "dqn",
             name=spec.display_name,
         )
     elif spec.family == "tabular_rl":
-        agent = load_tabular_q_ai(
-            abs_path,
-            name=spec.display_name,
-        )
+        try:
+            from app.ml.rl.agents import load_tabular_q_ai
+            agent = load_tabular_q_ai(
+                abs_path,
+                name=spec.display_name,
+            )
+        except ModuleNotFoundError:
+            agent = _TabularQV3Agent(abs_path)
     else:
         raise ValueError(f"Unsupported model family '{spec.family}'.")
 
@@ -1010,6 +1079,11 @@ def compare_next_move_models(payload: NextMoveCompareRequest) -> dict[str, Any]:
                 }
             )
         except Exception as exc:
+            err_msg = (
+                str(exc)
+                if isinstance(exc, RuntimeError) and "not installed" in str(exc)
+                else f"Model inference failed ({type(exc).__name__})."
+            )
             predictions.append(
                 {
                     "model_id": spec.model_id,
@@ -1018,7 +1092,7 @@ def compare_next_move_models(payload: NextMoveCompareRequest) -> dict[str, Any]:
                     "family_label": spec.family_label,
                     "model_version": spec.model_version,
                     "status": "error",
-                    "error": f"Model inference failed ({type(exc).__name__}).",
+                    "error": err_msg,
                     "predicted_action": None,
                     "legal_actions": legal_action_values,
                     "agrees_with_oracle": None,

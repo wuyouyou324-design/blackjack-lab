@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import threading
@@ -31,10 +32,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.ml.registry import ModelRegistry
-from app.ml.rl.dqn import DQNConfig
-from app.ml.rl.tabular_q import TabularQConfig
 from app.ml.state_encoder import FEATURE_DIM, FEATURE_NAMES, FEATURE_SCHEMA_VERSION, TABULAR_SCHEMA_VERSION
-from app.ml.supervised.model import SupervisedModelConfig
 from app.ml.types import ACTION_ORDER
 
 router = APIRouter(prefix="/api/model-lab", tags=["model-lab"])
@@ -44,7 +42,133 @@ _OS_PATH_PATTERNS = (
     re.compile(r"^(?:/|[A-Za-z]:\\)"),
 )
 
-_DEFAULT_ARTIFACTS_ROOT = Path(__file__).resolve().parents[3] / "ml_artifacts"
+_env_artifacts_root = os.getenv("ML_ARTIFACTS_ROOT", "").strip()
+_DEFAULT_ARTIFACTS_ROOT = (
+    Path(_env_artifacts_root)
+    if _env_artifacts_root
+    else Path(__file__).resolve().parents[3] / "ml_artifacts"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class _SupervisedCfg:
+    """Lightweight pure-Python mirror of `SupervisedModelConfig` (avoids eager torch import)."""
+
+    input_dim: int = FEATURE_DIM
+    hidden_dims: tuple[int, ...] = (128, 128)
+    num_actions: int = len(ACTION_ORDER)
+    dropout: float = 0.05
+    task_mode: str = "dual"
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> _SupervisedCfg:
+        raw_h = data.get("hidden_dims", [128, 128])
+        hidden = tuple(int(h) for h in raw_h) if isinstance(raw_h, (list, tuple)) and raw_h else (128, 128)
+        return cls(
+            input_dim=int(data.get("input_dim", FEATURE_DIM)),
+            hidden_dims=hidden,
+            num_actions=int(data.get("num_actions", len(ACTION_ORDER))),
+            dropout=float(data.get("dropout", 0.05)),
+            task_mode=str(data.get("task_mode", "dual")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _DQNCfg:
+    """Lightweight pure-Python mirror of `DQNConfig` (avoids eager torch import)."""
+
+    input_dim: int = FEATURE_DIM
+    hidden_dims: tuple[int, ...] = (128, 128)
+    num_actions: int = len(ACTION_ORDER)
+    gamma: float = 1.0
+    learning_rate: float = 5e-4
+    batch_size: int = 64
+    replay_capacity: int = 20000
+    min_replay_size: int = 500
+    target_update_freq: int = 200
+    tau: float = 1.0
+    train_freq: int = 1
+    eps_start: float = 1.0
+    eps_end: float = 0.05
+    eps_decay_steps: int = 15000
+    max_grad_norm: float = 1.0
+    use_double_dqn: bool = False
+    seed: int = 2026
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> _DQNCfg:
+        raw_h = data.get("hidden_dims", [128, 128])
+        hidden = tuple(int(h) for h in raw_h) if isinstance(raw_h, (list, tuple)) and raw_h else (128, 128)
+        return cls(
+            input_dim=int(data.get("input_dim", FEATURE_DIM)),
+            hidden_dims=hidden,
+            num_actions=int(data.get("num_actions", len(ACTION_ORDER))),
+            gamma=float(data.get("gamma", 1.0)),
+            learning_rate=float(data.get("learning_rate", 5e-4)),
+            batch_size=int(data.get("batch_size", 64)),
+            replay_capacity=int(data.get("replay_capacity", 20000)),
+            min_replay_size=int(data.get("min_replay_size", 500)),
+            target_update_freq=int(data.get("target_update_freq", 200)),
+            tau=float(data.get("tau", 1.0)),
+            train_freq=int(data.get("train_freq", 1)),
+            eps_start=float(data.get("eps_start", 1.0)),
+            eps_end=float(data.get("eps_end", 0.05)),
+            eps_decay_steps=int(data.get("eps_decay_steps", 15000)),
+            max_grad_norm=float(data.get("max_grad_norm", 1.0)),
+            use_double_dqn=bool(data.get("use_double_dqn", False)),
+            seed=int(data.get("seed", 2026)),
+        )
+
+
+def _build_v2_layers_pure_python(
+    *,
+    family: str,
+    input_dim: int,
+    hidden_dim: int,
+    num_blocks: int,
+    num_actions: int,
+    dropout: float,
+) -> tuple[list[dict[str, Any]], int]:
+    """Compute exact ResNetV2 / DuelingQNetworkV2 layer metadata without PyTorch."""
+    layers: list[dict[str, Any]] = []
+
+    def add_linear(name: str, i_dim: int, o_dim: int) -> None:
+        layers.append({"name": name, "type": "Linear", "in_dim": i_dim, "out_dim": o_dim, "activation": None, "parameters": i_dim * o_dim + o_dim})
+
+    def add_ln(name: str, dim: int) -> None:
+        layers.append({"name": name, "type": "LayerNorm", "in_dim": dim, "out_dim": dim, "activation": None, "parameters": dim * 2})
+
+    def add_silu(name: str) -> None:
+        layers.append({"name": name, "type": "SiLU", "in_dim": None, "out_dim": None, "activation": "SiLU", "parameters": 0})
+
+    def add_drop(name: str) -> None:
+        if dropout > 0.0:
+            layers.append({"name": name, "type": "Dropout", "in_dim": None, "out_dim": None, "activation": f"Dropout(p={dropout})", "parameters": 0})
+
+    add_linear("input_proj.0", input_dim, hidden_dim)
+    add_ln("input_proj.1", hidden_dim)
+    add_silu("input_proj.2")
+    for b in range(num_blocks):
+        add_ln(f"blocks.{b}.norm1", hidden_dim)
+        add_linear(f"blocks.{b}.fc1", hidden_dim, hidden_dim)
+        add_silu(f"blocks.{b}.act")
+        add_drop(f"blocks.{b}.drop")
+        add_ln(f"blocks.{b}.norm2", hidden_dim)
+        add_linear(f"blocks.{b}.fc2", hidden_dim, hidden_dim)
+    add_ln("final_norm", hidden_dim)
+    if family == "supervised_nn":
+        add_linear("ev_head", hidden_dim, num_actions)
+        add_linear("policy_head", hidden_dim, num_actions)
+    else:
+        half = hidden_dim // 2
+        add_linear("value_head.0", hidden_dim, half)
+        add_silu("value_head.1")
+        add_linear("value_head.2", half, 1)
+        add_linear("adv_head.0", hidden_dim, half)
+        add_silu("adv_head.1")
+        add_linear("adv_head.2", half, num_actions)
+    total_params = sum(int(item["parameters"]) for item in layers)
+    return layers, total_params
 
 _MODEL_FAMILY_LABELS: dict[str, str] = {
     "supervised_nn": "Supervised Neural Network",
@@ -432,7 +556,7 @@ def _summarize_state_dict(
     }
 
 
-def _build_layers_from_supervised_config(cfg: SupervisedModelConfig) -> list[dict[str, Any]]:
+def _build_layers_from_supervised_config(cfg: _SupervisedCfg) -> list[dict[str, Any]]:
     layers: list[dict[str, Any]] = []
     in_dim = cfg.input_dim
     seq_idx = 0
@@ -528,7 +652,7 @@ def _build_layers_from_supervised_config(cfg: SupervisedModelConfig) -> list[dic
     return layers
 
 
-def _build_layers_from_dqn_config(cfg: DQNConfig, *, trainable: bool = True, prefix: str = "online_net") -> list[dict[str, Any]]:
+def _build_layers_from_dqn_config(cfg: _DQNCfg, *, trainable: bool = True, prefix: str = "online_net") -> list[dict[str, Any]]:
     layers: list[dict[str, Any]] = []
     in_dim = cfg.input_dim
     seq_idx = 0
@@ -1725,6 +1849,12 @@ class ModelLabService:
                     "cached": False,
                     **summary,
                 }
+        except ModuleNotFoundError:
+            result = {
+                "status": "unavailable",
+                "file_size_bytes": st.st_size,
+                "error": "PyTorch runtime is not installed in this deployment; live .pt tensor statistics are unavailable.",
+            }
         except Exception:
             result = {"status": "corrupted", "error": "Failed to safely load checkpoint tensors."}
 
@@ -1860,6 +1990,7 @@ class ModelLabService:
             ],
             "seeds": seeds_available,
             "datasets": list(self._datasets_by_id.values()),
+            "artifacts_root_exists": self.root.is_dir(),
             "read_only": True,
         }
 
@@ -1940,9 +2071,6 @@ class ModelLabService:
         return model
 
     def _get_v2_neural_model_detail(self, m: dict[str, Any]) -> dict[str, Any]:
-        from app.ml.v2.features import FEATURE_V2_DIM, FEATURE_V2_NAMES, FEATURE_V2_SCHEMA_VERSION
-        from app.ml.v2.models import BlackjackResNetV2, DuelingQNetworkV2, ResNetV2Config
-
         family = m["model_family"]
         meta: dict[str, Any] = {}
         if m.get("meta_rel"):
@@ -1951,41 +2079,71 @@ class ModelLabService:
                 meta = loaded
 
         raw_mc = meta.get("model_config") if isinstance(meta.get("model_config"), dict) else {}
-        cfg = ResNetV2Config.from_dict(raw_mc) if raw_mc.get("input_dim") else ResNetV2Config()
-        module = BlackjackResNetV2(cfg) if family == "supervised_nn" else DuelingQNetworkV2(cfg)
+        input_dim = int(raw_mc.get("input_dim", 75))
+        hidden_dim = int(raw_mc.get("hidden_dim", 192))
+        num_blocks = int(raw_mc.get("num_blocks", 3))
+        num_actions = int(raw_mc.get("num_actions", len(ACTION_ORDER)))
+        dropout = float(raw_mc.get("dropout", 0.05))
+        feature_v2_dim = 75
+        feature_v2_schema = "features_v2.0"
+        feature_v2_names: list[str] | None = None
 
-        layers: list[dict[str, Any]] = []
-        for name, sub in module.named_modules():
-            if not name:
-                continue
-            direct_params = sum(p.numel() for p in sub.parameters(recurse=False))
-            if direct_params == 0 and type(sub).__name__ not in ("SiLU", "Dropout"):
-                continue
-            in_dim: int | None = None
-            out_dim: int | None = None
-            activation: str | None = None
-            if hasattr(sub, "in_features") and hasattr(sub, "out_features"):
-                in_dim = int(sub.in_features)
-                out_dim = int(sub.out_features)
-            elif hasattr(sub, "normalized_shape"):
-                in_dim = int(sub.normalized_shape[0])
-                out_dim = in_dim
-            elif type(sub).__name__ == "SiLU":
-                activation = "SiLU"
-            elif type(sub).__name__ == "Dropout":
-                activation = f"Dropout(p={sub.p})"
-            layers.append(
-                {
-                    "name": name,
-                    "type": type(sub).__name__,
-                    "in_dim": in_dim,
-                    "out_dim": out_dim,
-                    "activation": activation,
-                    "parameters": int(direct_params),
-                }
+        try:
+            from app.ml.v2.features import FEATURE_V2_DIM, FEATURE_V2_NAMES, FEATURE_V2_SCHEMA_VERSION
+            from app.ml.v2.models import BlackjackResNetV2, DuelingQNetworkV2, ResNetV2Config
+
+            feature_v2_dim = FEATURE_V2_DIM
+            feature_v2_schema = FEATURE_V2_SCHEMA_VERSION
+            feature_v2_names = list(FEATURE_V2_NAMES) if input_dim == FEATURE_V2_DIM else None
+            cfg = ResNetV2Config.from_dict(raw_mc) if raw_mc.get("input_dim") else ResNetV2Config()
+            module = BlackjackResNetV2(cfg) if family == "supervised_nn" else DuelingQNetworkV2(cfg)
+
+            layers: list[dict[str, Any]] = []
+            for name, sub in module.named_modules():
+                if not name:
+                    continue
+                direct_params = sum(p.numel() for p in sub.parameters(recurse=False))
+                if direct_params == 0 and type(sub).__name__ not in ("SiLU", "Dropout"):
+                    continue
+                in_dim: int | None = None
+                out_dim: int | None = None
+                activation: str | None = None
+                if hasattr(sub, "in_features") and hasattr(sub, "out_features"):
+                    in_dim = int(sub.in_features)
+                    out_dim = int(sub.out_features)
+                elif hasattr(sub, "normalized_shape"):
+                    in_dim = int(sub.normalized_shape[0])
+                    out_dim = in_dim
+                elif type(sub).__name__ == "SiLU":
+                    activation = "SiLU"
+                elif type(sub).__name__ == "Dropout":
+                    activation = f"Dropout(p={sub.p})"
+                layers.append(
+                    {
+                        "name": name,
+                        "type": type(sub).__name__,
+                        "in_dim": in_dim,
+                        "out_dim": out_dim,
+                        "activation": activation,
+                        "parameters": int(direct_params),
+                    }
+                )
+            online_params = int(sum(p.numel() for p in module.parameters()))
+            input_dim = cfg.input_dim
+            hidden_dim = cfg.hidden_dim
+            num_blocks = cfg.num_blocks
+            num_actions = cfg.num_actions
+            dropout = cfg.dropout
+        except ModuleNotFoundError:
+            layers, online_params = _build_v2_layers_pure_python(
+                family=family,
+                input_dim=input_dim,
+                hidden_dim=hidden_dim,
+                num_blocks=num_blocks,
+                num_actions=num_actions,
+                dropout=dropout,
             )
 
-        online_params = int(sum(p.numel() for p in module.parameters()))
         ckpts = [
             self._serialize_checkpoint_summary(self._checkpoints_by_id[cid])
             for cid in m["checkpoint_ids"]
@@ -1998,20 +2156,20 @@ class ModelLabService:
                 "has_neural_network": True,
                 "has_learned_parameters": True,
                 "class_name": "BlackjackResNetV2 (5-seed Ensemble)",
-                "feature_schema_version": meta.get("feature_schema_version") or FEATURE_V2_SCHEMA_VERSION,
-                "input_dim": cfg.input_dim,
-                "hidden_dims": [cfg.hidden_dim] * cfg.num_blocks,
-                "output_dim": cfg.num_actions,
+                "feature_schema_version": meta.get("feature_schema_version") or feature_v2_schema,
+                "input_dim": input_dim,
+                "hidden_dims": [hidden_dim] * num_blocks,
+                "output_dim": num_actions,
                 "output_heads": ["ev_head (4 actions)", "policy_head (4 action logits)"],
                 "action_order": [a.value for a in ACTION_ORDER],
-                "dropout": cfg.dropout,
+                "dropout": dropout,
                 "task_mode": "ev_regret_dual_head_residual",
                 "action_masking": "Illegal actions masked to -1e9 before argmax/softmax",
                 "total_parameters": online_params,
                 "trainable_parameters": online_params,
                 "non_trainable_parameters": 0,
                 "layers": layers,
-                "feature_names": list(FEATURE_V2_NAMES) if cfg.input_dim == FEATURE_V2_DIM else None,
+                "feature_names": feature_v2_names if input_dim == feature_v2_dim else None,
             }
             training_config: dict[str, Any] = {
                 "dataset_id": m.get("dataset_id"),
@@ -2039,12 +2197,12 @@ class ModelLabService:
                 "has_neural_network": True,
                 "has_learned_parameters": True,
                 "class_name": "DuelingQNetworkV2 (Residual Backbone)",
-                "feature_schema_version": meta.get("feature_schema_version") or FEATURE_V2_SCHEMA_VERSION,
-                "input_dim": cfg.input_dim,
-                "hidden_dims": [cfg.hidden_dim] * cfg.num_blocks,
-                "output_dim": cfg.num_actions,
+                "feature_schema_version": meta.get("feature_schema_version") or feature_v2_schema,
+                "input_dim": input_dim,
+                "hidden_dims": [hidden_dim] * num_blocks,
+                "output_dim": num_actions,
                 "action_order": [a.value for a in ACTION_ORDER],
-                "dropout": cfg.dropout,
+                "dropout": dropout,
                 "use_double_dqn": True,
                 "action_masking": "Dueling V(s) + legal-masked mean-centered A(s,a); illegal set to -1e9",
                 "online_parameters": online_params,
@@ -2065,7 +2223,7 @@ class ModelLabService:
                     "eps_end": meta.get("eps_end"),
                 },
                 "layers": layers,
-                "feature_names": list(FEATURE_V2_NAMES) if cfg.input_dim == FEATURE_V2_DIM else None,
+                "feature_names": feature_v2_names if input_dim == feature_v2_dim else None,
             }
             training_config = {
                 "dataset_id": m.get("dataset_id"),
@@ -2161,7 +2319,7 @@ class ModelLabService:
         if family == "supervised_nn":
             raw_mc = meta.get("model_config") if (meta and isinstance(meta.get("model_config"), dict)) else {}
             raw_tc = meta.get("train_config") if (meta and isinstance(meta.get("train_config"), dict)) else {}
-            cfg = SupervisedModelConfig.from_dict(raw_mc) if raw_mc.get("input_dim") else SupervisedModelConfig()
+            cfg = _SupervisedCfg.from_dict(raw_mc) if raw_mc.get("input_dim") else _SupervisedCfg()
             layers = _build_layers_from_supervised_config(cfg)
             total_params = sum(int(l["parameters"]) for l in layers)
             architecture = {
@@ -2225,7 +2383,7 @@ class ModelLabService:
             }
         elif family == "deep_rl":
             raw_dc = meta.get("dqn_config") if (meta and isinstance(meta.get("dqn_config"), dict)) else {}
-            cfg = DQNConfig.from_dict(raw_dc) if raw_dc else DQNConfig()
+            cfg = _DQNCfg.from_dict(raw_dc) if raw_dc else _DQNCfg()
             online_layers = _build_layers_from_dqn_config(cfg, trainable=True, prefix="online_net")
             online_params = sum(int(l["parameters"]) for l in online_layers)
             init_from = _strip_paths_recursive(meta.get("initialized_from")) if (meta and isinstance(meta.get("initialized_from"), dict)) else None
