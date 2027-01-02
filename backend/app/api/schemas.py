@@ -1,5 +1,6 @@
 """Pydantic v2 request and response schemas aligned with BlackjackGame public state."""
 
+import math
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -208,6 +209,28 @@ class StartRoundRequest(BaseModel):
     """Request payload for starting a new round on an existing table."""
 
     bets: float | dict[str, float] = 50.0
+
+    @field_validator("bets", mode="before")
+    @classmethod
+    def validate_bets(cls, value: object) -> float | dict[str, float]:
+        def _check_amount(raw: object, label: str = "Bet") -> float:
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+                raise ValueError(f"{label} must be a numeric value.")
+            amt = float(raw)
+            if not math.isfinite(amt) or amt <= 0.0 or amt > 100000.0:
+                raise ValueError(f"{label} must be a finite positive number up to 100,000.")
+            return amt
+
+        if isinstance(value, dict):
+            if not value:
+                raise ValueError("Bets mapping must not be empty.")
+            cleaned: dict[str, float] = {}
+            for k, v in value.items():
+                if not isinstance(k, str) or not k.strip():
+                    raise ValueError("Bet player IDs must be non-empty strings.")
+                cleaned[k.strip()] = _check_amount(v, label=f"Bet for '{k.strip()}'")
+            return cleaned
+        return _check_amount(value)
 
 
 class PlayerActionRequest(BaseModel):

@@ -467,3 +467,102 @@ def test_regression_stage3_game_config_and_api_defaults_unified_to_v1_single_dec
     state = res.json()["state"]
     assert state["num_decks"] == 1
     assert state["deck_remaining"] == 48
+
+
+def test_regression_audit_start_round_bets_validation() -> None:
+    """StartRoundRequest must reject bool, NaN, Inf, non-positive, oversized, and empty dict bets."""
+    from pydantic import ValidationError
+    from app.api.schemas import StartRoundRequest
+
+    assert StartRoundRequest(bets=50).bets == 50.0
+    assert StartRoundRequest(bets={"p1": 25.5}).bets == {"p1": 25.5}
+
+    for bad in (0, -10, 100001, float("nan"), float("inf"), float("-inf"), True, False, {}, {"": 10}, {"p1": -5}, {"p1": True}):
+        with pytest.raises(ValidationError):
+            StartRoundRequest(bets=bad)  # type: ignore[arg-type]
+
+
+def test_regression_audit_ws_malformed_and_oversized_frames_stay_connected() -> None:
+    """Malformed or oversized WS frames return invalid_message without dropping the socket."""
+    client = TestClient(app)
+    res = client.post(
+        "/api/rooms",
+        json={"player_name": "Host", "role": "player", "initial_bankroll": 1000, "initial_bet": 50},
+    )
+    assert res.status_code == 201
+    data = res.json()
+    room_code = data["room_code"]
+    token = data["player_token"]
+
+    with client.websocket_connect(f"/api/rooms/{room_code}/ws?token={token}") as ws:
+        welcome = ws.receive_json()
+        assert welcome["type"] == "room_state"
+
+        ws.send_text("not valid json {{{")
+        err1 = ws.receive_json()
+        assert err1["type"] == "error"
+        assert err1["code"] == "invalid_message"
+
+        ws.send_text("x" * 70000)
+        err2 = ws.receive_json()
+        assert err2["type"] == "error"
+        assert err2["code"] == "invalid_message"
+
+        ws.send_json({"type": "ping"})
+        pong = ws.receive_json()
+        assert pong["type"] == "room_state"
+        assert pong["event"] == "sync"
+
+
+def test_regression_audit_strip_paths_and_pt_zip_guards(tmp_path) -> None:
+    """_strip_paths_recursive hides OS/Windows paths and _summarize_pt_file_pure_python rejects bad dims."""
+    import struct
+    import zipfile
+    from app.api.model_lab import _strip_paths_recursive, _summarize_pt_file_pure_python
+
+    sanitized = _strip_paths_recursive(
+        {
+            "a": "/var/folders/abc/ckpt.pt",
+            "b": "/opt/render/project/model.pt",
+            "c": r"C:\Users\dev\models\weights.pt",
+        }
+    )
+    assert sanitized == {"a": "ckpt.pt", "b": "model.pt", "c": "weights.pt"}
+
+    # Build a minimal valid protocol-2 pickle returning OrderedDict([("w", _rebuild_tensor_v2(...))])
+    # with size = (-2, -2) to verify the negative dimension guard triggers.
+    pt_path = tmp_path / "bad_dim.pt"
+    raw_pkl = (
+        b"\x80\x02"
+        b"ccollections\nOrderedDict\n)\x81"
+        b"X\x01\x00\x00\x00w"
+        b"ctorch._utils\n_rebuild_tensor_v2\n"
+        b"(("
+        b"X\x07\x00\x00\x00storage"
+        b"ctorch\nFloatStorage\n"
+        b"X\x01\x00\x00\x000"
+        b"X\x03\x00\x00\x00cpu"
+        b"K\x04"
+        b"tQ"
+        b"K\x00"
+        b"J" + struct.pack("<i", -2) + b"J" + struct.pack("<i", -2) + b"\x86"
+        b"K\x01K\x01\x86"
+        b"\x89)"
+        b"tR"
+        b"s."
+    )
+    with zipfile.ZipFile(pt_path, "w") as zf:
+        zf.writestr("archive/data/0", b"\x00" * 16)
+        zf.writestr("archive/data.pkl", raw_pkl)
+
+    with pytest.raises(ValueError, match="negative tensor dimension"):
+        _summarize_pt_file_pure_python(pt_path, trainable=False, tensor_source="test")
+
+    # Test oversized uncompressed archive header guard
+    zip_bomb_path = tmp_path / "huge.pt"
+    with zipfile.ZipFile(zip_bomb_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("archive/data.pkl", b"x")
+        zf.filelist[0].file_size = 300 * 1024 * 1024
+    with pytest.raises(ValueError, match="size limit"):
+        _summarize_pt_file_pure_python(zip_bomb_path, trainable=False, tensor_source="test")
+

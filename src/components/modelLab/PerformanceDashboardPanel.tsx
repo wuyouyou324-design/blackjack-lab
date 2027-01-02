@@ -91,6 +91,8 @@ export function PerformanceDashboardPanel({
   useEffect(() => {
     if (!suiteId) return;
     const controller = new AbortController();
+    setComparison(null);
+    setAllSuiteModels([]);
     setLoading(true);
     setError(null);
     fetchModelComparison(suiteId, undefined, secondarySuiteId || undefined, controller.signal)
@@ -127,12 +129,15 @@ export function PerformanceDashboardPanel({
     );
   }, [comparison, selectedModels]);
 
+  const safeFinite = (val: number | null | undefined, fallback = 0): number =>
+    typeof val === 'number' && Number.isFinite(val) ? val : fallback;
+
   const regretChartData = useMemo(
     () =>
       filteredModels.map((m) => {
-        const mean = m.regret_summary.mean_regret ?? 0;
-        const low = m.regret_summary.ci_95_low_bootstrap ?? mean;
-        const high = m.regret_summary.ci_95_high_bootstrap ?? mean;
+        const mean = safeFinite(m.regret_summary.mean_regret);
+        const low = safeFinite(m.regret_summary.ci_95_low_bootstrap, mean);
+        const high = safeFinite(m.regret_summary.ci_95_high_bootstrap, mean);
         return {
           label: shortLabel(m.model_name),
           fullName: m.model_name,
@@ -147,8 +152,8 @@ export function PerformanceDashboardPanel({
     () =>
       filteredModels.map((m) => ({
         label: shortLabel(m.model_name),
-        oracleAgree: Number(((m.regret_summary.oracle_agreement_rate ?? 0) * 100).toFixed(2)),
-        highRegret: Number(((m.regret_summary.high_regret_rate ?? 0) * 100).toFixed(2)),
+        oracleAgree: Number((safeFinite(m.regret_summary.oracle_agreement_rate) * 100).toFixed(2)),
+        highRegret: Number((safeFinite(m.regret_summary.high_regret_rate) * 100).toFixed(2)),
       })),
     [filteredModels],
   );
@@ -158,13 +163,13 @@ export function PerformanceDashboardPanel({
       filteredModels.map((m) => ({
         label: shortLabel(m.model_name),
         exact:
-          m.exact_vs_hybrid.exact?.mean_regret !== null &&
-          m.exact_vs_hybrid.exact?.mean_regret !== undefined
+          typeof m.exact_vs_hybrid.exact?.mean_regret === 'number' &&
+          Number.isFinite(m.exact_vs_hybrid.exact.mean_regret)
             ? Number(m.exact_vs_hybrid.exact.mean_regret.toFixed(5))
             : null,
         hybrid:
-          m.exact_vs_hybrid.hybrid_or_mc?.mean_regret !== null &&
-          m.exact_vs_hybrid.hybrid_or_mc?.mean_regret !== undefined
+          typeof m.exact_vs_hybrid.hybrid_or_mc?.mean_regret === 'number' &&
+          Number.isFinite(m.exact_vs_hybrid.hybrid_or_mc.mean_regret)
             ? Number(m.exact_vs_hybrid.hybrid_or_mc.mean_regret.toFixed(5))
             : null,
       })),
@@ -179,8 +184,8 @@ export function PerformanceDashboardPanel({
         .filter((m) => m.live_reward_validation !== null)
         .map((m) => ({
           label: shortLabel(m.model_name),
-          latencyMs: Number((m.live_reward_validation?.avg_inference_latency_ms ?? 0).toFixed(4)),
-          avgReward: Number((m.live_reward_validation?.avg_reward_units ?? 0).toFixed(4)),
+          latencyMs: Number(safeFinite(m.live_reward_validation?.avg_inference_latency_ms).toFixed(4)),
+          avgReward: Number(safeFinite(m.live_reward_validation?.avg_reward_units).toFixed(4)),
         })),
     [filteredModels],
   );

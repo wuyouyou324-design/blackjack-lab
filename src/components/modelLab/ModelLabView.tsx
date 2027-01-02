@@ -169,6 +169,7 @@ export function ModelLabView({
       return;
     }
     const controller = new AbortController();
+    setModelDetail(null);
     setDetailLoading(true);
     setDetailError(null);
     fetchModelLabDetail(selectedModelId, controller.signal)
@@ -186,8 +187,13 @@ export function ModelLabView({
 
   // Load Selected Model Parameters when Parameters tab active (lazy)
   useEffect(() => {
-    if (subTab !== 'parameters' || !selectedModelId) return;
+    if (!selectedModelId) {
+      setParamsData(null);
+      return;
+    }
+    if (subTab !== 'parameters') return;
     const controller = new AbortController();
+    setParamsData(null);
     setParamsLoading(true);
     setParamsError(null);
     fetchModelLabParameters(selectedModelId, dqnNetwork, controller.signal)

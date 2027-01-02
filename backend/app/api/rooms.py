@@ -5,10 +5,13 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 import hmac
+import json
 import math
 import secrets
 from threading import Lock
 from typing import Any, Literal
+
+_MAX_WS_MESSAGE_BYTES = 65536
 
 from fastapi import (
     APIRouter,
@@ -927,7 +930,23 @@ async def multiplayer_room_websocket(
 
     try:
         while True:
-            raw_msg = await websocket.receive_json()
+            raw_text = await websocket.receive_text()
+            if len(raw_text.encode("utf-8")) > _MAX_WS_MESSAGE_BYTES:
+                await _send_ws_error(
+                    websocket,
+                    code="invalid_message",
+                    message="WebSocket payload exceeds maximum allowed size.",
+                )
+                continue
+            try:
+                raw_msg = json.loads(raw_text)
+            except (ValueError, TypeError):
+                await _send_ws_error(
+                    websocket,
+                    code="invalid_message",
+                    message="WebSocket payload must be valid JSON.",
+                )
+                continue
             if not isinstance(raw_msg, dict):
                 await _send_ws_error(
                     websocket,
@@ -1155,8 +1174,15 @@ async def multiplayer_room_websocket(
                         continue
 
                     raw_action = raw_msg.get("action")
+                    if not isinstance(raw_action, str):
+                        await _send_ws_error(
+                            websocket,
+                            code="invalid_action",
+                            message="Action must be a string.",
+                        )
+                        continue
                     try:
-                        action = PlayerAction(str(raw_action))
+                        action = PlayerAction(raw_action)
                     except ValueError:
                         await _send_ws_error(
                             websocket,

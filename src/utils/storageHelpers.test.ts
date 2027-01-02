@@ -33,5 +33,20 @@ test('sanitizeTrainerStats validates shapes and caps mistake history', () => {
   });
   assert.equal(cleaned.totalDecisions, 20);
   assert.equal(cleaned.mistakes.length, 12);
+
+  const clamped = sanitizeTrainerStats({
+    totalDecisions: 3.9,
+    correctDecisions: 9,
+    totalEvLossPercent: 1.5,
+    mistakes: [
+      { ...manyMistakes[0], evLossPercent: Number.NaN },
+      { bad: true },
+      manyMistakes[1],
+    ],
+  });
+  assert.equal(clamped.totalDecisions, 3);
+  assert.equal(clamped.correctDecisions, 3);
+  assert.equal(clamped.mistakes.length, 1);
+  assert.equal(clamped.mistakes[0].id, 'm-1');
   assert.deepEqual(loadTrainerStats(), EMPTY_TRAINER_STATS);
 });

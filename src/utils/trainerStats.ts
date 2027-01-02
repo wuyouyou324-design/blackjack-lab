@@ -39,11 +39,30 @@ export function sanitizeTrainerStats(raw: unknown): TrainerStats {
     Number.isFinite(parsed.totalEvLossPercent) &&
     Array.isArray(parsed.mistakes)
   ) {
+    const totalDecisions = Math.max(0, Math.floor(parsed.totalDecisions));
+    const correctDecisions = Math.min(totalDecisions, Math.max(0, Math.floor(parsed.correctDecisions)));
+    const mistakes = parsed.mistakes
+      .filter((item): item is MistakeRecord => {
+        if (!item || typeof item !== 'object') return false;
+        const m = item as Partial<MistakeRecord>;
+        return (
+          typeof m.id === 'string' &&
+          typeof m.playerKey === 'string' &&
+          typeof m.dealerUpcard === 'string' &&
+          typeof m.chosenAction === 'string' &&
+          typeof m.recommendedAction === 'string' &&
+          typeof m.evLossPercent === 'number' &&
+          Number.isFinite(m.evLossPercent) &&
+          Array.isArray(m.playerCards) &&
+          m.playerCards.every((c) => typeof c === 'string')
+        );
+      })
+      .slice(0, 12);
     return {
-      totalDecisions: Math.max(0, parsed.totalDecisions),
-      correctDecisions: Math.max(0, parsed.correctDecisions),
+      totalDecisions,
+      correctDecisions,
       totalEvLossPercent: Math.max(0, parsed.totalEvLossPercent),
-      mistakes: parsed.mistakes.slice(0, 12),
+      mistakes,
     };
   }
   return { ...EMPTY_TRAINER_STATS, mistakes: [] };

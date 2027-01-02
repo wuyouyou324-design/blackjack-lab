@@ -132,15 +132,20 @@ async function proxyToFastApi(
     return;
   }
 
+  if (!req.originalUrl.startsWith('/api/') || /[\r\n\0]/.test(req.originalUrl)) {
+    res.status(400).json({ detail: 'Invalid API request path.' });
+    return;
+  }
+
   const targetUrl = `${FASTAPI_BASE}${req.originalUrl}`;
   const headers = new Headers();
 
   const authHeader = req.header('authorization');
-  if (authHeader) {
+  if (authHeader && !/[\r\n\0]/.test(authHeader)) {
     headers.set('authorization', authHeader);
   }
   const contentType = req.header('content-type');
-  if (contentType) {
+  if (contentType && !/[\r\n\0]/.test(contentType)) {
     headers.set('content-type', contentType);
   }
   headers.set('accept', 'application/json');
@@ -153,6 +158,7 @@ async function proxyToFastApi(
       method: req.method,
       headers,
       body,
+      signal: AbortSignal.timeout(120_000),
     });
 
     res.status(upstream.status);
@@ -164,7 +170,13 @@ async function proxyToFastApi(
     res.send(text);
   } catch (err) {
     console.error('Error proxying request to FastAPI:', err);
-    res.status(502).json({ detail: 'Blackjack backend service is unavailable.' });
+    const isTimeout =
+      err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    res.status(isTimeout ? 504 : 502).json({
+      detail: isTimeout
+        ? 'Blackjack backend request timed out.'
+        : 'Blackjack backend service is unavailable.',
+    });
   }
 }
 
@@ -182,17 +194,31 @@ async function proxyWebSocketUpgrade(
     return;
   }
 
+  const reqUrl = req.url ?? '/';
+  if (!reqUrl.startsWith('/api/') || /[\r\n\0\s]/.test(reqUrl)) {
+    socket.write('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+    socket.destroy();
+    return;
+  }
+
   const upstream = net.connect(FASTAPI_PORT, FASTAPI_HOST, () => {
-    const reqUrl = req.url ?? '/';
-    let rawRequest = `${req.method ?? 'GET'} ${reqUrl} HTTP/${req.httpVersion}\r\n`;
+    const method = req.method && /^[A-Z]+$/.test(req.method) ? req.method : 'GET';
+    const httpVersion = req.httpVersion === '1.0' ? '1.0' : '1.1';
+    let rawRequest = `${method} ${reqUrl} HTTP/${httpVersion}\r\n`;
+    rawRequest += `Host: ${FASTAPI_HOST}:${FASTAPI_PORT}\r\n`;
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
       const name = req.rawHeaders[i];
       const value = req.rawHeaders[i + 1];
-      if (name.toLowerCase() === 'host') {
-        rawRequest += `Host: ${FASTAPI_HOST}:${FASTAPI_PORT}\r\n`;
-      } else {
-        rawRequest += `${name}: ${value}\r\n`;
+      if (
+        !name ||
+        value === undefined ||
+        name.toLowerCase() === 'host' ||
+        /[\r\n\0:]/.test(name) ||
+        /[\r\n\0]/.test(value)
+      ) {
+        continue;
       }
+      rawRequest += `${name}: ${value}\r\n`;
     }
     rawRequest += '\r\n';
     upstream.write(rawRequest);
@@ -252,7 +278,25 @@ async function bootstrap(): Promise<void> {
   process.on('SIGTERM', shutdown);
 
   const app = express();
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  });
   app.use(express.json({ limit: '1mb' }));
+  app.use(
+    (
+      err: { status?: number; type?: string } | null,
+      _req: Request,
+      res: Response,
+      next: express.NextFunction,
+    ) => {
+      if (err instanceof SyntaxError && (err.status === 400 || err.type === 'entity.parse.failed')) {
+        res.status(400).json({ detail: 'Invalid JSON body.' });
+        return;
+      }
+      next(err);
+    },
+  );
 
   app.use('/api', (req, res) => {
     void proxyToFastApi(req, res, getBackendReady);

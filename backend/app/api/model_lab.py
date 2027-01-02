@@ -359,8 +359,10 @@ def _strip_paths_recursive(value: Any) -> Any:
     if isinstance(value, list):
         return [_strip_paths_recursive(item) for item in value]
     if isinstance(value, str):
-        if value.startswith("/tmp/") or value.startswith("/app/") or value.startswith("/home/") or value.startswith("/Users/"):
+        if value.startswith(("/tmp/", "/app/", "/home/", "/Users/", "/var/", "/opt/", "/root/", "/srv/")):
             return Path(value).name
+        if re.match(r"^[A-Za-z]:\\", value):
+            return Path(value.replace("\\", "/")).name
         if value.startswith("ml_artifacts/"):
             return value[len("ml_artifacts/"):]
     return value
@@ -573,6 +575,7 @@ _PT_STORAGE_SPECS: dict[str, tuple[str, str, int]] = {
 
 _MAX_PT_PICKLE_BYTES = 16 * 1024 * 1024
 _MAX_PT_TENSOR_BYTES = 128 * 1024 * 1024
+_MAX_PT_TOTAL_BYTES = 256 * 1024 * 1024
 
 
 def _summarize_pt_file_pure_python(
@@ -588,9 +591,13 @@ def _summarize_pt_file_pure_python(
     """
     with zipfile.ZipFile(abs_path, "r") as zf:
         infos = {info.filename: info for info in zf.infolist()}
-        for name in infos:
+        total_uncompressed = 0
+        for name, info in infos.items():
             if name.startswith("/") or ".." in Path(name).parts:
                 raise ValueError("Unsafe path inside checkpoint archive.")
+            total_uncompressed += max(0, info.file_size)
+            if total_uncompressed > _MAX_PT_TOTAL_BYTES:
+                raise ValueError("Checkpoint archive exceeds safe total uncompressed size limit.")
 
         pkl_candidates = [n for n in infos if n == "data.pkl" or n.endswith("/data.pkl")]
         if len(pkl_candidates) != 1:
@@ -602,7 +609,7 @@ def _summarize_pt_file_pure_python(
 
         byte_order = "<"
         bo_name = f"{prefix}byteorder"
-        if bo_name in infos:
+        if bo_name in infos and infos[bo_name].file_size <= 64:
             bo_raw = zf.read(bo_name).decode("ascii", errors="ignore").strip().lower()
             if bo_raw == "big":
                 byte_order = ">"
@@ -663,9 +670,15 @@ def _summarize_pt_file_pure_python(
                 continue
             _, (st_type, key, _st_numel), offset, size, _stride = raw_val
             dtype_name, fmt_ch, itemsize = _PT_STORAGE_SPECS[st_type]
+            if offset < 0:
+                raise ValueError(f"Invalid negative storage offset for tensor {name}.")
             numel = 1
             for dim in size:
+                if dim < 0:
+                    raise ValueError(f"Invalid negative tensor dimension for {name}.")
                 numel *= dim
+                if numel * itemsize > _MAX_PT_TENSOR_BYTES:
+                    raise ValueError("Tensor buffer exceeds safe size limit.")
             if numel <= 0:
                 continue
 

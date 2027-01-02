@@ -268,6 +268,7 @@ export function MultiplayerRoomView({
   const intentionalCloseRef = useRef<boolean>(false);
   const reconnectTimerRef = useRef<number | null>(null);
   const heartbeatTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const prevPhaseRef = useRef<string | null>(null);
   const prevDeckRemainingRef = useRef<number | null>(null);
   const mutedRef = useRef<boolean>(muted);
@@ -305,11 +306,15 @@ export function MultiplayerRoomView({
     }
   }, [room]);
 
-  // Cleanup any in-flight card animation timers on unmount
+  // Cleanup any in-flight card animation and UI timers on unmount
   useEffect(() => {
     return () => {
       flightTimersRef.current.forEach((id) => window.clearTimeout(id));
       flightTimersRef.current = [];
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -775,7 +780,13 @@ export function MultiplayerRoomView({
     try {
       await navigator.clipboard.writeText(room.room_code);
       setCopiedCode(true);
-      window.setTimeout(() => setCopiedCode(false), 1800);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedCode(false);
+      }, 1800);
     } catch {
       // Clipboard not permitted
     }
